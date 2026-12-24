@@ -1,0 +1,31 @@
+# Índice
+
+| Preciso de | Abrir |
+|---|---|
+| Estado e próxima ação | `memory/CURRENT.md` |
+| Próximas tarefas | `memory/NEXT_TASKS.md` |
+| Fases, dependências e critérios | `memory/ROADMAP.md` |
+| Motivos e pendências | `memory/DECISIONS.md` |
+| Defeitos e limitações | `memory/KNOWN_ISSUES.md` |
+| Regras do jogo | `docs/game-design/gdd.md` |
+| Pesquisa da mesa original | `docs/game-design/pesquisa-regras-de-mesa.md` |
+| Camadas e versões | `docs/architecture/overview.md`, `docs/architecture/stack.md` |
+| Medir desempenho | `docs/performance/medicao.md` |
+| Ajuda de rede ao jogador | `docs/networking/guia-do-anfitriao.md` |
+
+## Módulos
+
+Gerada por `.\dev.cmd docs -Update`.
+
+<!-- modules:start -->
+| Tema | Arquivos |
+|---|---|
+| `memory/modules/architecture.md`: Camadas, dependências entre crates, comandos e distribuição | `Cargo.toml`, `scripts/`, `installer/`, `.github/workflows/` |
+| `memory/modules/contracts.md`: Oferta pública, contraproposta, janela de 10 s e decisão final do dono | `crates/contracts/`, `crates/gameplay/src/game/negotiation.rs` |
+| `memory/modules/economy.md`: Dinheiro em centavos, livro-caixa atômico, cotação e aluguel | `crates/domain/src/money.rs`, `crates/economy/`, `data/economy/` |
+| `memory/modules/gameplay.md`: Tabuleiro, turnos, dívida, falência, visão privada, piloto e simulação | `crates/gameplay/`, `crates/domain/src/dice.rs`, `data/board/` |
+| `memory/modules/interface.md`: Telas, tabuleiro 3D, ponte GDExtension e textos em português | `client/`, `crates/godot-bridge/` |
+| `memory/modules/multiplayer.md`: Protocolo, sala, conexão, reconexão, pausas e limites | `crates/protocol/`, `crates/server/`, `crates/net-client/` |
+<!-- modules:end -->
+
+Sem código ainda: crédito, cartas, obras, companhias, personagens.
