@@ -1,0 +1,9 @@
+.tools/
+target/
+dist/
+client/bin/
+client/.godot/
+*.log
+*.tmp
+.vs/
+.idea/
