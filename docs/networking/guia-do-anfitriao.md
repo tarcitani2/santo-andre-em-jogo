@@ -1,0 +1,30 @@
+# Guia do anfitrião
+
+Como abrir uma sala e trazer os amigos. Não é preciso usar o terminal.
+
+## Quem está em casas diferentes
+
+1. O grupo escolhe um programa de rede virtual, como Radmin VPN ou ZeroTier. O jogo não depende de nenhum deles e não os instala.
+2. Todos entram na mesma rede virtual.
+3. O anfitrião confere no programa qual é o próprio endereço nessa rede.
+
+Quem está na mesma casa pula essa parte e usa a rede local.
+
+## Abrir a sala
+
+1. No menu, preencha seu nome e, em **Rede**, escolha o adaptador que os amigos também usam. Para a rede virtual, procure o nome do programa ou o endereço do passo 3.
+2. Clique em **Abrir na rede local**.
+3. Na primeira vez, o Windows pergunta se o `santo-andre-server.exe` pode usar a rede. Permita só para as redes em que você joga.
+4. Clique em **Copiar endereço** e envie aos amigos. Se a sala tiver senha, envie a senha também.
+
+A sala existe enquanto o jogo do anfitrião estiver aberto. Não há salvamento.
+
+## Se alguém não conseguir entrar
+
+| Mensagem | O que conferir |
+|---|---|
+| Ninguém respondeu nesse endereço | Todos na mesma rede virtual, endereço e porta iguais aos copiados e permissão do `santo-andre-server.exe` no firewall do anfitrião. Não desative o firewall. |
+| Versões diferentes do jogo | Instalar a mesma versão em todos os computadores. |
+| A partida já começou | Só quem estava na partida pode voltar. |
+
+A senha da sala e as jogadas trafegam sem criptografia própria. A rede virtual costuma criptografar o caminho, a rede local de casa não. Não use na sala uma senha que você usa em outro lugar.
