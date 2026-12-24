@@ -65,12 +65,12 @@ class View:
 
 
 static var _hours: Array[Hour] = [
-	Hour.new("2f86cc", "8fd6e8", "ffeebc", "fff6dc", "fff7df", "fff1d2", 0.56, "6f7cae", 0.0, 0.5),
-	Hour.new("2a7cc6", "86cfe6", "ffeebc", "fff6dc", "fff7df", "fff6e2", 0.58, "7380b4", 0.0, 0.62),
-	Hour.new("6f4a93", "e8697a", "ffc27a", "ffe08a", "ffc79b", "ffb27a", 0.56, "7a6192", 0.3, 0.24),
-	Hour.new("1d1536", "4a2f63", "a05a86", "eaf1ff", "3a2350", "9fb0ff", 0.36, "56599a", 1.0, 0.55),
+	Hour.new("2f86cc", "8fd6e8", "ffeebc", "fff6dc", "fff7df", "fff1d2", 0.4, "6f7cae", 0.0, 0.5),
+	Hour.new("2a7cc6", "86cfe6", "ffeebc", "fff6dc", "fff7df", "fff6e2", 0.41, "7380b4", 0.0, 0.62),
+	Hour.new("6f4a93", "e8697a", "ffc27a", "ffe08a", "ffc79b", "ffb27a", 0.42, "7a6192", 0.3, 0.24),
+	Hour.new("1d1536", "4a2f63", "a05a86", "eaf1ff", "3a2350", "9fb0ff", 0.27, "56599a", 1.0, 0.55),
 ]
-static var _hot := Hour.new("5c0f25", "d8332a", "ff8a4a", "fff0d4", "240f20", "ffb08a", 0.6, "7d4a6a", 0.7, 0.36)
+static var _hot := Hour.new("5c0f25", "d8332a", "ff8a4a", "fff0d4", "240f20", "ffb08a", 0.44, "7d4a6a", 0.7, 0.36)
 
 var _shot := Shot.TOUR
 var _hour := 0.1
@@ -187,7 +187,7 @@ func deal(space: int, people: Array[Dictionary]) -> void:
 		wanted.append(id)
 		var spot := [Vector3(0.0, 0.1, 0.35), Vector3(1.35, 0.1, 0.75), Vector3(-1.35, 0.1, 0.85)][index] as Vector3
 		if not _actors.has(id):
-			var actor := Figure.create(person["look"], person["color"])
+			var actor := Figure.create(person["look"], person["color"], 320)
 			actor.scale = Vector3.ONE * 1.5
 			_crew.add_child(actor)
 			_actors[id] = actor
@@ -335,7 +335,7 @@ func _paint_light() -> void:
 	# Rests in each light and changes quickly between them.
 	var now := _hours[from].toward(_hours[(from + 1) % _hours.size()], smoothstep(0.6, 1.0, at - floorf(at)))
 	if _weather in ["rain", "storm", "blackout"]:
-		now = now.toward(Hour.new("3b4566", "66718f", "98a2b8", "c9d2de", "2c3350", "c9d2e4", 0.42, "656e96", 0.35 if _weather != "blackout" else 0.0, 0.5), 0.75)
+		now = now.toward(Hour.new("3b4566", "66718f", "98a2b8", "c9d2de", "2c3350", "c9d2e4", 0.3, "656e96", 0.35 if _weather != "blackout" else 0.0, 0.5), 0.75)
 	now = now.toward(_hot, _heat)
 	_heavens.paint(now.top, now.middle, now.low, now.disc, now.cloud, now.height)
 	# The light always comes over the left shoulder of whoever watches, so no place is dull.

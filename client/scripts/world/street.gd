@@ -80,7 +80,7 @@ func refresh(data: MatchData) -> void:
 		var person := _people[id]
 		person.visible = not player["bankrupt"]
 		var in_debt: bool = data.turn() == id and data.phase_kind() == "awaiting_payment"
-		person.rest = Figure.Gesture.SLUMP if in_debt or player.get("jailed") != null else Figure.Gesture.NONE
+		person.is_down = in_debt or player.get("jailed") != null
 		if not is_walking(id) and _spots[id] != int(player["position"]):
 			_put(id, player["position"])
 

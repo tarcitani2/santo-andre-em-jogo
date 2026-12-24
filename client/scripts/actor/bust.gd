@@ -38,10 +38,7 @@ static func create(of: Appearance, person_color: Color) -> Bust:
 
 ## `at` places the base of the neck and `scale` turns drawing units into pixels.
 func draw(on: CanvasItem, at: Vector2, scale: float, weight := 9.0) -> void:
-	_pen = Pen.new(on, weight * scale)
-	_skin = look.skin()
-	_shade = _skin.lerp(Palette.STRIKE.darkened(0.45), 0.34)
-	_hair = look.hair_color()
+	_take_pen(on, scale, weight)
 	var place := Transform2D(0.0, Vector2.ONE * scale, 0.0, at)
 	var thin := 1.0 / sqrt(maxf(1.0 + face.stretch, 0.4))
 	_body = place * Transform2D(face.lean * 0.35, Vector2(thin, 1.0 + face.stretch * 0.35), 0.0, Vector2.ZERO)
@@ -55,14 +52,34 @@ func draw(on: CanvasItem, at: Vector2, scale: float, weight := 9.0) -> void:
 	_draw_neck(lift)
 	_draw_outfit()
 	_pen.frame = _head
+	_draw_face()
+	if face.paper > 0.0:
+		_pen.frame = _body
+		_draw_paper()
+
+
+## Only the head, for the figures on the street. `at` is the middle of the face.
+func draw_head(on: CanvasItem, at: Vector2, scale: float, weight: float) -> void:
+	_take_pen(on, scale, weight)
+	_pen.frame = Transform2D(face.lean, Vector2(1.0, 1.0 + face.stretch * 0.25) * scale, 0.0, at)
+	_draw_hair_back()
+	_draw_steam()
+	_draw_face()
+
+
+func _take_pen(on: CanvasItem, scale: float, weight: float) -> void:
+	_pen = Pen.new(on, weight * scale)
+	_skin = look.skin()
+	_shade = _skin.lerp(Palette.STRIKE.darkened(0.45), 0.34)
+	_hair = look.hair_color()
+
+
+func _draw_face() -> void:
 	_draw_head()
 	_draw_features()
 	_draw_hair_front()
 	_draw_extra()
 	_draw_feelings()
-	if face.paper > 0.0:
-		_pen.frame = _body
-		_draw_paper()
 
 
 func _draw_neck(lift: Vector2) -> void:
