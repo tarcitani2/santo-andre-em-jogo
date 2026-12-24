@@ -7,6 +7,6 @@ As regras de trabalho estão em [AGENTS.md](AGENTS.md) e valem para pessoas e ag
 3. Rode `.\dev.cmd check` até passar.
 4. Atualize a memória do módulo e descreva o que foi testado de verdade.
 
-Mensagens de commit em inglês, no imperativo. Versões seguem [SemVer](https://semver.org/lang/pt-BR/).
+Mensagens de commit em português, no presente (“Adiciona…”, “Corrige…”), uma etapa por commit. Versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
 Imagens, sons e modelos precisam ser originais ou ter licença compatível, com autor e origem registrados junto do arquivo. Não use marcas, textos ou arte de jogos comerciais.

@@ -7,7 +7,7 @@
 | Fases, dependências e critérios | `memory/ROADMAP.md` |
 | Decisões | `memory/DECISIONS.md` |
 | Defeitos e limitações | `memory/KNOWN_ISSUES.md` |
-| Regras do jogo | `docs/game-design/gdd.md` |
+| Regras: decisões e o que vale hoje | `docs/game-design/gdd.md`, `docs/game-design/regras-em-vigor.md` |
 | Pesquisa da mesa | `docs/game-design/pesquisa-regras-de-mesa.md` |
 | Camadas e versões | `docs/architecture/overview.md`, `docs/architecture/stack.md` |
 | Cores, letras e tom de voz | `docs/design/identidade-visual.md` |

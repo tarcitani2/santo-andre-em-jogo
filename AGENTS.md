@@ -22,7 +22,7 @@ O GDD (`docs/game-design/gdd.md`) manda nas regras. O que ele marca **Em aberto*
 
 ## Padrões
 
-- Código, comentários, commits e logs em inglês. Interface e documentação em português brasileiro.
+- Código, comentários e logs em inglês. Interface, documentação e **commits** em português brasileiro.
 - GDScript sempre tipado. Rust sem `unwrap`/`expect` fora de testes e sem `unsafe` fora da ponte.
 - Erro novo do servidor precisa de texto em `client/scripts/text/messages.gd`; um teste cobra.
 - Só crie módulo, abstração ou dependência com uso imediato.
