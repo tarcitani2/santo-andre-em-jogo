@@ -2,7 +2,7 @@ class_name Poster
 extends Control
 ## One public offer, painted like a shop poster: who offers, the price in brush ink and the rest.
 
-const LETTERS: Font = preload("res://fonts/cartaz.ttf")
+const LETTERS: Font = preload("res://fonts/trilho.ttf")
 const TEXT: Font = preload("res://fonts/sinalizacao.tres")
 const STRONG: Font = preload("res://fonts/sinalizacao_negrito.tres")
 const MARGIN := 16.0

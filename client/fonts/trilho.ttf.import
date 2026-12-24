@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://cuda3ljvg3t61"
-path="res://.godot/imported/cartaz.ttf-6d54ac34d2951d1fdd243b022d38348d.fontdata"
+uid="uid://ci6jn1quakjvk"
+path="res://.godot/imported/trilho.ttf-29c68fa430e051be2f0f42f9bc21d6b3.fontdata"
 
 [deps]
 
-source_file="res://fonts/cartaz.ttf"
-dest_files=["res://.godot/imported/cartaz.ttf-6d54ac34d2951d1fdd243b022d38348d.fontdata"]
+source_file="res://fonts/trilho.ttf"
+dest_files=["res://.godot/imported/trilho.ttf-29c68fa430e051be2f0f42f9bc21d6b3.fontdata"]
 
 [params]
 

@@ -15,7 +15,7 @@ const PLATE_SIZE := Vector2(2.02, 0.76)
 const NAME_HEIGHT := 0.28
 const NOTE_HEIGHT := 0.26
 const SIGN_FRAME := Transform3D(Vector3(1, 0, 0), Vector3(0, 0.878, -0.479), Vector3(0, 0.479, 0.878), Vector3(0, 0.16, 0))
-const LETTERS: Font = preload("res://fonts/cartaz.ttf")
+const LETTERS: Font = preload("res://fonts/trilho.ttf")
 const SIGNAGE: Font = preload("res://fonts/sinalizacao_negrito.tres")
 const SPECIAL: Dictionary[String, Color] = {
 	"start": Color("d81e2c"), "tax": Color("5b4a86"), "refund": Color("1d7f6e"), "rest": Color("5f7488"),

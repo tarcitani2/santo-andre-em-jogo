@@ -2,7 +2,7 @@ class_name TitlePoster
 extends Control
 ## The name of the game as a hand painted poster on the menu.
 
-const LETTERS: Font = preload("res://fonts/cartaz.ttf")
+const LETTERS: Font = preload("res://fonts/trilho.ttf")
 const TEXT: Font = preload("res://fonts/sinalizacao_negrito.tres")
 const TILT := -0.045
 const PAPER := Vector2(640, 336)

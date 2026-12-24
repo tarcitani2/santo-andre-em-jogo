@@ -4,7 +4,7 @@ extends Control
 
 signal last_seconds(second: int)
 
-const LETTERS: Font = preload("res://fonts/cartaz.ttf")
+const LETTERS: Font = preload("res://fonts/trilho.ttf")
 const STRONG: Font = preload("res://fonts/sinalizacao_negrito.tres")
 const URGENT := 3
 

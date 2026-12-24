@@ -2,7 +2,7 @@
 
 [ext_resource type="FontVariation" path="res://fonts/sinalizacao.tres" id="text"]
 [ext_resource type="FontVariation" path="res://fonts/sinalizacao_negrito.tres" id="strong"]
-[ext_resource type="FontFile" path="res://fonts/cartaz.ttf" id="letters"]
+[ext_resource type="FontFile" path="res://fonts/trilho.ttf" id="letters"]
 [ext_resource type="Texture2D" path="res://themes/check_on.svg" id="check_on"]
 [ext_resource type="Texture2D" path="res://themes/check_off.svg" id="check_off"]
 
