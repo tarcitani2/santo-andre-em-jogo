@@ -1,0 +1,65 @@
+use std::fmt;
+
+use sa_contracts::ContractError;
+use sa_domain::MoneyError;
+
+sa_domain::error_codes! {
+    pub enum RuleError {
+        NotInMatch => "not_in_match",
+        OutOfMatch => "out_of_match",
+        MatchFinished => "match_finished",
+        NotYourTurn => "not_your_turn",
+        WrongPhase => "wrong_phase",
+        WindowOpen => "window_open",
+        CanStillPay => "can_still_pay",
+        TitleUnavailable => "title_unavailable",
+        TooManyOffers => "too_many_offers",
+        UnknownNegotiation => "unknown_negotiation",
+        InvalidSetup => "invalid_setup",
+    }
+}
+
+/// Why a command was refused. The match state is untouched whenever this is returned.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GameError {
+    Rule(RuleError),
+    Contract(ContractError),
+    Money(MoneyError),
+}
+
+impl GameError {
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Rule(error) => error.code(),
+            Self::Contract(error) => error.code(),
+            Self::Money(error) => error.code(),
+        }
+    }
+}
+
+impl fmt::Display for GameError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.code())
+    }
+}
+
+impl std::error::Error for GameError {}
+
+impl From<RuleError> for GameError {
+    fn from(error: RuleError) -> Self {
+        Self::Rule(error)
+    }
+}
+
+impl From<ContractError> for GameError {
+    fn from(error: ContractError) -> Self {
+        Self::Contract(error)
+    }
+}
+
+impl From<MoneyError> for GameError {
+    fn from(error: MoneyError) -> Self {
+        Self::Money(error)
+    }
+}

@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+sa-domain = { path = "crates/domain" }
+sa-economy = { path = "crates/economy" }
+sa-contracts = { path = "crates/contracts" }
+sa-gameplay = { path = "crates/gameplay" }
+sa-protocol = { path = "crates/protocol" }
+sa-net-client = { path = "crates/net-client" }
+getrandom = "0.4"
+godot = { version = "=0.5.6", features = ["api-4-7"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt", "signal", "sync", "time"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt"] }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+expect_used = "warn"
+panic = "warn"
+unwrap_used = "warn"
+
+# The game DLL and the server ship to players: favour size and cross-crate inlining.
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = "symbols"

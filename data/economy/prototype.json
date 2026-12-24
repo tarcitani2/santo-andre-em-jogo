@@ -1,0 +1,7 @@
+{
+  "provisional": true,
+  "starting_cash": 250000000,
+  "salary": 20000000,
+  "rent_rate": 3000,
+  "intervention_window_ms": 10000
+}

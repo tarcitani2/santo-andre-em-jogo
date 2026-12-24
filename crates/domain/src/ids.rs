@@ -1,0 +1,36 @@
+use serde::{Deserialize, Serialize};
+
+macro_rules! id {
+    ($(#[$meta:meta])* $name:ident($inner:ty)) => {
+        $(#[$meta])*
+        #[derive(
+            Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
+        )]
+        #[serde(transparent)]
+        pub struct $name(pub $inner);
+    };
+}
+
+id!(
+    /// Seat number inside the room, from zero.
+    PlayerId(u8)
+);
+id!(
+    /// Position in the board's list of ownable properties.
+    PropertyId(u8)
+);
+id!(
+    /// A public dispute over a set of properties.
+    NegotiationId(u32)
+);
+id!(
+    /// One offer inside a negotiation.
+    OfferId(u32)
+);
+
+impl PropertyId {
+    #[must_use]
+    pub const fn index(self) -> usize {
+        self.0 as usize
+    }
+}

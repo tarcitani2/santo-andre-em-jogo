@@ -1,0 +1,341 @@
+//! Offers in the context of a match: who owns what, who can pay, and execution.
+//!
+//! Privacy rule: a refusal may mention only the balance of the player who sent the
+//! command. Otherwise anyone could probe a rival's cash by publishing offers.
+
+use sa_contracts::{Bundle, ContractError, Negotiation, Offer, Stage, Terms, WindowOutcome};
+use sa_domain::{LogicalTime, MoneyError, NegotiationId, OfferId, PlayerId};
+use sa_economy::{Account, Transfer};
+
+use super::{Game, is_in_window};
+use crate::{CloseReason, GameError, GameEvent, RuleError};
+
+const MAX_OPEN_OFFERS_PER_BUYER: usize = 3;
+
+type Outcome = Result<(), GameError>;
+
+impl Game {
+    /// Resolves windows that expired by `now`. Safe to call at any time, any number of times.
+    pub fn advance(&mut self, now: LogicalTime) -> Vec<GameEvent> {
+        let mut events = Vec::new();
+        for index in 0..self.negotiations.len() {
+            // At most one window exists, so stopping after the first expiry is enough.
+            let negotiation = &mut self.negotiations[index];
+            let (id, owner) = (negotiation.id(), negotiation.owner());
+            match negotiation.close_window(now) {
+                WindowOutcome::StillOpen => {}
+                WindowOutcome::AwaitingOwner => {
+                    events.push(GameEvent::DecisionPending {
+                        negotiation: id,
+                        owner,
+                    });
+                    break;
+                }
+                WindowOutcome::Execute(offer) => {
+                    self.settle(id, owner, &offer, &mut events);
+                    break;
+                }
+            }
+        }
+        events
+    }
+
+    /// When [`Game::advance`] will next have something to do.
+    #[must_use]
+    pub fn next_deadline(&self) -> Option<LogicalTime> {
+        self.negotiations
+            .iter()
+            .filter_map(|item| match item.stage() {
+                Stage::Window { closes_at } => Some(closes_at),
+                Stage::Open { .. } | Stage::Deciding => None,
+            })
+            .min()
+    }
+
+    #[must_use]
+    pub fn window_is_open(&self) -> bool {
+        self.negotiations.iter().any(is_in_window)
+    }
+
+    pub(super) fn publish_offer(
+        &mut self,
+        actor: PlayerId,
+        owner: PlayerId,
+        terms: Terms,
+        events: &mut Vec<GameEvent>,
+    ) -> Outcome {
+        let mine = self
+            .negotiations
+            .iter()
+            .filter(|item| item.buyer() == actor);
+        if mine.count() >= MAX_OPEN_OFFERS_PER_BUYER {
+            return Err(RuleError::TooManyOffers.into());
+        }
+        let id = NegotiationId(self.next_negotiation);
+        self.check_titles(owner, actor, &terms)?;
+        self.check_own_cash(actor, &terms.gives)?;
+        self.negotiations
+            .push(Negotiation::publish(id, owner, actor, terms)?);
+        self.next_negotiation += 1;
+        events.push(GameEvent::OfferPublished {
+            negotiation: id,
+            buyer: actor,
+            owner,
+        });
+        Ok(())
+    }
+
+    pub(super) fn counter_offer(
+        &mut self,
+        actor: PlayerId,
+        id: NegotiationId,
+        version: u32,
+        terms: Terms,
+        events: &mut Vec<GameEvent>,
+    ) -> Outcome {
+        let current = self.negotiation(id)?;
+        let (owner, buyer) = (current.owner(), current.buyer());
+        self.check_titles(owner, buyer, &terms)?;
+        self.check_own_cash(actor, side_of(actor, owner, &terms))?;
+        self.negotiation_mut(id)?.counter(actor, version, terms)?;
+        events.push(GameEvent::OfferCountered {
+            negotiation: id,
+            by: actor,
+            version: version + 1,
+        });
+        Ok(())
+    }
+
+    pub(super) fn accept_offer(
+        &mut self,
+        actor: PlayerId,
+        id: NegotiationId,
+        version: u32,
+        now: LogicalTime,
+        events: &mut Vec<GameEvent>,
+    ) -> Outcome {
+        if self.window_is_open() {
+            return Err(RuleError::WindowOpen.into());
+        }
+        let current = self.negotiation(id)?;
+        let (owner, buyer) = (current.owner(), current.buyer());
+        let terms = &current.opening().ok_or(ContractError::WrongStage)?.terms;
+        self.check_titles(owner, buyer, terms)?;
+        self.check_own_cash(actor, side_of(actor, owner, terms))?;
+        let closes_at = now.plus(self.rules.intervention_window_ms);
+        self.negotiation_mut(id)?
+            .accept(actor, version, closes_at)?;
+        events.push(GameEvent::WindowOpened {
+            negotiation: id,
+            by: actor,
+        });
+        Ok(())
+    }
+
+    pub(super) fn close_offer(
+        &mut self,
+        actor: PlayerId,
+        id: NegotiationId,
+        events: &mut Vec<GameEvent>,
+    ) -> Outcome {
+        let current = self.negotiation(id)?;
+        current.check_close(actor)?;
+        let reason = if actor == current.owner() {
+            CloseReason::Refused
+        } else {
+            CloseReason::Withdrawn
+        };
+        self.remove_negotiation(id, reason, events);
+        Ok(())
+    }
+
+    pub(super) fn intervene(
+        &mut self,
+        actor: PlayerId,
+        id: NegotiationId,
+        terms: Terms,
+        now: LogicalTime,
+        events: &mut Vec<GameEvent>,
+    ) -> Outcome {
+        let owner = self.negotiation(id)?.owner();
+        self.check_titles(owner, actor, &terms)?;
+        self.check_own_cash(actor, &terms.gives)?;
+        let offer = self.negotiation_mut(id)?.intervene(actor, terms, now)?;
+        events.push(GameEvent::RivalOffer {
+            negotiation: id,
+            offer,
+            buyer: actor,
+        });
+        Ok(())
+    }
+
+    pub(super) fn choose_offer(
+        &mut self,
+        actor: PlayerId,
+        id: NegotiationId,
+        offer: OfferId,
+        version: u32,
+        events: &mut Vec<GameEvent>,
+    ) -> Outcome {
+        let chosen = self.negotiation(id)?.choose(actor, offer, version)?.clone();
+        self.check_own_cash(actor, &chosen.terms.receives)?;
+        self.settle(id, actor, &chosen, events);
+        Ok(())
+    }
+
+    pub(super) fn keep_property(
+        &mut self,
+        actor: PlayerId,
+        id: NegotiationId,
+        events: &mut Vec<GameEvent>,
+    ) -> Outcome {
+        self.negotiation(id)?.check_final_decision(actor)?;
+        self.remove_negotiation(id, CloseReason::OwnerKept, events);
+        Ok(())
+    }
+
+    /// Withdraws offers that can no longer happen after titles changed hands.
+    pub(super) fn drop_broken_offers(&mut self, events: &mut Vec<GameEvent>) {
+        let broken: Vec<(NegotiationId, OfferId)> = self
+            .negotiations
+            .iter()
+            .flat_map(|item| item.offers().map(move |offer| (item, offer)))
+            .filter(|(item, offer)| {
+                self.check_titles(item.owner(), offer.buyer, &offer.terms)
+                    .is_err()
+            })
+            .map(|(item, offer)| (item.id(), offer.id))
+            .collect();
+        for (id, offer) in broken {
+            self.expire_offer(id, offer, events);
+        }
+    }
+
+    /// Takes one offer out of the dispute, which ends when none is left.
+    fn expire_offer(&mut self, id: NegotiationId, offer: OfferId, events: &mut Vec<GameEvent>) {
+        let Ok(negotiation) = self.negotiation_mut(id) else {
+            return;
+        };
+        let expired = negotiation.withdraw_broken(|item| item.id == offer);
+        if negotiation.offers().next().is_none() {
+            self.remove_negotiation(id, CloseReason::ConditionsChanged, events);
+            return;
+        }
+        events.extend(expired.into_iter().map(|item| GameEvent::OfferExpired {
+            negotiation: id,
+            offer: item.id,
+            buyer: item.buyer,
+        }));
+    }
+
+    /// Executes the whole deal, or drops the offer without moving anything.
+    fn settle(
+        &mut self,
+        id: NegotiationId,
+        owner: PlayerId,
+        offer: &Offer,
+        events: &mut Vec<GameEvent>,
+    ) {
+        if self.exchange(owner, offer).is_err() {
+            self.expire_offer(id, offer.id, events);
+            return;
+        }
+        self.negotiations.retain(|item| item.id() != id);
+        events.push(GameEvent::DealClosed {
+            negotiation: id,
+            owner,
+            buyer: offer.buyer,
+            terms: offer.terms.clone(),
+        });
+        self.drop_broken_offers(events);
+    }
+
+    fn exchange(&mut self, owner: PlayerId, offer: &Offer) -> Outcome {
+        let Terms { gives, receives } = &offer.terms;
+        self.check_titles(owner, offer.buyer, &offer.terms)?;
+        let (seller, buyer) = (Account::Player(owner), Account::Player(offer.buyer));
+        // The ledger is the last step that can fail. Titles move only after it succeeds.
+        self.ledger.apply(&[
+            Transfer {
+                from: buyer,
+                to: seller,
+                amount: gives.cash,
+            },
+            Transfer {
+                from: seller,
+                to: buyer,
+                amount: receives.cash,
+            },
+        ])?;
+        for &property in &gives.properties {
+            self.set_owner(property, Some(owner));
+        }
+        for &property in &receives.properties {
+            self.set_owner(property, Some(offer.buyer));
+        }
+        Ok(())
+    }
+
+    fn remove_negotiation(
+        &mut self,
+        id: NegotiationId,
+        reason: CloseReason,
+        events: &mut Vec<GameEvent>,
+    ) {
+        self.negotiations.retain(|item| item.id() != id);
+        events.push(GameEvent::NegotiationClosed {
+            negotiation: id,
+            reason,
+        });
+    }
+
+    /// Titles are public, so any player may learn that one of them is not available.
+    fn check_titles(
+        &self,
+        owner: PlayerId,
+        buyer: PlayerId,
+        terms: &Terms,
+    ) -> Result<(), RuleError> {
+        let sides = [(owner, &terms.receives), (buyer, &terms.gives)];
+        for (holder, bundle) in sides {
+            if !self.is_active(holder) {
+                return Err(RuleError::OutOfMatch);
+            }
+            for &property in &bundle.properties {
+                if self.title(property)?.owner != Some(holder) {
+                    return Err(RuleError::TitleUnavailable);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn check_own_cash(&self, actor: PlayerId, bundle: &Bundle) -> Result<(), MoneyError> {
+        if self.balance(actor) < bundle.cash {
+            return Err(MoneyError::Insufficient);
+        }
+        Ok(())
+    }
+
+    fn negotiation(&self, id: NegotiationId) -> Result<&Negotiation, RuleError> {
+        self.negotiations
+            .iter()
+            .find(|item| item.id() == id)
+            .ok_or(RuleError::UnknownNegotiation)
+    }
+
+    fn negotiation_mut(&mut self, id: NegotiationId) -> Result<&mut Negotiation, RuleError> {
+        self.negotiations
+            .iter_mut()
+            .find(|item| item.id() == id)
+            .ok_or(RuleError::UnknownNegotiation)
+    }
+}
+
+fn side_of(actor: PlayerId, owner: PlayerId, terms: &Terms) -> &Bundle {
+    if actor == owner {
+        &terms.receives
+    } else {
+        &terms.gives
+    }
+}

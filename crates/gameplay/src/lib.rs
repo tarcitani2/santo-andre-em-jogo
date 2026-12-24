@@ -1,0 +1,21 @@
+//! Match rules: board, turns, negotiations in context, insolvency and private views.
+//!
+//! Deterministic by construction: the seed and the logical time come from the caller.
+
+mod autopilot;
+mod board;
+mod command;
+mod error;
+mod event;
+mod game;
+mod rules;
+pub mod simulation;
+mod view;
+
+pub use board::{Board, BoardError, Neighborhood, Property, Space};
+pub use command::GameCommand;
+pub use error::{GameError, RuleError};
+pub use event::{CloseReason, GameEvent};
+pub use game::{Debt, Game, Phase};
+pub use rules::Rules;
+pub use view::{NegotiationView, OfferView, PlayerView, PropertyView, PublicPlayer, StageView};
