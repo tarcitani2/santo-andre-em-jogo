@@ -13,6 +13,7 @@ A cada mudança, cada pessoa recebe os eventos e sua visão completa (menos de 2
 
 ## Invariantes
 
+- Só o anfitrião muda as metas, no lobby, e isso desmarca o pronto de todos.
 - `seq` cresce por assento. Repetido recebe a resposta anterior; antigo demais é recusado. Nunca executa duas vezes.
 - Voltar exige o `session_token`. Apelido não basta. Conexão nova derruba a antiga.
 - Queda pausa a mesa por até 60 s **no total por pessoa e partida**. O relógio das janelas para junto.
@@ -24,4 +25,4 @@ A cada mudança, cada pessoa recebe os eventos e sua visão completa (menos de 2
 
 ## Falta
 
-Descoberta automática de salas, votação de remoção após 5 min, duração e condições de vitória na sala. Sem criptografia própria (ver `memory/KNOWN_ISSUES.md`).
+Descoberta automática de salas, votação de remoção após 5 min. Sem criptografia própria (ver `memory/KNOWN_ISSUES.md`).

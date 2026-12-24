@@ -1,24 +1,22 @@
 # Estado atual
 
-**24/12/2026 · v0.1.0 · Fase 0 concluída nesta máquina; fases 1 e 2 parciais**
+**24/12/2026 · v0.2.0 · Fase 0 concluída nesta máquina; 1 e 2 parciais; 8 a 10 iniciadas**
 
-**Funciona:** abrir sala, entrar por endereço, senha, prontos, partida em tabuleiro 3D provisório de 12 casas, compra, aluguel, proposta pública, disputa de 10 s, falência, queda e volta, piloto do ausente, fim e retorno ao lobby. Instalador por usuário.
+Repositório público: https://github.com/tarcitani2/santo-andre-em-jogo
 
-**Última tarefa:** fundação completa, revisão do núcleo com sete correções e contorno da queda do Godot na primeira importação.
+**Funciona:** sala com senha e metas de vitória, tabuleiro provisório de 12 casas, compra, aluguel, disputa pública de 10 s, falência, queda e volta, piloto do ausente, fim por prazo, patrimônio, bairros ou falência, classificação final. Cidade 3D com trânsito e dia/noite, seis personagens com reações, sons e ajustes locais.
 
-**Em andamento:** identidade visual e polimento do cliente.
+**Última tarefa:** identidade visual “cartaz de oferta” e condições de vitória.
+
+**Em andamento:** nada.
 
 **Próxima:** item 1 de `memory/NEXT_TASKS.md` (dois PCs, precisa da pessoa). Sem a pessoa, comece pelo item 3.
 
 ## Testes reais
 
-Tudo **na mesma máquina**, com processos separados:
+Tudo **na mesma máquina**, com processos separados: `check` com 71 testes Rust, Clippy, GDScript e partida com 3 clientes; partida no jogo exportado.
 
-- `check` do zero em pasta limpa: 63 testes Rust, Clippy, GDScript e partida com 3 clientes.
-- Partida com 2 e 3 clientes no projeto, no jogo exportado e no instalado.
-- Instalar, recusar com o jogo aberto e desinstalar.
-
-**Não testado:** dois PCs, rede virtual, firewall de outro PC, vídeo integrado, GitHub Actions.
+**Não testado:** dois PCs, rede virtual, firewall de outro PC, vídeo integrado, GitHub Actions, sons ouvidos por uma pessoa.
 
 ## Decisões que travam
 

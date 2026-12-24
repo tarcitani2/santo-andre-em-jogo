@@ -17,6 +17,8 @@ Quem está na mesma casa pula essa parte e usa a rede local.
 3. Na primeira vez, o Windows pergunta se o `santo-andre-server.exe` pode usar a rede. Permita só para as redes em que você joga.
 4. Clique em **Copiar endereço** e envie aos amigos. Se a sala tiver senha, envie a senha também.
 
+5. Escolha como se vence: prazo, meta de patrimônio, bairros completos ou uma combinação. Mudou, todos confirmam de novo.
+
 A sala existe enquanto o jogo do anfitrião estiver aberto. Não há salvamento.
 
 ## Se alguém não conseguir entrar

@@ -6,7 +6,7 @@ Jogo de negociação imobiliária para 2 a 6 amigos, ambientado em Santo André.
 
 > “Espera, eu pago mais!”
 
-**Estado:** protótipo 0.1. Dá para abrir uma sala, entrar por endereço, andar, comprar ruas e disputá-las em público. Tabuleiro e preços são provisórios.
+**Estado:** protótipo 0.2. Dá para abrir uma sala, escolher como se vence, entrar por endereço, andar, comprar ruas e disputá-las em público. Tabuleiro e preços são provisórios.
 
 ## Rodar a partir do código
 

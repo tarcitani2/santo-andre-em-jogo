@@ -18,10 +18,10 @@ Anote sempre máquina, resolução, compilação (debug ou release) e quantas ja
 
 | Medida | Resultado |
 |---|---|
-| Quadro p50 / p95 / p99 | 0,5 a 0,8 / 1,4 / 1,8 a 5,1 ms (duas rodadas) |
-| Pior quadro (montagem da cena) | 45 a 70 ms |
-| Chamadas de desenho | 101 |
-| Memória do Godot | 43 MB |
+| Quadro p50 / p95 / p99 | 1,7 / 2,1 a 2,4 / 3,5 ms, com cidade, trânsito e personagens (antes, 0,5 a 0,8 / 1,4 / 1,8 a 5,1) |
+| Pior quadro (montagem da cena) | 65 ms |
+| Chamadas de desenho | 337 |
+| Memória do Godot | 62 MB |
 | Simulação, 4 jogadores, release | 556 partidas/s, limite de 400 turnos |
 | Maior mensagem com 2 jogadores | 1,9 KB |
 

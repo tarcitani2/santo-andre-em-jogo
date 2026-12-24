@@ -27,6 +27,9 @@ As 40 decisões de jogo estão no GDD. Aqui ficam as técnicas, os provisórios 
 | Salário, aluguel, impostos, preços | Ver arquivos | `data/economy/prototype.json`, `data/board/prototype.json` |
 | Dados | Dois, sem duplas | `crates/gameplay/src/game/turn.rs` |
 | Tempo de turno | Sem limite | — |
+| Metas de uma sala nova | 45 min | `data/economy/prototype.json` |
+| Empate no patrimônio | Mais ruas; depois, quem joga por último | `crates/gameplay/src/game/victory.rs` |
+| Duas metas no mesmo instante | Bairros antes de patrimônio | `crates/gameplay/src/game/victory.rs` |
 | Dono indeciso após a disputa | Sem limite; a mesa continua | `crates/contracts/src/negotiation.rs` |
 | Propostas abertas por pessoa | 3 | `crates/gameplay/src/game/negotiation.rs` |
 | Caixa do falido | Vai ao credor | `crates/gameplay/src/game/turn.rs` |
@@ -43,6 +46,7 @@ As 40 decisões de jogo estão no GDD. Aqui ficam as técnicas, os provisórios 
 - Direito de construir quando o investidor vende; autorização com lote ainda no banco.
 - Janela de 10 s também para cartas, crédito, fiança e doação? Quem decide em permuta com vários donos?
 - Oito bairros, 24 ruas e quatro companhias, com fontes. Nada em `data/` é pesquisa imobiliária.
-- Empates, sociedades e créditos em atraso no patrimônio final.
+- Sociedades e créditos em atraso no patrimônio final.
+- Conferir a meta só no fim da rodada, para não favorecer quem começa?
 - Rede virtual recomendada ao grupo. O jogo aceita qualquer uma.
 - Saldo dedutível: caixa inicial igual e movimentos públicos permitem somar o saldo alheio. Aceitar, ou esconder valores?
