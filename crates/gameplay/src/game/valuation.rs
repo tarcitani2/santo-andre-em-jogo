@@ -5,7 +5,7 @@ use sa_domain::{BasisPoints, Dice, Money, PlayerId, PropertyId};
 use sa_economy::{factor, quote, rent};
 
 use super::{Building, Game};
-use crate::{PropertyKind, WorksEffect};
+use crate::{AdvantageEffect, CardKind, PropertyKind, SabotageEffect, StreetEffect, WorksEffect};
 
 impl Game {
     #[must_use]
@@ -26,10 +26,20 @@ impl Game {
         };
         match item.kind {
             PropertyKind::Street { .. } => {
+                if self.street_effects(property).any(|it| it.waives_rent) {
+                    return Money::ZERO;
+                }
                 let works = self.per_level(building, |effect| effect.rent);
-                let factors = [self.content.rules.rent_rate, factor(works)];
+                let cards = self.street_effects(property).map(|effect| effect.rent);
+                let (_, city) = self.city_adjustments(property, building);
+                let factors = [
+                    self.content.rules.rent_rate,
+                    factor(works),
+                    factor(cards.chain([city])),
+                ];
                 rent(self.quote_with(property, building), &factors)
             }
+            PropertyKind::Company { sector, .. } if self.is_closed(sector) => Ok(Money::ZERO),
             PropertyKind::Company { fare_per_pip, .. } => {
                 let owner = self.title(property).ok().and_then(|title| title.owner);
                 fare_per_pip.times(owner.map_or(1, |owner| self.companies_of(owner)))
@@ -46,7 +56,12 @@ impl Game {
             .neighbors_of(property)
             .filter_map(|street| self.per_level(self.building(street), |effect| effect.neighbors));
         let own = self.per_level(building, |effect| effect.quote);
-        let adjustments = neighbors.chain(own).chain([self.inflation()]);
+        let cards = self.street_effects(property).map(|effect| effect.quote);
+        let (city, _) = self.city_adjustments(property, building);
+        let adjustments = neighbors
+            .chain(own)
+            .chain(cards)
+            .chain([city, self.inflation()]);
         quote(item.reference_price, adjustments).unwrap_or(Money::MAX)
     }
 
@@ -58,6 +73,23 @@ impl Game {
         }
         let pips: u8 = dice.unwrap_or_default().iter().sum();
         rent.times(u32::from(pips)).unwrap_or(Money::MAX)
+    }
+
+    pub(super) fn is_halted(&self, property: PropertyId) -> bool {
+        self.street_effects(property)
+            .any(|effect| effect.halts_works)
+    }
+
+    /// Cards that act on a street now.
+    fn street_effects(&self, property: PropertyId) -> impl Iterator<Item = StreetEffect> {
+        let marks = self.title(property).map_or(&[][..], |title| &title.marks);
+        marks
+            .iter()
+            .filter_map(|mark| match self.content.chance.get(mark.card)?.kind {
+                CardKind::Sabotage(SabotageEffect::Street(effect))
+                | CardKind::Advantage(AdvantageEffect::Street(effect)) => Some(effect),
+                _ => None,
+            })
     }
 
     fn companies_of(&self, owner: PlayerId) -> u32 {

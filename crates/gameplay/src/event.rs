@@ -2,7 +2,7 @@ use sa_contracts::Terms;
 use sa_domain::{Dice, Money, NegotiationId, OfferId, PlayerId, PropertyId, ProposalId, RequestId};
 use serde::{Deserialize, Serialize};
 
-use crate::{FinishReason, Standing, WorksKind};
+use crate::{FinishReason, Standing, Weather, WorksKind};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -68,6 +68,51 @@ pub enum GameEvent {
         player: PlayerId,
         creditor: Option<PlayerId>,
         amount: Money,
+    },
+    /// Moved by a card, without dice.
+    PlayerMoved {
+        player: PlayerId,
+        from: usize,
+        to: usize,
+    },
+    /// `code` is present only for cards resolved at once. The others are secret.
+    CardDrawn {
+        player: PlayerId,
+        code: Option<String>,
+    },
+    /// `amount` is the total that `player` pays or receives.
+    CardEffect {
+        player: PlayerId,
+        code: String,
+        amount: Option<Money>,
+    },
+    AttackOpened {
+        by: PlayerId,
+        code: String,
+        target_property: Option<PropertyId>,
+        target_player: Option<PlayerId>,
+    },
+    AttackBlocked {
+        by: PlayerId,
+    },
+    AttackLanded {
+        code: String,
+        target_property: Option<PropertyId>,
+        target_player: Option<PlayerId>,
+    },
+    /// `neighborhood` is the only one that feels it, if there is one.
+    CityEvent {
+        code: String,
+        neighborhood: Option<String>,
+        weather: Weather,
+    },
+    CityEventEnded {
+        code: String,
+    },
+    /// A visit that cost nothing thanks to a card or a pass.
+    RentWaived {
+        player: PlayerId,
+        property: PropertyId,
     },
     SentToJail {
         player: PlayerId,

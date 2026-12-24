@@ -169,9 +169,7 @@ impl Game {
     ) -> Result<(), RuleError> {
         self.check_owner(player, property)?;
         self.check_free(player)?;
-        if self.content.board.neighborhood_of(property).is_none() {
-            return Err(RuleError::NotAStreet);
-        }
+        self.check_street(property)?;
         let title = self.title(property)?;
         let level = title.building.map_or(0, |building| building.level);
         if level >= self.content.rules.works.max_level {
@@ -179,6 +177,9 @@ impl Game {
         }
         if self.built_this_turn.contains(&property) {
             return Err(RuleError::AlreadyBuilt);
+        }
+        if self.is_halted(property) {
+            return Err(RuleError::WorksHalted);
         }
         if self.missing_permits(player, property).next().is_some() {
             return Err(RuleError::MissingPermit);
@@ -268,6 +269,13 @@ impl Game {
             Ok(())
         } else {
             Err(RuleError::NotYourProperty)
+        }
+    }
+
+    pub(super) fn check_street(&self, property: PropertyId) -> Result<(), RuleError> {
+        match self.content.board.neighborhood_of(property) {
+            Some(_) => Ok(()),
+            None => Err(RuleError::NotAStreet),
         }
     }
 

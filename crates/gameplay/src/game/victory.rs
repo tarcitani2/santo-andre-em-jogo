@@ -92,6 +92,8 @@ impl Game {
         self.negotiations.clear();
         self.loan_proposals.clear();
         self.permit_requests.clear();
+        self.attack = None;
+        self.active_events.clear();
         events.push(GameEvent::MatchFinished {
             winner,
             reason,

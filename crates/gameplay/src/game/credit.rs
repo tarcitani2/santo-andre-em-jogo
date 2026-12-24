@@ -209,12 +209,6 @@ impl Game {
         BasisPoints(self.interest().0.saturating_add(surcharge)).min(rules.max_interest)
     }
 
-    /// Basic rate of the city.
-    #[must_use]
-    pub fn interest(&self) -> BasisPoints {
-        self.content.rules.credit.interest
-    }
-
     /// Private: the loans in which this player is one of the sides.
     pub(crate) fn loans_of(&self, player: PlayerId) -> Vec<LoanView> {
         self.loans

@@ -46,11 +46,7 @@ impl Game {
             self.player_mut(player)?.jailed = Some(left - 1);
             return Ok(());
         }
-        let bail = Debt {
-            amount: self.bail(),
-            ..Debt::default()
-        };
-        self.charge(player, bail);
+        self.charge(player, Debt::to(None, self.bail()));
         self.release(player, None, ReleaseReason::Time, events)
     }
 

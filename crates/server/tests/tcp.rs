@@ -144,6 +144,9 @@ fn two_clients_play_and_stay_in_sync() {
             }
             Phase::AwaitingPurchase { .. } => GameCommand::DeclinePurchase,
             Phase::AwaitingEndTurn => GameCommand::EndTurn,
+            Phase::AwaitingDiscard => GameCommand::DiscardCard {
+                card: view.my_cards[0].id,
+            },
             Phase::AwaitingPayment { .. } | Phase::Finished { .. } => break,
         };
         [&mut ana, &mut bia][active].send(RoomCommand::Play { command });

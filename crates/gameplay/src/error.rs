@@ -33,6 +33,12 @@ sa_domain::error_codes! {
         NoBuilding => "no_building",
         Jailed => "jailed",
         NotJailed => "not_jailed",
+        UnknownCard => "unknown_card",
+        InvalidTarget => "invalid_target",
+        OnlyInReaction => "only_in_reaction",
+        NotADefense => "not_a_defense",
+        NoAttack => "no_attack",
+        WorksHalted => "works_halted",
         InvalidSetup => "invalid_setup",
         InvalidGoals => "invalid_goals",
     }

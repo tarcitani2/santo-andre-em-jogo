@@ -33,6 +33,14 @@ impl GameRng {
         }
     }
 
+    /// Fisher-Yates.
+    pub fn shuffle<T>(&mut self, items: &mut [T]) {
+        for last in (1..items.len()).rev() {
+            let chosen = self.below(last as u64 + 1) as usize;
+            items.swap(last, chosen);
+        }
+    }
+
     pub const fn roll(&mut self) -> Dice {
         [self.die(), self.die()]
     }
@@ -53,6 +61,24 @@ mod tests {
         for _ in 0..1_000 {
             assert_eq!(a.roll(), b.roll());
         }
+    }
+
+    #[test]
+    fn shuffling_keeps_every_item_and_is_even() {
+        let mut rng = GameRng::from_seed(3);
+        let mut firsts = [0u32; 5];
+        for _ in 0..5_000 {
+            let mut items = [0, 1, 2, 3, 4];
+            rng.shuffle(&mut items);
+            firsts[items[0]] += 1;
+            items.sort_unstable();
+            assert_eq!(items, [0, 1, 2, 3, 4]);
+        }
+        assert!(
+            firsts.iter().all(|&n| (850..1_150).contains(&n)),
+            "{firsts:?}"
+        );
+        rng.shuffle::<u8>(&mut []);
     }
 
     #[test]

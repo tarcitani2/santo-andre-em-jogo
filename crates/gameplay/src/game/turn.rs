@@ -44,8 +44,28 @@ impl Game {
         self.proceed(next, events)
     }
 
+    fn charge_rent(
+        &mut self,
+        visitor: PlayerId,
+        property: PropertyId,
+        debt: Debt,
+        events: &mut Vec<GameEvent>,
+    ) -> Outcome {
+        let player = self.player_mut(visitor)?;
+        if player.free_rents > 0 && !debt.amount.is_zero() {
+            player.free_rents -= 1;
+            events.push(GameEvent::RentWaived {
+                player: visitor,
+                property,
+            });
+            return Ok(());
+        }
+        self.charge(visitor, debt);
+        Ok(())
+    }
+
     /// Moves forward, collects the salary at the start and applies the space reached.
-    fn walk(
+    pub(super) fn walk(
         &mut self,
         actor: PlayerId,
         steps: usize,
@@ -98,6 +118,9 @@ impl Game {
         if self.phase != Phase::AwaitingEndTurn {
             return Err(RuleError::WrongPhase.into());
         }
+        if self.is_under_attack() {
+            return Err(RuleError::WindowOpen.into());
+        }
         self.pass_turn(events)
     }
 
@@ -129,22 +152,16 @@ impl Game {
             }
             if owner != Some(actor) {
                 let debt = Debt {
-                    creditor: owner,
-                    amount: self.visit_price(property, self.last_dice),
                     property: Some(property),
-                    ..Debt::default()
+                    ..Debt::to(owner, self.visit_price(property, self.last_dice))
                 };
-                self.charge(actor, debt);
+                self.charge_rent(actor, property, debt, events)?;
             }
             return Ok(Phase::AwaitingEndTurn);
         }
         match self.content.board.spaces[space] {
             Space::Tax { amount, .. } => {
-                let debt = Debt {
-                    amount,
-                    ..Debt::default()
-                };
-                self.charge(actor, debt);
+                self.charge(actor, Debt::to(None, amount));
             }
             Space::Refund { amount, .. } => {
                 self.pay(Account::Bank, Account::Player(actor), amount)?;
@@ -153,6 +170,8 @@ impl Game {
                     amount,
                 });
             }
+            Space::Chance { .. } => return self.draw_chance(actor, events),
+            Space::CityEvent { .. } => self.draw_event(actor, events)?,
             Space::GoToJail { .. } => self.send_to_jail(actor, events)?,
             _ => {}
         }
@@ -178,6 +197,12 @@ impl Game {
         if next <= current {
             self.round += 1;
             events.push(GameEvent::RoundStarted { round: self.round });
+        }
+        // Seats without a player also count, or their effects would last forever.
+        for step in 1..=(next + seats - current - 1) % seats + 1 {
+            let seat = self.players[(current + step) % seats].id;
+            self.age_marks(seat);
+            self.age_events(seat, events);
         }
         self.built_this_turn.clear();
         events.push(GameEvent::TurnStarted { player: self.turn });

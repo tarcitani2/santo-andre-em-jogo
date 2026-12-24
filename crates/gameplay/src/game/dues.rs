@@ -23,6 +23,16 @@ pub struct Debt {
     pub proposed_installments: Option<u8>,
 }
 
+impl Debt {
+    pub(super) fn to(creditor: Option<PlayerId>, amount: Money) -> Self {
+        Self {
+            creditor,
+            amount,
+            ..Self::default()
+        }
+    }
+}
+
 /// An obligation that was not collected yet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Claim {
@@ -38,6 +48,26 @@ impl Game {
         }
     }
 
+    /// Asks anyone for money. Whoever is not in turn and cannot pay settles it when the turn
+    /// comes.
+    pub(super) fn demand(
+        &mut self,
+        debtor: PlayerId,
+        debt: Debt,
+        events: &mut Vec<GameEvent>,
+    ) -> Outcome {
+        if debtor == self.turn || debt.amount.is_zero() {
+            self.charge(debtor, debt);
+        } else if self.balance(debtor) >= debt.amount {
+            self.collect(debtor, debt)?;
+            events.push(paid(debtor, debt));
+        } else {
+            self.charge(debtor, debt);
+            events.push(pending(debtor, debt));
+        }
+        Ok(())
+    }
+
     /// Collects everything the player in turn owes and then moves on to `next`. Stops at the
     /// first obligation that the cash does not cover.
     pub(super) fn proceed(&mut self, next: Phase, events: &mut Vec<GameEvent>) -> Outcome {
@@ -46,11 +76,7 @@ impl Game {
         while let Some(debt) = self.take_claim(debtor) {
             if self.balance(debtor) < debt.amount {
                 self.phase = Phase::AwaitingPayment { debt };
-                events.push(GameEvent::ObligationPending {
-                    player: debtor,
-                    creditor: debt.creditor,
-                    amount: debt.amount,
-                });
+                events.push(pending(debtor, debt));
                 if debt.loan.is_some() {
                     self.player_mut(debtor)?.late_installments += 1;
                     events.push(GameEvent::InstallmentLate { player: debtor });
@@ -66,7 +92,11 @@ impl Game {
                 None => paid(debtor, debt),
             });
         }
-        self.phase = next;
+        self.phase = if self.hand_is_over_limit(debtor) {
+            Phase::AwaitingDiscard
+        } else {
+            next
+        };
         Ok(())
     }
 
@@ -186,9 +216,7 @@ impl Game {
             return self.seize(loan, collateral, events);
         }
         self.pay(Account::Player(actor), account_of(debt.creditor), remaining)?;
-        let player = self.player_mut(actor)?;
-        player.bankrupt = true;
-        player.jailed = None;
+        self.player_mut(actor)?.bankrupt = true;
         events.push(GameEvent::PlayerBankrupt { player: actor });
         self.clear_estate(actor);
         self.drop_broken_offers(events);
@@ -196,10 +224,20 @@ impl Game {
     }
 
     /// Everything that belonged to someone who left goes back to the bank or stops existing.
-    fn clear_estate(&mut self, player: PlayerId) {
+    pub(super) fn clear_estate(&mut self, player: PlayerId) {
         for property in self.property_ids() {
             if self.check_owner(player, property).is_ok() {
                 self.set_owner(property, None);
+            }
+        }
+        if self.attack.is_some_and(|attack| attack.by == player) {
+            self.attack = None;
+        }
+        if let Some(owner) = self.players.iter_mut().find(|it| it.id == player) {
+            owner.jailed = None;
+            owner.free_rents = 0;
+            for card in std::mem::take(&mut owner.hand) {
+                self.deck.discard(card);
             }
         }
         self.loans.retain(|loan| loan.borrower != player);
@@ -294,6 +332,14 @@ impl Game {
 
 fn account_of(creditor: Option<PlayerId>) -> Account {
     creditor.map_or(Account::Bank, Account::Player)
+}
+
+const fn pending(player: PlayerId, debt: Debt) -> GameEvent {
+    GameEvent::ObligationPending {
+        player,
+        creditor: debt.creditor,
+        amount: debt.amount,
+    }
 }
 
 const fn paid(player: PlayerId, debt: Debt) -> GameEvent {

@@ -1,12 +1,12 @@
 use sa_contracts::{Stage, Terms};
 use sa_domain::{
-    BasisPoints, Dice, LoanId, LogicalTime, Money, NegotiationId, OfferId, PlayerId, PropertyId,
-    ProposalId, RequestId,
+    BasisPoints, CardId, Dice, LoanId, LogicalTime, Money, NegotiationId, OfferId, PlayerId,
+    PropertyId, ProposalId, RequestId,
 };
 use sa_economy::Loan;
 use serde::{Deserialize, Serialize};
 
-use crate::{Building, Game, Phase, WorksKind};
+use crate::{Building, Game, Phase, Weather, WorksKind};
 
 /// Everything one player is allowed to know. Only the fields that start with `my_` are private.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -14,6 +14,7 @@ pub struct PlayerView {
     pub me: PlayerId,
     pub my_cash: Money,
     pub my_net_worth: Money,
+    pub my_cards: Vec<CardView>,
     pub my_loans: Vec<LoanView>,
     pub my_credit: CreditView,
     /// What is left of the time limit, if there is one.
@@ -28,10 +29,50 @@ pub struct PlayerView {
     pub negotiations: Vec<NegotiationView>,
     pub permit_requests: Vec<PermitRequest>,
     pub loan_proposals: Vec<LoanProposal>,
+    /// Sabotage that can still be blocked.
+    pub attack: Option<AttackView>,
+    pub city: CityView,
     /// Basic rate of the city, per installment.
     pub interest_bps: BasisPoints,
     /// Price of freeing one prisoner.
     pub bail: Money,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CardView {
+    pub id: CardId,
+    pub code: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EffectView {
+    pub code: String,
+    pub rounds_left: u8,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AttackView {
+    pub by: PlayerId,
+    pub code: String,
+    pub target_property: Option<PropertyId>,
+    pub target_player: Option<PlayerId>,
+    pub remaining_ms: u64,
+}
+
+/// The weather is scenery: the prices already include every event.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CityView {
+    pub weather: Weather,
+    /// Events that will end by themselves.
+    pub events: Vec<CityEventView>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CityEventView {
+    pub code: String,
+    /// Identifier of the only neighbourhood that feels it, if there is one.
+    pub neighborhood: Option<String>,
+    pub rounds_left: u8,
 }
 
 /// One more level, with the numbers to confirm before building.
@@ -117,6 +158,10 @@ pub struct PublicPlayer {
     pub bankrupt: bool,
     /// Attempts to leave prison before the bail is charged.
     pub jailed: Option<u8>,
+    /// How many cards, never which.
+    pub cards: u8,
+    /// Played a card that pays for the next rent.
+    pub next_rent_free: bool,
     pub neighborhoods: u8,
 }
 
@@ -139,6 +184,8 @@ pub struct PropertyView {
     pub missing_permits: Vec<PropertyId>,
     /// Collateral of a loan.
     pub mortgaged: bool,
+    /// Cards that still act on this street.
+    pub effects: Vec<EffectView>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -174,6 +221,7 @@ impl Game {
             me,
             my_cash: self.balance(me),
             my_net_worth: self.net_worth(me),
+            my_cards: self.cards_of(me),
             my_loans: self.loans_of(me),
             my_credit: self.credit(me),
             time_left_ms: self.goals().deadline().map(|limit| now.millis_until(limit)),
@@ -185,6 +233,8 @@ impl Game {
             properties: self.property_views(me),
             permit_requests: self.permit_requests().to_vec(),
             loan_proposals: self.loan_proposals().to_vec(),
+            attack: self.attack_view(now),
+            city: self.city_view(),
             interest_bps: self.interest(),
             bail: self.bail(),
             negotiations: self

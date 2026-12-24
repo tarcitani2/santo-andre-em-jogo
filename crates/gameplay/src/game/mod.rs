@@ -1,7 +1,10 @@
 //! Match state. `handle` and `advance` are the only ways to change it.
 
+mod city;
 mod credit;
+mod deck;
 mod dues;
+mod hand;
 mod jail;
 mod negotiation;
 #[cfg(test)]
@@ -15,7 +18,9 @@ use std::collections::{BTreeSet, VecDeque};
 use std::sync::Arc;
 
 use sa_contracts::Negotiation;
-use sa_domain::{Dice, GameRng, LogicalTime, Money, PlayerId, PropertyId, ProposalId, RequestId};
+use sa_domain::{
+    CardId, Dice, GameRng, LogicalTime, Money, PlayerId, PropertyId, ProposalId, RequestId,
+};
 use sa_economy::{Ledger, Loan};
 use serde::{Deserialize, Serialize};
 
@@ -24,8 +29,11 @@ use crate::{
     PublicPlayer, RuleError,
 };
 
+use city::ActiveEvent;
+use deck::Deck;
 use dues::Claim;
 pub use dues::Debt;
+use hand::{Attack, Mark};
 pub use works::Building;
 
 /// Open proposals of each kind that one player may have at the same time.
@@ -38,10 +46,18 @@ type Outcome = Result<(), GameError>;
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Phase {
     AwaitingRoll,
-    AwaitingPurchase { property: PropertyId },
-    AwaitingPayment { debt: Debt },
+    AwaitingPurchase {
+        property: PropertyId,
+    },
+    AwaitingPayment {
+        debt: Debt,
+    },
+    /// One card too many in the hand.
+    AwaitingDiscard,
     AwaitingEndTurn,
-    Finished { winner: PlayerId },
+    Finished {
+        winner: PlayerId,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -51,6 +67,10 @@ struct Player {
     bankrupt: bool,
     /// Turns left in prison.
     jailed: Option<u8>,
+    /// Secret, in order of arrival.
+    hand: Vec<CardId>,
+    /// Rents already paid by cards.
+    free_rents: u8,
     /// Installments not paid on time. The bank charges more because of them.
     late_installments: u32,
 }
@@ -61,6 +81,7 @@ struct Title {
     building: Option<Building>,
     /// Neighbouring streets whose owners allowed works here. Never revoked.
     permits: BTreeSet<PropertyId>,
+    marks: Vec<Mark>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -68,6 +89,11 @@ pub struct Game {
     content: Arc<Content>,
     goals: Goals,
     rng: GameRng,
+    deck: Deck<CardId>,
+    attack: Option<Attack>,
+    event_deck: Deck<usize>,
+    /// In order of arrival.
+    active_events: Vec<ActiveEvent>,
     ledger: Ledger,
     players: Vec<Player>,
     titles: Vec<Title>,
@@ -102,6 +128,12 @@ impl Game {
             return Err(RuleError::InvalidSetup.into());
         }
         goals.check(&content)?;
+        let mut rng = GameRng::from_seed(seed);
+        let copies = content
+            .events
+            .iter()
+            .enumerate()
+            .flat_map(|(index, event)| std::iter::repeat_n(index, event.copies.into()));
         Ok(Self {
             ledger: Ledger::open(seats.iter().copied(), content.rules.starting_cash)?,
             players: seats
@@ -111,11 +143,17 @@ impl Game {
                     position: 0,
                     bankrupt: false,
                     jailed: None,
+                    hand: Vec::new(),
+                    free_rents: 0,
                     late_installments: 0,
                 })
                 .collect(),
             titles: vec![Title::default(); content.board.properties().len()],
-            rng: GameRng::from_seed(seed),
+            deck: Deck::new(content.chance.ids(), &mut rng),
+            attack: None,
+            event_deck: Deck::new(copies, &mut rng),
+            active_events: Vec::new(),
+            rng,
             round: 1,
             turn: first,
             phase: Phase::AwaitingRoll,
@@ -219,6 +257,20 @@ impl Game {
                 self.answer_permit(actor, request, accept, &mut events)
             }
             GameCommand::PayBail { player } => self.pay_bail(actor, player, &mut events),
+            GameCommand::PlayCard {
+                card,
+                target_property,
+                target_player,
+            } => self.play_card(
+                actor,
+                card,
+                target_property,
+                target_player,
+                now,
+                &mut events,
+            ),
+            GameCommand::UseDefense { card } => self.use_defense(actor, card, now, &mut events),
+            GameCommand::DiscardCard { card } => self.discard_card(actor, card, &mut events),
             GameCommand::Borrow {
                 amount,
                 installments,
@@ -323,6 +375,8 @@ impl Game {
                 position: player.position,
                 bankrupt: player.bankrupt,
                 jailed: player.jailed,
+                cards: u8::try_from(player.hand.len()).unwrap_or(u8::MAX),
+                next_rent_free: player.free_rents > 0,
                 neighborhoods: self.whole_neighborhoods(player.id),
             })
             .collect()
@@ -351,6 +405,11 @@ impl Game {
                         .filter(|_| is_mine && !is_full)
                         .collect(),
                     mortgaged: self.is_mortgaged(id),
+                    effects: title
+                        .marks
+                        .iter()
+                        .filter_map(|it| self.effect_view(it))
+                        .collect(),
                 }
             })
             .collect()
@@ -375,6 +434,7 @@ impl Game {
             }
         }
         self.check_loan_invariants()?;
+        self.check_card_invariants()?;
         for player in self.players.iter().filter(|player| player.bankrupt) {
             if !self.balance(player.id).is_zero() {
                 return Err(format!("{:?} is bankrupt and still has cash", player.id));
@@ -442,6 +502,28 @@ impl Game {
         for claim in &self.claims {
             if !self.is_active(claim.debtor) {
                 return Err(format!("{claim:?} is owed by someone out of the match"));
+            }
+        }
+        Ok(())
+    }
+
+    fn check_card_invariants(&self) -> Result<(), String> {
+        let hands = self.players.iter().flat_map(|it| it.hand.iter().copied());
+        let mut found: Vec<CardId> = self.deck.iter().chain(hands).collect();
+        found.sort_unstable();
+        if !found.into_iter().eq(self.content.chance.ids()) {
+            return Err("a card is missing or is in two places".into());
+        }
+        let limit = usize::from(self.content.rules.hand_limit);
+        for player in &self.players {
+            // A match may end between drawing and discarding.
+            let may_exceed = self.phase == Phase::AwaitingDiscard || self.is_finished();
+            let is_discarding = may_exceed && player.id == self.turn;
+            if player.hand.len() > limit + usize::from(is_discarding) {
+                return Err(format!("{:?} has too many cards", player.id));
+            }
+            if player.bankrupt && !player.hand.is_empty() {
+                return Err(format!("{:?} left and still has cards", player.id));
             }
         }
         Ok(())

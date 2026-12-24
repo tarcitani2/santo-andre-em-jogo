@@ -1,6 +1,8 @@
 //! Rules one at a time, over positions built by hand. Whole matches live in `tests/`.
 //! IDs such as T07 refer to the table in the design document.
 
+mod cards;
+mod city;
 mod credit;
 mod jail;
 mod valuation;
@@ -8,11 +10,11 @@ mod works;
 
 use std::sync::Arc;
 
-use sa_domain::{LogicalTime, Money, PlayerId, PropertyId};
+use sa_domain::{CardId, LogicalTime, Money, PlayerId, PropertyId};
 use sa_economy::{Account, Transfer};
 
 use super::{Game, Phase};
-use crate::{Content, GameCommand, GameError, GameEvent, Goals, Sector};
+use crate::{Content, GameCommand, GameError, GameEvent, Goals, Sector, Space};
 
 const T0: LogicalTime = LogicalTime(0);
 const ANA: PlayerId = PlayerId(0);
@@ -77,6 +79,31 @@ impl Game {
         self.proceed(next, &mut events).unwrap();
         self.check_invariants().unwrap();
         events
+    }
+
+    fn find_card(&self, code: &str) -> CardId {
+        let is_it = |id: &CardId| self.content.chance.get(*id).unwrap().code == code;
+        self.deck
+            .iter()
+            .find(is_it)
+            .expect("no copy left in the deck")
+    }
+
+    /// Puts a card in somebody's hand.
+    fn deal(&mut self, player: PlayerId, code: &str) -> CardId {
+        let card = self.find_card(code);
+        self.deck.take(card);
+        self.player_mut(player).unwrap().hand.push(card);
+        card
+    }
+
+    /// Lands on the first chance space with a known card on top of the deck.
+    fn draw(&mut self, code: &str) -> Vec<GameEvent> {
+        let card = self.find_card(code);
+        self.deck.put_on_top(card);
+        let spaces = &self.content.board.spaces;
+        let chance = |space: &Space| matches!(space, Space::Chance { .. });
+        self.land(spaces.iter().position(chance).unwrap())
     }
 
     fn visit(&mut self, property: PropertyId) -> Vec<GameEvent> {

@@ -96,7 +96,11 @@ pub struct Rules {
     pub works: WorksRules,
     pub credit: CreditRules,
     pub jail: JailRules,
+    /// Cards a player may keep. One more has to be discarded at once.
+    pub hand_limit: u8,
     pub intervention_window_ms: u64,
+    /// Time to block a sabotage.
+    pub reaction_window_ms: u64,
     /// Goals of a new room, until the host chooses others.
     pub default_goals: Goals,
 }

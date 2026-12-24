@@ -4,6 +4,8 @@
 
 mod autopilot;
 mod board;
+mod cards;
+mod city;
 mod command;
 mod content;
 mod error;
@@ -15,6 +17,11 @@ pub mod simulation;
 mod view;
 
 pub use board::{Board, BoardError, Neighborhood, Property, PropertyKind, Sector, Space};
+pub use cards::{
+    AdvantageEffect, CardKind, ChanceCard, ChanceCards, DefenseEffect, ImmediateEffect,
+    SabotageEffect, StreetEffect,
+};
+pub use city::{CityEffect, CityEvent, Duration, Scope, Weather, WorksRisk};
 pub use command::GameCommand;
 pub use content::{Content, ContentError};
 pub use error::{GameError, RuleError};
@@ -23,6 +30,7 @@ pub use game::{Building, Debt, Game, Phase};
 pub use goals::{FinishReason, Goals, Standing};
 pub use rules::{CreditRules, JailRules, Rules, WorksEffect, WorksKind, WorksRules};
 pub use view::{
-    BuildOption, CreditOffer, CreditView, LoanProposal, LoanView, NegotiationView, OfferView,
-    PermitRequest, PlayerView, PropertyView, PublicPlayer, StageView,
+    AttackView, BuildOption, CardView, CityEventView, CityView, CreditOffer, CreditView,
+    EffectView, LoanProposal, LoanView, NegotiationView, OfferView, PermitRequest, PlayerView,
+    PropertyView, PublicPlayer, StageView,
 };

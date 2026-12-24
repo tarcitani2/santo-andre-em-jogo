@@ -22,6 +22,8 @@
     "max_installments": 6
   },
   "jail": { "bail": 10000000, "turns": 3 },
+  "hand_limit": 3,
   "intervention_window_ms": 10000,
+  "reaction_window_ms": 10000,
   "default_goals": { "time_limit_ms": 2700000 }
 }

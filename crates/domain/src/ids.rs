@@ -39,6 +39,10 @@ id!(
     /// A request to build, waiting for the owner of a neighbouring street.
     RequestId(u32)
 );
+id!(
+    /// One physical card. Whoever knows it knows which card it is.
+    CardId(u32)
+);
 
 impl PropertyId {
     #[must_use]

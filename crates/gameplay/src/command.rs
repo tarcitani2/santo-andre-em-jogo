@@ -1,5 +1,7 @@
 use sa_contracts::Terms;
-use sa_domain::{Money, NegotiationId, OfferId, PlayerId, PropertyId, ProposalId, RequestId};
+use sa_domain::{
+    CardId, Money, NegotiationId, OfferId, PlayerId, PropertyId, ProposalId, RequestId,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::WorksKind;
@@ -69,6 +71,19 @@ pub enum GameCommand {
     /// Frees `player` from prison at the expense of the sender.
     PayBail {
         player: PlayerId,
+    },
+    /// Uses a card of one's own hand, with the target that the card asks for.
+    PlayCard {
+        card: CardId,
+        target_property: Option<PropertyId>,
+        target_player: Option<PlayerId>,
+    },
+    /// Blocks the sabotage on the table.
+    UseDefense {
+        card: CardId,
+    },
+    DiscardCard {
+        card: CardId,
     },
     /// Takes money from the bank, to pay one installment at the start of each turn.
     Borrow {

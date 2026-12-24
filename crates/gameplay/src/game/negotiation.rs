@@ -20,7 +20,9 @@ impl Game {
         }
         // A window that would close after the end of the match never closes.
         let limit = self.goals.deadline();
-        self.close_windows(limit.map_or(now, |limit| now.min(limit)), &mut events);
+        let due = limit.map_or(now, |limit| now.min(limit));
+        self.close_windows(due, &mut events);
+        self.close_attack(due, &mut events);
         self.settle_goals(&mut events);
         self.settle_time(now, &mut events);
         events
@@ -57,13 +59,20 @@ impl Game {
                 Stage::Window { closes_at } => Some(closes_at),
                 Stage::Open { .. } | Stage::Deciding => None,
             })
+            .chain(self.attack.map(|attack| attack.closes_at))
             .chain(self.goals.deadline())
             .min()
     }
 
+    /// Whether everybody is watching a countdown: a sale or a sabotage.
     #[must_use]
     pub fn window_is_open(&self) -> bool {
-        self.negotiations.iter().any(is_in_window)
+        self.is_under_attack() || self.negotiations.iter().any(is_in_window)
+    }
+
+    #[must_use]
+    pub const fn is_under_attack(&self) -> bool {
+        self.attack.is_some()
     }
 
     pub(super) fn publish_offer(

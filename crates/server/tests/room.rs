@@ -144,12 +144,7 @@ impl Table {
             } else {
                 GUEST
             };
-            let command = match view.phase {
-                Phase::AwaitingRoll => GameCommand::RollDice,
-                Phase::AwaitingPurchase { .. } => GameCommand::BuyProperty,
-                Phase::AwaitingPayment { .. } => GameCommand::PayDebt,
-                _ => GameCommand::EndTurn,
-            };
+            let command = next_move(self.view(link), GameCommand::BuyProperty);
             self.play(link, command, now).unwrap();
         }
         unreachable!()
@@ -223,6 +218,20 @@ impl Table {
                 _ => None,
             });
         updates.flatten().collect()
+    }
+}
+
+/// What someone in turn does without thinking. Debts end in payment or bankruptcy.
+fn next_move(view: &PlayerView, at_free_street: GameCommand) -> GameCommand {
+    match view.phase {
+        Phase::AwaitingRoll => GameCommand::RollDice,
+        Phase::AwaitingPurchase { .. } => at_free_street,
+        Phase::AwaitingPayment { debt } if view.my_cash >= debt.amount => GameCommand::PayDebt,
+        Phase::AwaitingPayment { .. } => GameCommand::DeclareBankruptcy,
+        Phase::AwaitingDiscard => GameCommand::DiscardCard {
+            card: view.my_cards[0].id,
+        },
+        Phase::AwaitingEndTurn | Phase::Finished { .. } => GameCommand::EndTurn,
     }
 }
 
@@ -356,13 +365,7 @@ fn the_owner_of_a_managed_room_keeps_the_seat_when_the_match_ends_without_them()
         assert!(now < 3_600_000, "the match never ended");
         let view = table.view(GUEST).clone();
         if view.turn == PlayerId(1) && table.room_view(GUEST).pause.is_none() {
-            let command = match view.phase {
-                Phase::AwaitingRoll => GameCommand::RollDice,
-                Phase::AwaitingPurchase { .. } => GameCommand::DeclinePurchase,
-                Phase::AwaitingPayment { .. } => GameCommand::DeclareBankruptcy,
-                Phase::AwaitingEndTurn => GameCommand::EndTurn,
-                Phase::Finished { .. } => continue,
-            };
+            let command = next_move(&view, GameCommand::DeclinePurchase);
             table.play(GUEST, command, now).unwrap();
         }
     }
@@ -717,12 +720,7 @@ fn absent_host_bankruptcy(seed: u64) -> Option<u64> {
         }
         let view = table.view(GUEST).clone();
         if view.turn == PlayerId(1) && table.room_view(GUEST).pause.is_none() {
-            let command = match view.phase {
-                Phase::AwaitingRoll => GameCommand::RollDice,
-                Phase::AwaitingPurchase { .. } => GameCommand::DeclinePurchase,
-                Phase::AwaitingPayment { .. } => GameCommand::DeclareBankruptcy,
-                _ => GameCommand::EndTurn,
-            };
+            let command = next_move(&view, GameCommand::DeclinePurchase);
             table.play(GUEST, command, now + 500).unwrap();
         }
     }
@@ -786,12 +784,7 @@ fn t12_nobody_receives_the_secrets_of_others() {
         } else {
             GUEST
         };
-        let command = match view.phase {
-            Phase::AwaitingRoll => GameCommand::RollDice,
-            Phase::AwaitingPurchase { .. } => GameCommand::BuyProperty,
-            Phase::AwaitingPayment { .. } => GameCommand::PayDebt,
-            _ => GameCommand::EndTurn,
-        };
+        let command = next_move(table.view(link), GameCommand::BuyProperty);
         if table.play(link, command, step).is_err() {
             table
                 .play(link, GameCommand::DeclinePurchase, step)
@@ -809,7 +802,15 @@ fn t12_nobody_receives_the_secrets_of_others() {
                 let public: Vec<_> = json["players"][0].as_object().unwrap().keys().collect();
                 assert_eq!(
                     public,
-                    ["bankrupt", "id", "jailed", "neighborhoods", "position"]
+                    [
+                        "bankrupt",
+                        "cards",
+                        "id",
+                        "jailed",
+                        "neighborhoods",
+                        "next_rent_free",
+                        "position",
+                    ]
                 );
             }
         }
