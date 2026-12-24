@@ -10,7 +10,8 @@ const RETRY_CODES: Array[String] = ["connection_lost", "unreachable"]
 var data := MatchData.new()
 
 var _reconnecting: bool = false
-var _question: Modal
+## Confirmation on the screen, if any.
+var question: Modal
 
 @onready var client: GameClient = $Client
 @onready var window: CityWindow = $CityWindow
@@ -187,10 +188,10 @@ func _ask_to_leave() -> void:
 
 
 func _confirm(action: Callable) -> void:
-	if is_instance_valid(_question):
+	if is_instance_valid(question):
 		return
 	var screen: Control = match_screen.dialogs if match_screen.visible else lobby
-	_question = Dialogs.confirm(screen, "Encerrar a sala?", "Você é o anfitrião. Ao sair, a sala acaba para todos e a partida não fica salva.", "Encerrar para todos", action)
+	question = Dialogs.confirm(screen, "Encerrar a sala?", "Você é o anfitrião. Ao sair, a sala acaba para todos e a partida não fica salva.", "Encerrar para todos", action)
 
 
 func _leave() -> void:

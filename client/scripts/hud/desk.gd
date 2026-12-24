@@ -7,6 +7,7 @@ extends VBoxContainer
 signal wants(dialog: StringName, about: Variant)
 signal last_seconds(second: int)
 
+const QUIET_MS := 350
 const KIND_NAMES: Dictionary[String, String] = {
 	"residential": "Residencial", "commercial": "Comercial", "industrial": "Industrial", "entertainment": "Entretenimento",
 }
@@ -28,8 +29,10 @@ var _selected := MatchData.NOBODY
 var _paused := false
 var _main: Callable
 var _second: Callable
-var _third: Callable
 var _main_text := ""
+## A key that has just changed its meaning does not listen yet, so nobody accepts a deal
+## while trying to roll the dice.
+var _quiet_until_ms := 0
 var _window_length: Dictionary[int, int] = {}
 
 @onready var wallet: Wallet = %Wallet
@@ -39,7 +42,6 @@ var _window_length: Dictionary[int, int] = {}
 @onready var hint: Label = %Hint
 @onready var main_button: Button = %MainAction
 @onready var second_button: Button = %SecondAction
-@onready var third_button: Button = %ThirdAction
 
 var _cards_key: ToolKey
 var _inbox_key: ToolKey
@@ -48,7 +50,6 @@ var _inbox_key: ToolKey
 func _ready() -> void:
 	main_button.pressed.connect(func() -> void: _send(_main, main_button))
 	second_button.pressed.connect(func() -> void: _send(_second, second_button))
-	third_button.pressed.connect(func() -> void: _send(_third, third_button))
 	clock.last_seconds.connect(last_seconds.emit)
 	tools.add_child(ToolKey.create("trade", "Negociar", wants.emit.bind(&"trade", {})))
 	_inbox_key = ToolKey.create("fine", "Propostas", wants.emit.bind(&"inbox", null))
@@ -98,32 +99,67 @@ func refresh(data: MatchData, paused: bool) -> void:
 	wallet.refresh(data)
 	_cards_key.badge = data.my_cards().size()
 	_inbox_key.badge = waiting_for_me().size()
-	paper.clear()
-	paper.tab_note = ""
 	clock.hide()
 	hint.text = ""
-	_set_actions()
-	if data.is_bankrupt(data.me):
-		_write_space(_selected if _selected != MatchData.NOBODY else data.player(data.turn())["position"])
-		hint.text = "Você faliu. Dá para ficar e assistir."
-		return
-	var attack: Variant = data.view.get("attack")
-	var hot := data.hot_negotiation()
+	var before := [main_button.text, second_button.text]
+	_choose_paper()
+	_choose_actions()
+	if [main_button.text, second_button.text] != before:
+		_quiet_until_ms = Time.get_ticks_msec() + QUIET_MS
+
+
+## What deserves to be read now, from the most to the least urgent.
+func _choose_paper() -> void:
+	var attack: Variant = _data.view.get("attack")
+	var hot := _data.hot_negotiation()
 	var asked := _offer_for_me()
+	paper.tab_note = ""
 	if attack != null:
+		paper.start("attack")
 		_write_attack(attack)
 	elif _selected != MatchData.NOBODY:
+		paper.start("space %d" % _selected)
 		_write_space(_selected)
 		paper.button("Voltar", inspect.bind(_selected))
-		_offer_turn_actions()
 	elif not hot.is_empty():
+		paper.start("deal %d" % int(hot["id"]))
 		_write_deal(hot)
 	elif not asked.is_empty():
+		paper.start("deal %d" % int(asked["id"]))
 		_write_deal(asked)
-	elif data.phase_kind() == "awaiting_payment":
+	elif _data.phase_kind() == "awaiting_payment":
+		paper.start("debt")
 		_write_debt()
 	else:
-		_write_space(data.player(data.turn())["position"])
+		var here: int = _data.player(_data.turn())["position"]
+		paper.start("space %d" % here)
+		_write_space(here)
+
+
+## The two keys under the paper. An offer never takes the place of one's own turn: it is
+## answered on the paper itself.
+func _choose_actions() -> void:
+	_set_actions()
+	var hot := _data.hot_negotiation()
+	var i_own: bool = not hot.is_empty() and hot["owner"] == _data.me
+	if _data.is_bankrupt(_data.me):
+		hint.text = "Você faliu. Dá para ficar e assistir."
+	elif _data.view.get("attack") != null:
+		_offer_defense()
+	elif not hot.is_empty() and hot["stage"]["stage"] == "window":
+		var left: int = hot["stage"]["remaining_ms"]
+		_window_length[hot["id"]] = maxi(_window_length.get(hot["id"], 0), left)
+		clock.start(left, _window_length[hot["id"]], _paused, "Alguém paga mais?")
+		if i_own:
+			hint.text = "Você pré-aceitou. Espere o relógio: quem cobrir entra na sua escolha."
+		else:
+			_set_actions("Eu cubro!", wants.emit.bind(&"cover", hot), "", Callable(), &"ShoutButton")
+	elif i_own:
+		hint.text = "O tempo acabou. A escolha é sua, e não precisa ser a maior."
+		_set_actions("", Callable(), "Não vender", orders.keep_property.bind(hot))
+	elif _data.phase_kind() == "awaiting_payment":
+		_offer_debt_actions()
+	else:
 		_offer_turn_actions()
 
 
@@ -144,10 +180,15 @@ func waiting_for_me() -> Array[Dictionary]:
 	return items
 
 
+## True for an instant after a key or the paper became something else.
+func is_quiet() -> bool:
+	return Time.get_ticks_msec() < _quiet_until_ms or paper.is_quiet()
+
+
 ## A refused command gives the buttons back.
 func release() -> void:
 	main_button.text = _main_text
-	for key: Button in [main_button, second_button, third_button]:
+	for key: Button in [main_button, second_button]:
 		key.disabled = false
 
 
@@ -255,26 +296,15 @@ func _write_deal(item: Dictionary) -> void:
 		paper.put(Bid.create(offer, _data))
 		if kind == "deciding" and i_own:
 			paper.button("Fechar com %s" % _data.player_name(offer["buyer"]), orders.choose_offer.bind(item, offer), &"ActionButton", not _paused)
-	match kind:
-		"window":
-			var left: int = stage["remaining_ms"]
-			_window_length[item["id"]] = maxi(_window_length.get(item["id"], 0), left)
-			clock.start(left, _window_length[item["id"]], _paused, "Alguém paga mais?")
-			if i_own:
-				hint.text = "Você pré-aceitou. Espere o relógio: quem cobrir entra na sua escolha."
-			else:
-				_set_actions("Eu cubro!", wants.emit.bind(&"cover", item), "", Callable(), "", Callable(), &"ShoutButton")
-				_main_text = main_button.text
-		"deciding":
-			if i_own:
-				hint.text = "O tempo acabou. A escolha é sua, e não precisa ser a maior."
-				_set_actions("", Callable(), "Não vender", orders.keep_property.bind(item))
-			else:
-				hint.text = "%s escolhe com quem fechar." % owner_name
-		"open":
-			if int(stage["awaiting"]) == _data.me:
-				hint.text = "Aceitar abre 10 segundos para os outros cobrirem."
-				_set_actions("Aceitar", orders.accept_offer.bind(item), "Contrapor", wants.emit.bind(&"counter", item), "Recusar", orders.close_offer.bind(item))
+	if kind == "deciding" and not i_own:
+		paper.dash()
+		paper.write("%s escolhe com quem fechar." % owner_name, &"Small")
+	if kind == "open" and int(stage["awaiting"]) == _data.me:
+		paper.dash()
+		paper.write("Aceitar abre 10 segundos para os outros cobrirem.", &"Small")
+		paper.button("Aceitar", orders.accept_offer.bind(item), &"ActionButton", not _paused)
+		paper.button("Contrapor", wants.emit.bind(&"counter", item), &"LineButton", not _paused)
+		paper.button("Recusar", orders.close_offer.bind(item), &"LineButton", not _paused)
 
 
 func _write_debt() -> void:
@@ -302,14 +332,9 @@ func _write_debt() -> void:
 					paper.button("Propor %d parcelas sem juros" % count, orders.propose_installments.bind(count))
 			else:
 				paper.write("Você propôs %d parcelas. %s responde." % [int(proposed), _data.player_name(creditor)], &"Small")
-		_set_actions("Pagar", orders.pay, "Declarar falência", _ask_bankruptcy)
-		main_button.disabled = missing > 0
-		second_button.theme_type_variation = &"GraveButton"
-		second_button.disabled = missing <= 0
 	elif creditor == _data.me:
 		if proposed != null:
 			paper.write("%s propõe pagar em %d parcelas, sem juros." % [_data.player_name(debtor), int(proposed)])
-			_set_actions("Aceitar parcelas", orders.answer_installments.bind(true), "Não aceito", orders.answer_installments.bind(false))
 		paper.button("Perdoar metade", orders.forgive_debt.bind(amount / 2))
 		paper.button("Perdoar tudo", orders.forgive_debt.bind(amount))
 		if debt.get("loan") != null:
@@ -333,7 +358,10 @@ func _write_attack(attack: Dictionary) -> void:
 		paper.row("Alvo", _data.property_short(target), true)
 	elif attack.get("target_player") != null:
 		paper.row("Alvo", _data.you_or_name(attack["target_player"]), true)
-	var left: int = attack["remaining_ms"]
+
+
+func _offer_defense() -> void:
+	var left: int = _data.view["attack"]["remaining_ms"]
 	clock.start(left, maxi(left, 10_000), _paused, "Alguém defende?")
 	for card: Dictionary in _data.my_cards():
 		if card["code"] == "ta_no_papel":
@@ -343,6 +371,20 @@ func _write_attack(attack: Dictionary) -> void:
 
 
 # --- Action of the moment ---
+
+func _offer_debt_actions() -> void:
+	var debt := _data.debt()
+	if _data.is_my_turn():
+		var missing := int(debt["amount"]) - _data.my_cash()
+		_set_actions("Pagar", orders.pay, "Declarar falência", _ask_bankruptcy)
+		second_button.theme_type_variation = &"GraveButton"
+		main_button.disabled = _paused or missing > 0
+		second_button.disabled = _paused or missing <= 0
+	elif _data.debt_creditor() == _data.me and debt.get("proposed_installments") != null:
+		_set_actions("Aceitar parcelas", orders.answer_installments.bind(true), "Não aceito", orders.answer_installments.bind(false))
+	else:
+		hint.text = "%s precisa resolver uma dívida." % _data.player_name(_data.turn())
+
 
 func _offer_turn_actions() -> void:
 	if not _data.is_my_turn():
@@ -374,14 +416,13 @@ func _offer_turn_actions() -> void:
 			_set_actions("Escolher descarte", wants.emit.bind(&"hand", null))
 
 
-func _set_actions(main_text := "", main := Callable(), second_text := "", second := Callable(), third_text := "", third := Callable(), style: StringName = &"ActionButton") -> void:
+func _set_actions(main_text := "", main := Callable(), second_text := "", second := Callable(), style: StringName = &"ActionButton") -> void:
 	_main = main
 	_second = second
-	_third = third
 	_main_text = main_text
 	main_button.theme_type_variation = style
 	second_button.theme_type_variation = &"QuietButton"
-	for pair: Array in [[main_button, main_text, main], [second_button, second_text, second], [third_button, third_text, third]]:
+	for pair: Array in [[main_button, main_text, main], [second_button, second_text, second]]:
 		var key := pair[0] as Button
 		key.text = pair[1]
 		key.visible = (pair[2] as Callable).is_valid()
@@ -390,10 +431,10 @@ func _set_actions(main_text := "", main := Callable(), second_text := "", second
 
 ## Blocks repeated clicks and says so until the server answers. Dialogs open at once.
 func _send(action: Callable, key: Button) -> void:
-	if not action.is_valid():
+	if not action.is_valid() or is_quiet():
 		return
 	if action.get_object() == orders:
-		for other: Button in [main_button, second_button, third_button]:
+		for other: Button in [main_button, second_button]:
 			other.disabled = true
 		if key == main_button:
 			main_button.text = "Aguardando confirmação"

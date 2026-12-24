@@ -77,7 +77,8 @@ func _draw() -> void:
 	else:
 		_bust.face = Mood.of(_rest())
 	_bust.time = 0.0 if Preferences.calm else _time
-	var scale_to_fit := size.y / 400.0 * fill
+	# Tall and narrow places are ruled by the shoulders.
+	var scale_to_fit := minf(size.y / 400.0, size.x / 270.0) * fill
 	_bust.draw(self, Vector2(size.x * 0.5, size.y - 60.0 * scale_to_fit), scale_to_fit, maxf(8.0, 2.6 / scale_to_fit))
 
 

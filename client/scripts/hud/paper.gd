@@ -5,6 +5,8 @@ extends MarginContainer
 
 const TAB := 34.0
 const FOOT := 9.0
+## New keys that take the place of others do not listen during this time.
+const QUIET_MS := 350
 const LETTERS: Font = preload("res://fonts/sinalizacao_negrito.tres")
 
 var tab_text := "":
@@ -20,9 +22,13 @@ var tab_color := Palette.CLOCK:
 		tab_color = value
 		queue_redraw()
 var shadow := Palette.SLATE
+## Above zero, the sheet is only as tall as what is written on it, up to this.
+var tallest := 0.0
 
 var _body: VBoxContainer
 var _scroll: ScrollContainer
+var _subject := ""
+var _quiet_until_ms := 0
 
 
 func _init() -> void:
@@ -58,9 +64,25 @@ func _on_tab() -> Color:
 	return Palette.PAPER if tab_color in [Palette.DEBT, Palette.INK, Palette.SLATE] else Palette.INK
 
 
-## Height that shows everything without scrolling.
-func full_height() -> float:
-	return _body.get_combined_minimum_size().y + TAB + FOOT + 34.0
+func _process(_delta: float) -> void:
+	if tallest <= 0.0 or not is_visible_in_tree():
+		return
+	var tall := minf(_body.get_combined_minimum_size().y + TAB + FOOT + 34.0, tallest)
+	if not is_equal_approx(size.y, tall):
+		custom_minimum_size.y = tall
+		size.y = tall
+
+
+## A clean sheet about something. The same subject may be written again without a pause.
+func start(subject: String) -> void:
+	clear()
+	if subject != _subject:
+		_subject = subject
+		_quiet_until_ms = Time.get_ticks_msec() + QUIET_MS
+
+
+func is_quiet() -> bool:
+	return Time.get_ticks_msec() < _quiet_until_ms
 
 
 func clear() -> void:
@@ -108,7 +130,9 @@ func button(text: String, action: Callable, style: StringName = &"LineButton", e
 	key.text = text
 	key.theme_type_variation = style
 	key.disabled = not enabled
-	key.pressed.connect(action)
+	key.pressed.connect(func() -> void:
+		if not is_quiet():
+			action.call())
 	_body.add_child(key)
 	return key
 

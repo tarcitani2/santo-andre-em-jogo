@@ -56,7 +56,13 @@ func _ready() -> void:
 			VerbKey.create("Ajustes", settings_requested.emit), VerbKey.create("Sair", quit_requested.emit)]:
 		_verbs.add_child(key)
 	(%ModelKey as Button).pressed.connect(character_requested.emit)
+	resized.connect(_lay_out)
+	_lay_out()
 	sheet.hide()
+
+
+func _lay_out() -> void:
+	sheet.tallest = size.y - sheet.position.y - 40.0
 
 
 func _process(_delta: float) -> void:

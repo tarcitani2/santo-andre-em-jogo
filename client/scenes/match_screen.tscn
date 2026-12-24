@@ -135,20 +135,9 @@ unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("10")
 
-[node name="Others" type="HBoxContainer" parent="Desk/Foot"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="SecondAction" type="Button" parent="Desk/Foot/Others"]
+[node name="SecondAction" type="Button" parent="Desk/Foot"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"QuietButton"
-
-[node name="ThirdAction" type="Button" parent="Desk/Foot/Others"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
 theme_type_variation = &"QuietButton"
 
 [node name="MainAction" type="Button" parent="Desk/Foot"]

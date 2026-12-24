@@ -8,8 +8,6 @@ signal closed
 var paper: Paper
 
 var _came_from: Control
-## The sheet is only as tall as what is written on it, up to this.
-var _tallest := 0.0
 
 
 static func open(on: Node, title: String, width: float, height: float, color := Palette.CLOCK) -> Modal:
@@ -30,7 +28,7 @@ func _build(title: String, wanted: Vector2, color: Color) -> void:
 	center.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(center)
 	paper = Paper.new()
-	_tallest = wanted.y
+	paper.tallest = wanted.y
 	paper.custom_minimum_size = Vector2(wanted.x, 0)
 	paper.tab_text = title
 	paper.tab_color = color
@@ -61,18 +59,12 @@ func _build(title: String, wanted: Vector2, color: Color) -> void:
 func _ready() -> void:
 	_came_from = get_viewport().gui_get_focus_owner()
 	if not Preferences.calm:
-		paper.pivot_offset = Vector2(paper.custom_minimum_size.x, _tallest) / 2.0
+		paper.pivot_offset = Vector2(paper.custom_minimum_size.x, paper.tallest) / 2.0
 		paper.scale = Vector2(0.94, 0.94)
 		paper.rotation = -0.02
 		var tween := create_tween().set_parallel()
 		tween.tween_property(paper, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tween.tween_property(paper, "rotation", 0.0, 0.16)
-
-
-func _process(_delta: float) -> void:
-	var tall := minf(paper.full_height(), _tallest)
-	if not is_equal_approx(paper.custom_minimum_size.y, tall):
-		paper.custom_minimum_size.y = tall
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

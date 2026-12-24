@@ -8,12 +8,14 @@ extends Node
 const TIMEOUT_SECONDS := 25.0
 const TURNS_AFTER_RETURN := 6
 const MINUTES := 30
+const OFFER := 300.0
+const HIGHER_OFFER := 350.0
 
-var _role: String = ""
-var _folder: String = ""
-var _clients: int = 3
+var _role := ""
+var _folder := ""
+var _clients := 3
 ## Turns started so far, counted from the events so that every client agrees.
-var _turns: int = 0
+var _turns := 0
 var _frame_ms: PackedFloat32Array = []
 
 @onready var main: Node = get_parent()
@@ -50,25 +52,32 @@ func _play() -> void:
 
 func _enter_room() -> void:
 	var menu: MenuScreen = main.get("menu")
-	menu.player_name.text = {"host": "Ana", "buyer": "Bia", "rival": "Caio"}[_role]
 	await _shot("menu")
 	if _role == "host":
+		menu.open_host_form()
+		menu.player_name.text = "Ana"
 		menu.network.select(menu.network.item_count - 1)
+		await _shot("form")
 		menu.host_button.pressed.emit()
 		var address: String = await client.hosting
 		_write("address.tmp", address)
 		DirAccess.rename_absolute(_folder.path_join("address.tmp"), _folder.path_join("address.txt"))
 	else:
+		menu.open_join_form()
+		menu.player_name.text = "Bia" if _role == "buyer" else "Caio"
 		await _until(func() -> bool: return FileAccess.file_exists(_folder.path_join("address.txt")), "address")
 		menu.address.text = FileAccess.get_file_as_string(_folder.path_join("address.txt"))
 		menu.join_button.pressed.emit()
-	var lobby: LobbyScreen = main.get("lobby")
-	await _until(func() -> bool: return lobby.visible, "lobby")
+	await _until(func() -> bool: return _lobby().visible, "lobby")
 	_say("SEATED %d" % _data().me)
 
 
+## Everybody changes something about the character, so the room has to agree on it too.
 func _start_match() -> void:
-	var lobby: LobbyScreen = main.get("lobby")
+	var lobby := _lobby()
+	Preferences.look.step("outfit", 1)
+	lobby.send_character()
+	await _until(func() -> bool: return _data().look(_data().me).equals(Preferences.look), "new look")
 	if _role == "host":
 		lobby.time_goal.select(lobby.time_goal.get_item_index(MINUTES))
 		lobby.time_goal.item_selected.emit(lobby.time_goal.selected)
@@ -93,23 +102,22 @@ func _trade() -> void:
 	var street := _data().properties_of(_host_id())[0]
 	var screen := _match()
 	if _role == "buyer":
-		screen.offer_button.pressed.emit()
-		var dialog := screen.offer_dialog
-		dialog.target.select(dialog.target.get_item_index(street))
-		dialog.target.item_selected.emit(dialog.target.selected)
-		dialog.cash_input.value = 300.0
+		screen.open_dialog(&"trade", {"owner": _host_id(), "property": street})
+		screen.trade_dialog().cash.value = OFFER
 		await _shot("offer")
-		dialog.submit_button.pressed.emit()
+		screen.trade_dialog().submit.pressed.emit()
 	await _until(func() -> bool: return not _data().negotiations().is_empty(), "offer")
 	if _role == "host":
-		await _press_in_panel("Aceitar")
+		await _press_on_paper("Aceitar")
 	await _until(func() -> bool: return _data().has_open_window(), "window")
 	_say("WINDOW")
 	# With two people the original buyer may still raise their own offer.
 	if _role == ("rival" if _clients > 2 else "buyer"):
-		await _press_in_panel("Espera, eu pago mais!")
-		screen.offer_dialog.cash_input.value = 350.0
-		screen.offer_dialog.submit_button.pressed.emit()
+		await _until(func() -> bool: return not screen.desk.is_quiet(), "keys")
+		screen.desk.main_button.pressed.emit()
+		await _until(func() -> bool: return screen.trade_dialog() != null, "cover dialog")
+		screen.trade_dialog().cash.value = HIGHER_OFFER
+		screen.trade_dialog().submit.pressed.emit()
 	await _until(func() -> bool:
 		return _data().negotiations()[0]["offers"].size() == 2, "rival offer")
 	await _shot("dispute")
@@ -120,7 +128,7 @@ func _trade() -> void:
 		return open.is_empty() or open[0]["stage"]["stage"] == "deciding", "deadline")
 	if _role == "host":
 		var rival: int = _data().negotiations()[0]["offers"][1]["buyer"]
-		await _press_in_panel("Fechar com %s" % _data().player_name(rival))
+		await _press_on_paper("Fechar com %s" % _data().player_name(rival))
 	await _until(func() -> bool: return _data().negotiations().is_empty(), "deal")
 	if _data().owner_of(street) == _host_id():
 		_fail("the street did not change hands")
@@ -146,22 +154,30 @@ func _drop_and_return() -> void:
 ## Nobody acts any more, so everyone reports the same state. Then the host closes the room.
 func _finish() -> void:
 	var view := _data().view
-	_say("PUBLIC " + JSON.stringify([view["turn"], view["phase"], view["players"], view["properties"]]))
+	_say("PUBLIC " + JSON.stringify([view["turn"], view["phase"], view["players"], _public_properties(view)]))
 	_say("CASH %d" % _data().my_cash())
 	_report_performance()
 	_write("done-%s" % _role, "")
 	if _role == "host":
 		await _until(func() -> bool:
-			return DirAccess.get_files_at(_folder).count("done-buyer") == 1 and (_clients < 3 or FileAccess.file_exists(_folder.path_join("done-rival"))), "others done")
-		_match().leave_button.pressed.emit()
-		(main.get("confirm_leave") as ConfirmationDialog).confirmed.emit()
+			return FileAccess.file_exists(_folder.path_join("done-buyer")) and (_clients < 3 or FileAccess.file_exists(_folder.path_join("done-rival"))), "others done")
+		_match().open_dialog(&"leave", null)
+		await _until(func() -> bool: return main.get("question") != null, "question")
+		_find_key(main.get("question") as Node, "Encerrar para todos").pressed.emit()
 		var clean: bool = await client.server_stopped
 		_say("SERVER_STOPPED %s" % clean)
 	else:
-		await _until(func() -> bool: return (main.get("menu") as MenuScreen).visible, "room closed")
-		_say("CLOSED " + (main.get("menu") as MenuScreen).status.text)
+		var menu: MenuScreen = main.get("menu")
+		await _until(func() -> bool: return menu.visible, "room closed")
+		_say("CLOSED " + menu.status.text)
 	_say("OK")
 	main.call("quit_game")
+
+
+## Works that a person could build are only shown to that person.
+func _public_properties(view: Dictionary) -> Array:
+	return (view["properties"] as Array).map(func(item: Dictionary) -> Array:
+		return [item["owner"], item["quote"], item["rent"], item["building"]])
 
 
 func _report_performance() -> void:
@@ -187,20 +203,27 @@ func _play_until(condition: Callable, what: String) -> void:
 		if condition.call():
 			return true
 		var view := _data().view
-		if _data().is_my_turn() and not is_same(view, acted_on[0]):
+		var desk := _match().desk
+		if _data().is_my_turn() and not is_same(view, acted_on[0]) and not desk.is_quiet():
 			acted_on[0] = view
-			var screen := _match()
-			var blocked := screen.main_button.disabled
-			(screen.second_button if blocked else screen.main_button).pressed.emit()
+			if _data().phase_kind() == "awaiting_discard":
+				_match().orders.discard(_data().my_cards()[0]["id"])
+			else:
+				(desk.second_button if desk.main_button.disabled else desk.main_button).pressed.emit()
 		return false, what)
 
 
-func _press_in_panel(text: String) -> void:
-	var find := func() -> Array[Node]:
-		return _match().negotiations.find_children("*", "Button", true, false).filter(
-			func(node: Node) -> bool: return (node as Button).text == text)
-	await _until(func() -> bool: return not find.call().is_empty(), "button " + text)
-	(find.call()[0] as Button).pressed.emit()
+func _press_on_paper(text: String) -> void:
+	var paper := _match().desk.paper
+	await _until(func() -> bool: return _find_key(paper, text) != null and not paper.is_quiet(), "button " + text)
+	_find_key(paper, text).pressed.emit()
+
+
+func _find_key(under: Node, text: String) -> Button:
+	for node: Node in under.find_children("*", "Button", true, false):
+		if (node as Button).text == text:
+			return node
+	return null
 
 
 func _data() -> MatchData:
@@ -209,6 +232,10 @@ func _data() -> MatchData:
 
 func _match() -> MatchScreen:
 	return main.get("match_screen")
+
+
+func _lobby() -> LobbyScreen:
+	return main.get("lobby")
 
 
 func _host_id() -> int:

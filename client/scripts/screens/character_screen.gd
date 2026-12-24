@@ -26,6 +26,7 @@ var _trial := 0
 
 func _ready() -> void:
 	paper.tab_text = "Ficha do personagem"
+	paper.tallest = 620.0
 	_build()
 	for occasion: StringName in TRIALS:
 		var key := Button.new()

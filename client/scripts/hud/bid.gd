@@ -9,7 +9,7 @@ static func create(offer: Dictionary, data: MatchData) -> Bid:
 	bid.add_child(Portrait.create(data.person(offer["buyer"]), Vector2(44, 52)))
 	var lines := VBoxContainer.new()
 	lines.size_flags_horizontal = SIZE_EXPAND_FILL
-	lines.add_theme_constant_override("separation", -4)
+	lines.add_theme_constant_override("separation", -2)
 	bid.add_child(lines)
 	bid._write(lines, "%s oferece" % data.you_or_name(offer["buyer"]) if int(offer["buyer"]) != data.me else "Você oferece", &"Small")
 	var gives := data.describe_side(offer["terms"]["gives"])
