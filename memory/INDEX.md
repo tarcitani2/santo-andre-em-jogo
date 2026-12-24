@@ -11,7 +11,7 @@
 | Ruas, bairros e fontes | `docs/game-design/bairros-e-ruas.md` |
 | Pesquisa da mesa | `docs/game-design/pesquisa-regras-de-mesa.md` |
 | Camadas e versões | `docs/architecture/overview.md`, `docs/architecture/stack.md` |
-| Cores, letras e tom de voz | `docs/design/identidade-visual.md` |
+| Telas, cores, câmera e falas | `docs/design/direcao-visual.md` |
 | Medir desempenho | `docs/performance/medicao.md` |
 | Ajuda de rede ao jogador | `docs/networking/guia-do-anfitriao.md` |
 
@@ -29,5 +29,3 @@ Gerada por `.\dev.cmd docs -Update`.
 | `memory/modules/interface.md`: Telas, cidade 3D, personagens, ponte GDExtension e textos em português | `client/`, `crates/godot-bridge/`, `tools/` |
 | `memory/modules/multiplayer.md`: Protocolo, sala, conexão, reconexão, pausas e limites | `crates/protocol/`, `crates/server/`, `crates/net-client/` |
 <!-- modules:end -->
-
-Sem código ainda: crédito, cartas, obras, companhias, personagens.

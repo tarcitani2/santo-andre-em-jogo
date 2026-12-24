@@ -2,11 +2,11 @@
 
 Jogo de negociação imobiliária para 2 a 6 amigos, ambientado em Santo André. Gratuito, de código aberto, para Windows x64.
 
-![Três pessoas disputando a mesma rua](docs/design/disputa.jpg)
+![Alguém cobriu a oferta pela Rua Direita](docs/design/disputa.jpg)
 
 > “Espera, eu pago mais!”
 
-**Estado:** protótipo 0.2. Dá para abrir uma sala, escolher como se vence, entrar por endereço, andar, comprar ruas e disputá-las em público. Tabuleiro e preços são provisórios.
+**Estado:** em desenvolvimento rumo à 0.3. Tabuleiro com 24 ruas reais de Santo André, personagem próprio, disputa pública, obras, cartas, prisão, banco e empréstimos entre amigos. Os valores ainda são provisórios.
 
 ## Rodar a partir do código
 
@@ -38,7 +38,7 @@ Veja o [guia do anfitrião](docs/networking/guia-do-anfitriao.md).
 ## Conhecer o projeto
 
 - [Documento de design](docs/game-design/gdd.md)
-- [Identidade visual](docs/design/identidade-visual.md)
+- [Direção visual](docs/design/direcao-visual.md)
 - [Arquitetura](docs/architecture/overview.md) e [versões](docs/architecture/stack.md)
 - [Roadmap](memory/ROADMAP.md)
 - [Como contribuir](CONTRIBUTING.md)

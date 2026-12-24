@@ -1,23 +1,22 @@
 # Estado atual
 
-**24/12/2026 · v0.2.0 · Fase 0 concluída nesta máquina; 1 e 2 parciais; 8 a 10 iniciadas**
+**24/12/2026 · rumo à v0.3.0 · nada disto foi enviado ao GitHub (lá está a v0.2.0)**
 
-Repositório público: https://github.com/tarcitani2/santo-andre-em-jogo
+**Funciona no ramo `main` local:** tabuleiro de 40 casas com 24 ruas reais, oito bairros em 3D, personagem com nove escolhas e temperamento, HUD com o tabuleiro como moldura, negociação completa, obras, cartas, prisão, banco, protocolo 3 com descoberta de salas.
 
-**Funciona:** sala com senha e metas de vitória, tabuleiro provisório de 12 casas, compra, aluguel, disputa pública de 10 s, falência, queda e volta, piloto do ausente, fim por prazo, patrimônio, bairros ou falência, classificação final. Cidade 3D com trânsito e dia/noite, seis personagens com reações, sons e ajustes locais.
+**Em andamento:** balanceamento do motor, parado no meio e **sem commit**, no worktree `.claude/worktrees/agent-abc8e555efead8f3e` (ramo `worktree-agent-abc8e555efead8f3e`): simulador novo, invariantes e `data/economy/rules.json`. Reveja com `git diff`, termine, junte em `main` e apague worktree e ramo.
 
-**Última tarefa:** identidade visual “cartaz de oferta” e condições de vitória.
+**Próxima ação, nesta ordem:**
 
-**Em andamento:** nada.
-
-**Próxima:** item 1 de `memory/NEXT_TASKS.md` (dois PCs, precisa da pessoa). Sem a pessoa, comece pelo item 3.
+1. Terminar e juntar o balanceamento.
+2. Rodar `.\dev.cmd check` inteiro: ainda não rodou depois da junção.
+3. Revisar cliente e regras; conferir cada campo de `view.rs` e `event.rs` nas telas.
+4. Versão 0.3.0 em `Cargo.toml` (só `client/project.godot` mudou), `dist`, instalador.
+5. Atualizar `DECISIONS.md` (D11), `NEXT_TASKS.md`, `ROADMAP.md`, `KNOWN_ISSUES.md`.
+6. Enviar para o GitHub.
 
 ## Testes reais
 
-Tudo **na mesma máquina**, com processos separados: `check` com 71 testes Rust, Clippy, GDScript e partida com 3 clientes; partida no jogo exportado.
+Na mesma máquina: partida `e2e -Windowed` com 3 clientes passou depois da junção. Quadro da partida, com dados simulados e RX 5700 XT: p50 0,8 ms.
 
-**Não testado:** dois PCs, rede virtual, firewall de outro PC, vídeo integrado, GitHub Actions, sons ouvidos por uma pessoa.
-
-## Decisões que travam
-
-Ordem dos credores e avaliação de garantias (fase 6); bairros e ruas com fontes (fase 3). Ver `memory/DECISIONS.md`.
+**Não testado:** banco, cartas, obras e prisão jogados pela tela com servidor real; dois PCs; rede virtual; vídeo integrado; sons ouvidos por uma pessoa.
