@@ -16,6 +16,9 @@ As 40 decisões de jogo estão no GDD. Aqui ficam as técnicas, os provisórios 
 | D08 | 2026-12-24 | Servidor escuta só no endereço escolhido | Menor exposição do que escutar em todas as redes. |
 | D09 | 2026-12-24 | Instalador por usuário, sem administrador | O firewall pergunta na primeira sala. |
 | D10 | 2026-12-24 | Licença MIT no código | Proposta do GDD. |
+| D11 | 2026-12-24 | Identidade “cartaz de oferta” | Destaca a negociação, que é o centro do jogo. |
+| D12 | 2026-12-24 | Fonte, modelos e sons gerados por código | Sem licença de terceiros e refeitos com um comando. |
+| D13 | 2026-12-24 | Commits com o e-mail `noreply` do GitHub | O repositório é público. |
 
 ## Provisórias (trocar exige só decidir)
 
@@ -30,6 +33,7 @@ As 40 decisões de jogo estão no GDD. Aqui ficam as técnicas, os provisórios 
 | Ausente insolvente | Desiste 5 min após a queda | `crates/server/src/room/play.rs` |
 | Pausa por queda | 60 s somados por pessoa e partida | `crates/server/src/room/seat.rs` |
 | Renderizador | Compatibility | `client/project.godot` |
+| Personagens | Seis prontos, sem editor de aparência | `client/scripts/look/cast.gd` |
 
 ## Em aberto (decisão da pessoa)
 
