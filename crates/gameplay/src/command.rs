@@ -1,6 +1,10 @@
 use sa_contracts::Terms;
-use sa_domain::{NegotiationId, OfferId, PlayerId};
+use sa_domain::{
+    CardId, ListingId, Money, NegotiationId, OfferId, PlayerId, PropertyId, ProposalId, RequestId,
+};
 use serde::{Deserialize, Serialize};
+
+use crate::WorksKind;
 
 /// What a player may ask for during a match. Intentions only: never results.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -10,6 +14,7 @@ pub enum GameCommand {
     BuyProperty,
     DeclinePurchase,
     PayDebt,
+    /// Gives up on a debt that the cash does not cover. Collateral goes first, if there is any.
     DeclareBankruptcy,
     EndTurn,
     PublishOffer {
@@ -43,5 +48,87 @@ pub enum GameCommand {
     /// The owner gives up selling after a disputed window.
     KeepProperty {
         negotiation: NegotiationId,
+    },
+    /// The owner announces a sale to everybody. `terms` are those of whoever accepts.
+    PublishSale {
+        terms: Terms,
+    },
+    /// The first to accept opens the intervention window.
+    AcceptSale {
+        listing: ListingId,
+    },
+    WithdrawSale {
+        listing: ListingId,
+    },
+    /// Adds one level. The kind is chosen at the first level.
+    Build {
+        property: PropertyId,
+        kind: WorksKind,
+    },
+    /// Returns one level to the bank.
+    SellBuilding {
+        property: PropertyId,
+    },
+    /// Asks the owner of `neighbor` to allow works on `property`, for an optional fee.
+    RequestPermit {
+        property: PropertyId,
+        neighbor: PropertyId,
+        fee: Money,
+    },
+    AnswerPermit {
+        request: RequestId,
+        accept: bool,
+    },
+    /// Frees `player` from prison at the expense of the sender.
+    PayBail {
+        player: PlayerId,
+    },
+    /// Uses a card of one's own hand, with the target that the card asks for.
+    PlayCard {
+        card: CardId,
+        target_property: Option<PropertyId>,
+        target_player: Option<PlayerId>,
+    },
+    /// Blocks the sabotage on the table.
+    UseDefense {
+        card: CardId,
+    },
+    DiscardCard {
+        card: CardId,
+    },
+    /// Takes money from the bank, to pay one installment at the start of each turn.
+    Borrow {
+        amount: Money,
+        installments: u8,
+    },
+    /// Sent by either side. Only the other one can sign it.
+    ProposeLoan {
+        lender: PlayerId,
+        borrower: PlayerId,
+        principal: Money,
+        installments: u8,
+        installment: Money,
+        /// A property of the borrower.
+        collateral: Option<PropertyId>,
+    },
+    AnswerLoan {
+        proposal: ProposalId,
+        accept: bool,
+    },
+    WithdrawLoan {
+        proposal: ProposalId,
+    },
+    /// The creditor of an overdue secured installment takes the collateral and settles the loan.
+    Foreclose,
+    /// The creditor of the pending obligation reduces it. The whole amount forgives it.
+    ForgiveDebt {
+        amount: Money,
+    },
+    /// The debtor asks to pay the pending obligation later, without interest.
+    ProposeInstallments {
+        installments: u8,
+    },
+    AnswerInstallments {
+        accept: bool,
     },
 }

@@ -11,13 +11,13 @@ const DEAL: NegotiationId = NegotiationId(1);
 fn match_with_owner() -> (sa_gameplay::Game, PlayerId, PropertyId) {
     let mut game = new_game(4, 11);
     let has_owner =
-        |game: &sa_gameplay::Game| (0..9).any(|id| owner_of(game, PropertyId(id)).is_some());
+        |game: &sa_gameplay::Game| (0..4).any(|id| !owned_by(game, PlayerId(id)).is_empty());
     play_until(&mut game, has_owner);
-    let property = (0..9)
-        .map(PropertyId)
-        .find(|&id| owner_of(&game, id).is_some())
+    let owner = (0..4)
+        .map(PlayerId)
+        .find(|&id| !owned_by(&game, id).is_empty())
         .unwrap();
-    let owner = owner_of(&game, property).unwrap();
+    let property = owned_by(&game, owner)[0];
     (game, owner, property)
 }
 

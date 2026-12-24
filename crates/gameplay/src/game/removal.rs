@@ -1,0 +1,37 @@
+//! Leaving the match by the vote of the table. It is not a bankruptcy: nobody profits from it.
+
+use sa_domain::PlayerId;
+use sa_economy::Account;
+
+use super::Game;
+use crate::{FinishReason, GameError, GameEvent, RuleError};
+
+impl Game {
+    /// Takes an absent player out. Cash and titles go to the bank and the debts are cancelled.
+    /// The room decides when this may happen.
+    pub fn remove_player(&mut self, player: PlayerId) -> Result<Vec<GameEvent>, GameError> {
+        if self.is_finished() {
+            return Err(RuleError::MatchFinished.into());
+        }
+        if !self.is_active(player) {
+            return Err(RuleError::OutOfMatch.into());
+        }
+        let mut next = self.clone();
+        let mut events = vec![GameEvent::PlayerRemoved { player }];
+        let cash = next.balance(player);
+        next.pay(Account::Player(player), Account::Bank, cash)?;
+        let leaving = next.player_mut(player)?;
+        leaving.is_out = true;
+        leaving.was_removed = true;
+        next.clear_estate(player);
+        if next.turn == player {
+            next.pass_turn(&mut events)?;
+        } else if next.active_count() == 1 {
+            next.finish(next.turn, FinishReason::LastStanding, &mut events);
+        }
+        next.drop_broken_offers(&mut events);
+        next.settle_goals(&mut events);
+        *self = next;
+        Ok(events)
+    }
+}

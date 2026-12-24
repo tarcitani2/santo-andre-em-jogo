@@ -6,7 +6,7 @@ use std::sync::Arc;
 use sa_contracts::{Bundle, Stage, Terms};
 use sa_domain::{BasisPoints, GameRng, LogicalTime, Money, PlayerId, PropertyId};
 
-use crate::{Board, FinishReason, Game, GameCommand, GameError, GameEvent, Goals, Phase, Rules};
+use crate::{Content, FinishReason, Game, GameCommand, GameError, GameEvent, Goals, Phase};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MatchReport {
@@ -20,16 +20,14 @@ pub struct MatchReport {
 
 /// Plays one match with careless bots that trade often. Checks invariants at every step.
 pub fn play_match(
-    board: Arc<Board>,
-    rules: Arc<Rules>,
+    content: Arc<Content>,
     goals: Goals,
     players: u8,
     seed: u64,
     max_turns: u32,
 ) -> Result<MatchReport, String> {
     let seats: Vec<PlayerId> = (0..players).map(PlayerId).collect();
-    let mut game =
-        Game::new(board, rules, goals, &seats, seed).map_err(|error| error.to_string())?;
+    let mut game = Game::new(content, goals, &seats, seed).map_err(|error| error.to_string())?;
     let mut bots = GameRng::from_seed(!seed);
     let mut now = LogicalTime::default();
     let mut report = MatchReport::default();
@@ -106,7 +104,7 @@ fn bot_trade(game: &Game, actor: PlayerId, bots: &mut GameRng) -> Option<GameCom
                     1 => GameCommand::CounterOffer {
                         negotiation: id,
                         version,
-                        terms: random_terms(game, actor, item.subject(), bots),
+                        terms: random_terms(game, actor, &item.subject().properties, bots),
                     },
                     _ => GameCommand::AcceptOffer {
                         negotiation: id,
@@ -115,7 +113,7 @@ fn bot_trade(game: &Game, actor: PlayerId, bots: &mut GameRng) -> Option<GameCom
                 });
             }
             Stage::Window { .. } if actor != item.owner() && bots.below(6) == 0 => {
-                let terms = random_terms(game, actor, item.subject(), bots);
+                let terms = random_terms(game, actor, &item.subject().properties, bots);
                 return Some(GameCommand::Intervene {
                     negotiation: id,
                     terms,
@@ -158,11 +156,11 @@ fn random_terms(
     Terms {
         gives: Bundle {
             cash,
-            properties: BTreeSet::new(),
+            ..Bundle::default()
         },
         receives: Bundle {
-            cash: Money::ZERO,
             properties: subject.clone(),
+            ..Bundle::default()
         },
     }
 }

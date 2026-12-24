@@ -1,0 +1,22 @@
+[
+  { "code": "apagao", "copies": 2, "weather": "blackout", "kind": "passing", "rounds": 1,
+    "effect": { "closed_sector": "mall", "works": { "residential": -500, "commercial": -5000, "entertainment": -6000 } } },
+  { "code": "enchente", "copies": 2, "weather": "storm", "kind": "passing", "rounds": 2,
+    "effect": { "scope": "drawn", "quote": -1500, "works": { "residential": -1000, "commercial": -5000, "entertainment": -5000 } } },
+  { "code": "festival_de_inverno", "copies": 1, "weather": "fog", "kind": "passing", "rounds": 2,
+    "effect": { "scope": { "only": "paranapiacaba" }, "rent": 5000 } },
+  { "code": "greve_dos_trens", "copies": 1, "weather": "rain", "kind": "passing", "rounds": 1,
+    "effect": { "closed_sector": "rail", "works": { "commercial": -2500, "entertainment": -2500 } } },
+  { "code": "corredor_novo", "copies": 2, "weather": "clear", "kind": "lasting",
+    "effect": { "scope": "drawn", "quote": 1000 } },
+  { "code": "crise_industrial", "copies": 1, "weather": "fog", "kind": "passing", "rounds": 2,
+    "effect": { "quote": -500, "works": { "industrial": -6000 } } },
+  { "code": "alta_dos_juros", "copies": 1, "weather": "clear", "kind": "lasting",
+    "effect": { "interest": 100 } },
+  { "code": "queda_dos_juros", "copies": 1, "weather": "clear", "kind": "lasting",
+    "effect": { "interest": -100 } },
+  { "code": "operacao_fiscal", "copies": 2, "weather": "clear", "kind": "instant",
+    "effect": { "fine_per_level": 3000000 } },
+  { "code": "feirao_da_casa_propria", "copies": 1, "weather": "clear", "kind": "passing", "rounds": 2,
+    "effect": { "quote": 500 } }
+]

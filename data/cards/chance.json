@@ -1,0 +1,25 @@
+[
+  { "code": "troco_da_feira", "copies": 2, "kind": "immediate", "effect": { "type": "receive", "amount": 3000000 } },
+  { "code": "cpf_na_nota", "copies": 2, "kind": "immediate", "effect": { "type": "receive", "amount": 6000000 } },
+  { "code": "conta_de_luz", "copies": 2, "kind": "immediate", "effect": { "type": "pay", "amount": 4000000 } },
+  { "code": "multa_de_transito", "copies": 2, "kind": "immediate", "effect": { "type": "pay", "amount": 6000000 } },
+  { "code": "rateio_do_churrasco", "copies": 1, "kind": "immediate", "effect": { "type": "pay_each", "amount": 2000000 } },
+  { "code": "vaquinha_de_aniversario", "copies": 1, "kind": "immediate", "effect": { "type": "receive_from_each", "amount": 2500000 } },
+  { "code": "trem_expresso", "copies": 2, "kind": "immediate", "effect": { "type": "go_to_company", "sector": "rail" } },
+  { "code": "volta_ao_inicio", "copies": 1, "kind": "immediate", "effect": { "type": "go_to_start" } },
+  { "code": "reforma_geral", "copies": 1, "kind": "immediate", "effect": { "type": "pay_per_level", "amount": 4000000 } },
+  { "code": "flagrante", "copies": 2, "kind": "immediate", "effect": { "type": "go_to_jail" } },
+  { "code": "atalho", "copies": 1, "kind": "immediate", "effect": { "type": "walk", "steps": 3 } },
+  { "code": "contramao", "copies": 1, "kind": "immediate", "effect": { "type": "walk", "steps": -3 } },
+
+  { "code": "ta_no_papel", "copies": 3, "kind": "defense", "effect": { "type": "block_sabotage" } },
+  { "code": "habeas_corpus", "copies": 2, "kind": "defense", "effect": { "type": "leave_jail" } },
+
+  { "code": "obra_parada", "copies": 2, "kind": "sabotage", "effect": { "type": "street", "rounds": 1, "halts_works": true } },
+  { "code": "fofoca_no_bairro", "copies": 2, "kind": "sabotage", "effect": { "type": "street", "rounds": 2, "quote": -2000 } },
+  { "code": "greve_na_porta", "copies": 2, "kind": "sabotage", "effect": { "type": "street", "rounds": 1, "waives_rent": true } },
+  { "code": "fiscal_na_obra", "copies": 2, "kind": "sabotage", "effect": { "type": "fine_per_level", "amount": 5000000 } },
+
+  { "code": "propaganda", "copies": 2, "kind": "advantage", "effect": { "type": "street", "rounds": 2, "rent": 5000 } },
+  { "code": "passe_livre", "copies": 2, "kind": "advantage", "effect": { "type": "free_rent" } }
+]

@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use sa_domain::Money;
-use sa_gameplay::{Board, FinishReason, Goals, simulation::play_match};
+use sa_gameplay::{Content, FinishReason, Goals, simulation::play_match};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args = std::env::args().skip(1);
@@ -24,25 +24,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         ..Goals::default()
     };
 
-    let board = Arc::new(Board::from_json(include_str!(
-        "../../../data/board/prototype.json"
-    ))?);
-    let rules = Arc::new(serde_json::from_str(include_str!(
-        "../../../data/economy/prototype.json"
-    ))?);
+    let content = Arc::new(Content::embedded()?);
     let started = Instant::now();
     let (mut turns, mut deals) = (0u64, 0u64);
     let mut endings = [0u64; 3];
     let mut wins = vec![0u64; usize::from(players)];
     for seed in 0..matches {
-        let report = play_match(
-            Arc::clone(&board),
-            Arc::clone(&rules),
-            goals,
-            players,
-            seed,
-            max_turns,
-        )?;
+        let report = play_match(Arc::clone(&content), goals, players, seed, max_turns)?;
         turns += u64::from(report.turns);
         deals += u64::from(report.deals);
         if let Some(winner) = report.winner {

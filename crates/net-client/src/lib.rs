@@ -1,6 +1,8 @@
 //! One connection to a server, on background threads. The owner polls [`Connection::poll`]
 //! from its own loop, so nothing here ever blocks a frame.
 
+mod discovery;
+
 use std::io::{self, Read, Write};
 use std::net::{Shutdown, TcpStream, ToSocketAddrs};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
@@ -12,6 +14,8 @@ use sa_protocol::{
     ClientMessage, Entry, FrameDecoder, IDLE_TIMEOUT_MS, MAX_SERVER_FRAME, PING_INTERVAL_MS,
     PROTOCOL_VERSION, RoomCommand, ServerMessage, encode_frame,
 };
+
+pub use discovery::{Route, Search};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 

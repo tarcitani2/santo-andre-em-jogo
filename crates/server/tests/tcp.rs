@@ -8,12 +8,12 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use sa_domain::PlayerId;
-use sa_gameplay::{GameCommand, Phase, PlayerView};
+use sa_gameplay::{Content, GameCommand, Phase, PlayerView};
 use sa_net_client::{CloseCause, Connection, ConnectionEvent};
 use sa_protocol::{
     Entry, FrameDecoder, MAX_SERVER_FRAME, PROTOCOL_VERSION, RoomCommand, ServerMessage,
 };
-use sa_server::config::{Content, ServerConfig};
+use sa_server::config::ServerConfig;
 use sa_server::net;
 use sa_server::room::Room;
 
@@ -31,7 +31,7 @@ fn start_server(config: ServerConfig) -> SocketAddr {
         runtime.block_on(async {
             let listener = net::bind(&config).await.unwrap();
             report.send(listener.local_addr().unwrap()).unwrap();
-            net::serve(listener, room, std::future::pending()).await;
+            net::serve(listener, None, room, std::future::pending()).await;
         });
     });
     address.recv_timeout(PATIENCE).unwrap()
@@ -49,6 +49,8 @@ fn join(address: SocketAddr, name: &str) -> Connection {
         name: name.into(),
         password: None,
         host_token: None,
+        appearance: None,
+        color: None,
     };
     Connection::open(address.to_string(), entry)
 }
@@ -72,7 +74,7 @@ fn wait_for<T>(client: &mut Connection, pick: impl Fn(&ServerMessage) -> Option<
 fn view_in(message: &ServerMessage) -> Option<PlayerView> {
     match message {
         ServerMessage::MatchStarted { start } => Some(start.view.clone()),
-        ServerMessage::MatchUpdated { view, .. } => Some(view.clone()),
+        ServerMessage::MatchUpdated { view, .. } => Some(view.as_ref().clone()),
         _ => None,
     }
 }
@@ -127,7 +129,11 @@ fn two_clients_play_and_stay_in_sync() {
     for _ in 0..40 {
         let [mine, theirs] = &views;
         assert_eq!(mine.turn, theirs.turn);
-        assert_eq!(mine.properties, theirs.properties);
+        let titles = |view: &PlayerView| -> Vec<_> {
+            let titles = view.properties.iter();
+            titles.map(|it| (it.owner, it.quote, it.rent)).collect()
+        };
+        assert_eq!(titles(mine), titles(theirs));
         assert_eq!(mine.players, theirs.players);
         let active = usize::from(mine.turn.0);
         let view = &views[active];
@@ -140,8 +146,12 @@ fn two_clients_play_and_stay_in_sync() {
             }
             Phase::AwaitingPurchase { .. } => GameCommand::DeclinePurchase,
             Phase::AwaitingEndTurn => GameCommand::EndTurn,
+            Phase::AwaitingDiscard => GameCommand::DiscardCard {
+                card: view.my_cards[0].id,
+            },
             Phase::AwaitingPayment { .. } | Phase::Finished { .. } => break,
         };
+        let command = Box::new(command);
         [&mut ana, &mut bia][active].send(RoomCommand::Play { command });
         views = [wait_for(&mut ana, view_in), wait_for(&mut bia, view_in)];
     }
@@ -258,11 +268,8 @@ fn connection_failures_are_reported() {
         closed(invalid),
         Some(ConnectionEvent::Closed(CloseCause::InvalidAddress))
     );
-    let free = TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap();
-    let nobody = Connection::open(free.to_string(), entry());
+    // A reserved port. One picked as free could be taken by another test meanwhile.
+    let nobody = Connection::open("127.0.0.1:1".into(), entry());
     assert_eq!(
         closed(nobody),
         Some(ConnectionEvent::Closed(CloseCause::Unreachable))

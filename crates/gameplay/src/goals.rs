@@ -1,7 +1,7 @@
 use sa_domain::{LogicalTime, Money, PlayerId};
 use serde::{Deserialize, Serialize};
 
-use crate::{Board, RuleError, Rules};
+use crate::{Content, RuleError};
 
 const MINUTE_MS: u64 = 60_000;
 const TIME_LIMIT: std::ops::RangeInclusive<u64> = 5 * MINUTE_MS..=180 * MINUTE_MS;
@@ -21,14 +21,16 @@ pub struct Goals {
 
 impl Goals {
     /// Refuses goals that nobody could reach or that would end the match at once.
-    pub fn check(&self, rules: &Rules, board: &Board) -> Result<(), RuleError> {
+    pub fn check(&self, content: &Content) -> Result<(), RuleError> {
         let time = self
             .time_limit_ms
             .is_none_or(|limit| TIME_LIMIT.contains(&limit));
-        let worth = self.net_worth.is_none_or(|goal| goal > rules.starting_cash);
+        let worth = self
+            .net_worth
+            .is_none_or(|goal| goal > content.rules.starting_cash);
         let neighborhoods = self
             .neighborhoods
-            .is_none_or(|goal| goal > 0 && usize::from(goal) <= board.neighborhoods.len());
+            .is_none_or(|goal| goal > 0 && usize::from(goal) <= content.board.neighborhoods.len());
         if time && worth && neighborhoods {
             Ok(())
         } else {
@@ -56,5 +58,6 @@ pub struct Standing {
     pub player: PlayerId,
     pub net_worth: Money,
     pub streets: u8,
+    /// Left before the end, by bankruptcy or by vote.
     pub bankrupt: bool,
 }

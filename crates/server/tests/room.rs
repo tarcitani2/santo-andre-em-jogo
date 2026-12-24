@@ -3,13 +3,14 @@
 #![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use sa_contracts::{Bundle, Terms};
 use sa_domain::{Money, PlayerId, PropertyId};
-use sa_gameplay::{GameCommand, GameEvent, Goals, Phase, PlayerView};
-use sa_protocol::{Entry, RoomCommand, RoomError, RoomStage, RoomView, ServerMessage};
-use sa_server::config::{Content, ServerConfig};
+use sa_gameplay::{Content, GameCommand, GameEvent, Goals, Phase, PlayerView};
+use sa_protocol::{
+    Appearance, Entry, RemovalVoteView, RoomCommand, RoomError, RoomStage, RoomView, ServerMessage,
+};
+use sa_server::config::ServerConfig;
 use sa_server::room::{LinkId, Output, Room};
 
 const HOST: LinkId = LinkId(1);
@@ -76,6 +77,8 @@ impl Table {
                 name: name.into(),
                 password: None,
                 host_token: None,
+                appearance: None,
+                color: None,
             },
             0,
         )
@@ -115,6 +118,7 @@ impl Table {
     }
 
     fn play(&mut self, link: LinkId, command: GameCommand, now: u64) -> Result<(), String> {
+        let command = Box::new(command);
         self.send(link, RoomCommand::Play { command }, now)
     }
 
@@ -145,12 +149,7 @@ impl Table {
             } else {
                 GUEST
             };
-            let command = match view.phase {
-                Phase::AwaitingRoll => GameCommand::RollDice,
-                Phase::AwaitingPurchase { .. } => GameCommand::BuyProperty,
-                Phase::AwaitingPayment { .. } => GameCommand::PayDebt,
-                _ => GameCommand::EndTurn,
-            };
+            let command = next_move(self.view(link), GameCommand::BuyProperty);
             self.play(link, command, now).unwrap();
         }
         unreachable!()
@@ -209,7 +208,7 @@ impl Table {
             .iter()
             .rev()
             .find_map(|message| match message {
-                ServerMessage::MatchUpdated { view, .. } => Some(view),
+                ServerMessage::MatchUpdated { view, .. } => Some(view.as_ref()),
                 ServerMessage::MatchStarted { start } => Some(&start.view),
                 _ => None,
             });
@@ -227,23 +226,35 @@ impl Table {
     }
 }
 
+/// What someone in turn does without thinking. Debts end in payment or bankruptcy.
+fn next_move(view: &PlayerView, at_free_street: GameCommand) -> GameCommand {
+    match view.phase {
+        Phase::AwaitingRoll => GameCommand::RollDice,
+        Phase::AwaitingPurchase { .. } => at_free_street,
+        Phase::AwaitingPayment { debt } if view.my_cash >= debt.amount => GameCommand::PayDebt,
+        Phase::AwaitingPayment { .. } => GameCommand::DeclareBankruptcy,
+        Phase::AwaitingDiscard => GameCommand::DiscardCard {
+            card: view.my_cards[0].id,
+        },
+        Phase::AwaitingEndTurn | Phase::Finished { .. } => GameCommand::EndTurn,
+    }
+}
+
 /// Asks for a street and gives nothing. A legal proposal, if an ambitious one.
 fn asking_for(street: PropertyId) -> Terms {
     Terms {
         gives: Bundle::default(),
         receives: Bundle {
-            cash: Money::ZERO,
             properties: [street].into_iter().collect(),
+            ..Bundle::default()
         },
     }
 }
 
 fn poor_content() -> Content {
     let mut content = Content::embedded().unwrap();
-    let mut rules = content.rules.as_ref().clone();
-    rules.starting_cash = Money::from_cents(100).unwrap();
-    rules.salary = Money::ZERO;
-    content.rules = Arc::new(rules);
+    content.rules.starting_cash = Money::from_cents(100).unwrap();
+    content.rules.salary = Money::ZERO;
     content
 }
 
@@ -273,6 +284,8 @@ fn entry_checks_password_name_and_host_token() {
         name: name.into(),
         password: password.map(Into::into),
         host_token: token.map(Into::into),
+        appearance: None,
+        color: None,
     };
     let wrong = Err(RoomError::WrongPassword);
     assert_eq!(table.enter(GUEST, entry("Bia", None, None), 0), wrong);
@@ -305,6 +318,8 @@ fn a_standalone_server_asks_everyone_for_the_password() {
         name: "Ana".into(),
         password: password.map(Into::into),
         host_token: None,
+        appearance: None,
+        color: None,
     };
     // Even the first to arrive, who would become the host.
     let refused = table.enter(HOST, entry(None), 0);
@@ -324,6 +339,8 @@ fn managed_table(content: Content) -> Table {
         name: "Ana".into(),
         password: None,
         host_token: Some("segredo".into()),
+        appearance: None,
+        color: None,
     };
     table.enter(HOST, owner, 0).unwrap();
     table.join(GUEST, "Bia").unwrap();
@@ -359,13 +376,7 @@ fn the_owner_of_a_managed_room_keeps_the_seat_when_the_match_ends_without_them()
         assert!(now < 3_600_000, "the match never ended");
         let view = table.view(GUEST).clone();
         if view.turn == PlayerId(1) && table.room_view(GUEST).pause.is_none() {
-            let command = match view.phase {
-                Phase::AwaitingRoll => GameCommand::RollDice,
-                Phase::AwaitingPurchase { .. } => GameCommand::DeclinePurchase,
-                Phase::AwaitingPayment { .. } => GameCommand::DeclareBankruptcy,
-                Phase::AwaitingEndTurn => GameCommand::EndTurn,
-                Phase::Finished { .. } => continue,
-            };
+            let command = next_move(&view, GameCommand::DeclinePurchase);
             table.play(GUEST, command, now).unwrap();
         }
     }
@@ -402,27 +413,145 @@ fn only_the_host_starts_and_only_when_everyone_is_ready() {
 }
 
 #[test]
-fn avatars_are_unique() {
+fn colors_are_unique_and_looks_are_checked() {
     let mut table = Table::open();
-    table.join(HOST, "Ana").unwrap();
-    table.join(GUEST, "Bia").unwrap();
-    let avatar = |avatar| RoomCommand::SetAvatar { avatar };
+    let entry = |name: &str, color, appearance| Entry::Join {
+        name: name.into(),
+        password: None,
+        host_token: None,
+        appearance,
+        color,
+    };
+    let hat = Appearance {
+        accessory: 8,
+        ..Appearance::default()
+    };
+    let wrong = Appearance {
+        accessory: 9,
+        ..hat
+    };
     assert_eq!(
-        table.send(GUEST, avatar(0), 0),
-        Err("avatar_unavailable".to_string())
+        table.enter(HOST, entry("Ana", None, Some(wrong)), 0),
+        Err(RoomError::InvalidAppearance)
     );
+    table
+        .enter(HOST, entry("Ana", Some(4), Some(hat)), 0)
+        .unwrap();
+    // Bia wanted the same colour and Caio one that does not exist.
+    table.enter(GUEST, entry("Bia", Some(4), None), 0).unwrap();
+    table
+        .enter(LinkId(3), entry("Caio", Some(99), None), 0)
+        .unwrap();
+    let members = &table.room_view(HOST).members;
+    let colors: Vec<u8> = members.iter().map(|it| it.color).collect();
+    assert_eq!(colors, [4, 0, 1]);
+    assert_eq!(members[0].appearance, hat);
+
+    let color = |color| RoomCommand::SetColor { color };
+    for refused in [4, 1, 6, 200] {
+        let answer = table.send(GUEST, color(refused), 0);
+        assert_eq!(answer, Err("color_unavailable".to_string()), "{refused}");
+    }
+    table.send(GUEST, color(5), 0).unwrap();
+    table.send(GUEST, color(5), 0).unwrap();
+    let look = |appearance| RoomCommand::SetAppearance { appearance };
     assert_eq!(
-        table.send(GUEST, avatar(200), 0),
-        Err("avatar_unavailable".to_string())
+        table.send(GUEST, look(wrong), 0),
+        Err("invalid_appearance".to_string())
     );
-    table.send(GUEST, avatar(5), 0).unwrap();
+    table.send(GUEST, look(hat), 0).unwrap();
+    assert_eq!(table.room_view(HOST).members[1].appearance, hat);
+}
+
+/// Four people in a match. Links 1 to 4 are seats 0 to 3.
+fn crowded_match() -> Table {
+    let mut table = Table::open();
+    for (link, name) in (1..).map(LinkId).zip(["Ana", "Bia", "Caio", "Davi"]) {
+        table.join(link, name).unwrap();
+        let ready = RoomCommand::SetReady { ready: true };
+        table.send(link, ready, 0).unwrap();
+    }
+    table.send(HOST, RoomCommand::StartMatch, 0).unwrap();
+    table
+}
+
+#[test]
+fn most_of_the_connected_people_can_remove_someone_after_five_minutes() {
+    let mut table = crowded_match();
+    let caio = PlayerId(2);
+    let vote = |remove| RoomCommand::VoteRemoval {
+        player: caio,
+        remove,
+    };
+    let refused = |code: &str| Err(code.to_string());
+    assert_eq!(table.send(HOST, vote(true), 0), refused("cannot_vote"));
+    table.drop_link(LinkId(3), 1_000);
+    assert_eq!(
+        table.send(HOST, vote(true), 300_999),
+        refused("vote_too_early")
+    );
+    assert!(table.room_view(HOST).removal_votes.is_empty());
+
+    let now = 301_000;
+    table.send(HOST, vote(true), now).unwrap();
+    let room = table.room_view(GUEST);
+    let open = RemovalVoteView {
+        player: caio,
+        votes: 1,
+        needed: 2,
+    };
+    assert_eq!(room.removal_votes, [open]);
+    assert_eq!(room.members[2].absent_ms, Some(300_000));
+    // Changing one's mind and repeating a vote do not count twice.
+    table.send(HOST, vote(false), now).unwrap();
+    assert_eq!(table.room_view(GUEST).removal_votes[0].votes, 0);
+    table.send(HOST, vote(true), now).unwrap();
+    table.send(HOST, vote(true), now).unwrap();
+    assert_eq!(table.room_view(GUEST).removal_votes[0].votes, 1);
+
+    table.send(GUEST, vote(true), now).unwrap();
+    let removed = GameEvent::PlayerRemoved { player: caio };
+    assert!(table.events(HOST).contains(&removed));
+    assert!(table.view(HOST).players[2].removed);
+    assert!(table.room_view(HOST).removal_votes.is_empty());
+    assert_eq!(table.send(HOST, vote(true), now), refused("cannot_vote"));
+}
+
+#[test]
+fn votes_expire_when_the_person_returns_and_weigh_more_when_others_leave() {
+    let mut table = crowded_match();
+    let caio = PlayerId(2);
+    let vote = RoomCommand::VoteRemoval {
+        player: caio,
+        remove: true,
+    };
+    let (_, token, _, _) = table.welcome(LinkId(3));
+    table.drop_link(LinkId(3), 0);
+    table.send(HOST, vote.clone(), 300_000).unwrap();
+    table.resume(LinkId(9), &token, 300_001).unwrap();
+    assert!(table.room_view(HOST).removal_votes.is_empty());
+    table.drop_link(LinkId(9), 300_002);
+    assert_eq!(
+        table.send(HOST, vote.clone(), 300_003),
+        Err("vote_too_early".to_string()),
+        "the five minutes start again"
+    );
+
+    // One vote in three is not enough. When Bia and Davi leave, it is the only one here.
+    let now = 600_002;
+    table.send(HOST, vote, now).unwrap();
+    assert!(!table.view(HOST).players[2].removed);
+    table.drop_link(GUEST, now);
+    assert!(!table.view(HOST).players[2].removed);
+    table.drop_link(LinkId(4), now);
+    assert!(table.view(HOST).players[2].removed);
 }
 
 #[test]
 fn t06_a_repeated_command_runs_once_and_gets_the_same_answer() {
     let mut table = Table::in_match(Content::embedded().unwrap());
     let roll = RoomCommand::Play {
-        command: GameCommand::RollDice,
+        command: Box::new(GameCommand::RollDice),
     };
     table.send_as(HOST, 50, roll.clone(), 10).unwrap();
     let rolls = |table: &Table| {
@@ -720,12 +849,7 @@ fn absent_host_bankruptcy(seed: u64) -> Option<u64> {
         }
         let view = table.view(GUEST).clone();
         if view.turn == PlayerId(1) && table.room_view(GUEST).pause.is_none() {
-            let command = match view.phase {
-                Phase::AwaitingRoll => GameCommand::RollDice,
-                Phase::AwaitingPurchase { .. } => GameCommand::DeclinePurchase,
-                Phase::AwaitingPayment { .. } => GameCommand::DeclareBankruptcy,
-                _ => GameCommand::EndTurn,
-            };
+            let command = next_move(&view, GameCommand::DeclinePurchase);
             table.play(GUEST, command, now + 500).unwrap();
         }
     }
@@ -789,12 +913,7 @@ fn t12_nobody_receives_the_secrets_of_others() {
         } else {
             GUEST
         };
-        let command = match view.phase {
-            Phase::AwaitingRoll => GameCommand::RollDice,
-            Phase::AwaitingPurchase { .. } => GameCommand::BuyProperty,
-            Phase::AwaitingPayment { .. } => GameCommand::PayDebt,
-            _ => GameCommand::EndTurn,
-        };
+        let command = next_move(table.view(link), GameCommand::BuyProperty);
         if table.play(link, command, step).is_err() {
             table
                 .play(link, GameCommand::DeclinePurchase, step)
@@ -810,12 +929,24 @@ fn t12_nobody_receives_the_secrets_of_others() {
                 let json = serde_json::to_value(view).unwrap();
                 assert_eq!(json["me"], u64::from(table.welcome(mine).0.0));
                 let public: Vec<_> = json["players"][0].as_object().unwrap().keys().collect();
-                assert_eq!(public, ["bankrupt", "id", "neighborhoods", "position"]);
+                assert_eq!(
+                    public,
+                    [
+                        "bankrupt",
+                        "cards",
+                        "id",
+                        "jailed",
+                        "neighborhoods",
+                        "next_rent_free",
+                        "position",
+                        "removed",
+                    ]
+                );
             }
         }
     }
     let sizes = table.inbox[&HOST.0]
         .iter()
         .map(|it| serde_json::to_vec(it).unwrap().len());
-    assert!(sizes.max().unwrap() < 4 * 1024, "views should stay small");
+    assert!(sizes.max().unwrap() < 16 * 1024, "views should stay small");
 }

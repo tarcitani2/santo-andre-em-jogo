@@ -7,7 +7,7 @@ mod negotiation;
 mod terms;
 
 pub use negotiation::{Negotiation, Offer, Stage, WindowOutcome};
-pub use terms::{Bundle, Terms};
+pub use terms::{Bundle, Pass, Share, Terms};
 
 sa_domain::error_codes! {
     pub enum ContractError {
@@ -15,6 +15,7 @@ sa_domain::error_codes! {
         NothingRequested => "offer_without_property",
         CashBothWays => "offer_cash_both_ways",
         SamePropertyBothWays => "offer_property_both_ways",
+        InvalidGrant => "offer_invalid_grant",
         DifferentSubject => "offer_different_subject",
         NotYourDecision => "offer_not_your_decision",
         StaleVersion => "offer_stale_version",

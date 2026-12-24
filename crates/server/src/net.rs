@@ -16,6 +16,7 @@ use tokio::task::JoinSet;
 use tokio::time::{Instant, sleep, sleep_until, timeout};
 
 use crate::config::ServerConfig;
+use crate::discovery::{Beacon, next_query};
 use crate::room::{LinkId, Output, Room, WallMs};
 
 const MAX_CONNECTIONS: usize = 16;
@@ -63,13 +64,19 @@ pub async fn bind(config: &ServerConfig) -> io::Result<TcpListener> {
 }
 
 /// Runs the room until the host closes it or `stop` completes.
-pub async fn serve(listener: TcpListener, mut room: Room, stop: impl Future<Output = ()>) {
+pub async fn serve(
+    listener: TcpListener,
+    mut beacon: Option<Beacon>,
+    mut room: Room,
+    stop: impl Future<Output = ()>,
+) {
     let started = Instant::now();
     let wall = || -> WallMs { u64::try_from(started.elapsed().as_millis()).unwrap_or(WallMs::MAX) };
     let (inbox_sender, mut inbox) = mpsc::channel(INBOX_MESSAGES);
     let mut links = Links::default();
     let mut connections = JoinSet::new();
     let mut last_link = 0;
+    let port = listener.local_addr().map_or(0, |address| address.port());
     tokio::pin!(stop);
 
     loop {
@@ -93,6 +100,11 @@ pub async fn serve(listener: TcpListener, mut room: Room, stop: impl Future<Outp
             Some(inbound) = inbox.recv() => links.dispatch(&mut room, inbound, wall()),
             () = sleep_until(wake.unwrap_or(started)), if wake.is_some() => room.tick(wall()),
             Some(_) = connections.join_next() => {}
+            peer = next_query(&mut beacon) => {
+                if let Some(beacon) = &beacon {
+                    beacon.answer(peer, &room.announcement(port)).await;
+                }
+            }
         }
         if links.deliver(&mut room, wall()).is_break() {
             break;
@@ -244,7 +256,7 @@ async fn read_loop(
         return Ok(());
     }
     let pong = encode_frame(&ServerMessage::Pong).map_err(|_| RoomError::MalformedMessage)?;
-    let mut allowance = Allowance::new();
+    let mut allowance = Allowance::new(MESSAGES_PER_SECOND, MESSAGE_BURST);
     loop {
         // Silence and a clean exit look the same from here: the player is gone.
         let Ok(next) = timeout(Duration::from_millis(IDLE_TIMEOUT_MS), frames.next()).await else {
@@ -319,23 +331,27 @@ impl<'a> FrameReader<'a> {
 }
 
 /// Token bucket. Humans never notice it; a runaway script does.
-struct Allowance {
+pub(crate) struct Allowance {
+    per_second: f64,
+    burst: f64,
     tokens: f64,
     refilled: Instant,
 }
 
 impl Allowance {
-    fn new() -> Self {
+    pub fn new(per_second: f64, burst: f64) -> Self {
         Self {
-            tokens: MESSAGE_BURST,
+            per_second,
+            burst,
+            tokens: burst,
             refilled: Instant::now(),
         }
     }
 
-    fn take(&mut self) -> bool {
+    pub fn take(&mut self) -> bool {
         let now = Instant::now();
-        let earned = now.duration_since(self.refilled).as_secs_f64() * MESSAGES_PER_SECOND;
-        self.tokens = (self.tokens + earned).min(MESSAGE_BURST);
+        let earned = now.duration_since(self.refilled).as_secs_f64() * self.per_second;
+        self.tokens = (self.tokens + earned).min(self.burst);
         self.refilled = now;
         if self.tokens < 1.0 {
             return false;

@@ -178,7 +178,7 @@ fn owning_a_whole_neighborhood_can_win() {
 #[test]
 fn impossible_or_instant_goals_are_refused() {
     let refused: Result<Game, GameError> = Err(RuleError::InvalidGoals.into());
-    let start = |goals| Game::new(board(), rules(), goals, &[PlayerId(0), PlayerId(1)], 1);
+    let start = |goals| Game::new(content(), goals, &[PlayerId(0), PlayerId(1)], 1);
     let none = Goals::default();
     for goals in [
         Goals {
@@ -190,7 +190,7 @@ fn impossible_or_instant_goals_are_refused() {
             ..none
         },
         Goals {
-            net_worth: Some(rules().starting_cash),
+            net_worth: Some(content().rules.starting_cash),
             ..none
         },
         Goals {
@@ -198,14 +198,14 @@ fn impossible_or_instant_goals_are_refused() {
             ..none
         },
         Goals {
-            neighborhoods: Some(4),
+            neighborhoods: Some(9),
             ..none
         },
     ] {
         assert_eq!(start(goals), refused, "{goals:?}");
     }
     assert!(start(none).is_ok());
-    assert!(start(rules().default_goals).is_ok());
+    assert!(start(content().rules.default_goals).is_ok());
 }
 
 #[test]

@@ -1,12 +1,10 @@
-//! Movement, purchases from the bank, obligations and bankruptcy.
+//! Movement, purchases from the bank and the order of turns.
 
 use sa_domain::{Money, PlayerId, PropertyId};
 use sa_economy::{Account, Transfer};
 
-use super::{Debt, Game, Phase};
-use crate::{FinishReason, GameError, GameEvent, RuleError, Space};
-
-type Outcome = Result<(), GameError>;
+use super::{Debt, Game, Outcome, Phase};
+use crate::{FinishReason, GameError, GameEvent, ReleaseReason, RuleError, Space};
 
 impl Game {
     pub(super) fn roll_dice(&mut self, actor: PlayerId, events: &mut Vec<GameEvent>) -> Outcome {
@@ -19,31 +17,86 @@ impl Game {
             return Err(RuleError::WindowOpen.into());
         }
         let dice = self.rng.roll();
-        let from = self.player(actor)?.position;
-        let walked = from + usize::from(dice[0]) + usize::from(dice[1]);
-        let to = walked % self.board.spaces.len();
-        self.move_to(actor, to);
         self.last_dice = Some(dice);
+        let jailed = self.player(actor)?.jailed.is_some();
+        let from = self.player(actor)?.position;
+        if jailed && dice[0] != dice[1] {
+            events.push(GameEvent::DiceRolled {
+                player: actor,
+                dice,
+                from,
+                to: from,
+            });
+            self.serve_turn(actor, events)?;
+            return self.proceed(Phase::AwaitingEndTurn, events);
+        }
+        let steps = usize::from(dice[0]) + usize::from(dice[1]);
         events.push(GameEvent::DiceRolled {
             player: actor,
             dice,
             from,
-            to,
+            to: (from + steps) % self.content.board.spaces.len(),
         });
-        for _ in 0..walked / self.board.spaces.len() {
-            let amount = self.rules.salary;
+        if jailed {
+            self.release(actor, None, ReleaseReason::Dice, events)?;
+        }
+        let next = self.walk(actor, steps, events)?;
+        self.proceed(next, events)
+    }
+
+    fn charge_rent(
+        &mut self,
+        visitor: PlayerId,
+        property: PropertyId,
+        debt: Debt,
+        events: &mut Vec<GameEvent>,
+    ) -> Outcome {
+        if debt.amount.is_zero() {
+            return Ok(());
+        }
+        // A contract over this property goes first. The card is worth the same anywhere.
+        let passes = &mut self.title_mut(property)?.passes;
+        let has_pass = passes.contains_key(&visitor);
+        passes.entry(visitor).and_modify(|visits| *visits -= 1);
+        passes.retain(|_, visits| *visits > 0);
+        let player = self.player_mut(visitor)?;
+        let has_card = !has_pass && player.free_rents > 0;
+        player.free_rents -= u8::from(has_card);
+        if has_pass || has_card {
+            events.push(GameEvent::RentWaived {
+                player: visitor,
+                property,
+            });
+            return Ok(());
+        }
+        self.charge(visitor, debt);
+        Ok(())
+    }
+
+    /// Moves forward, collects the salary at the start and applies the space reached.
+    pub(super) fn walk(
+        &mut self,
+        actor: PlayerId,
+        steps: usize,
+        events: &mut Vec<GameEvent>,
+    ) -> Result<Phase, GameError> {
+        let spaces = self.content.board.spaces.len();
+        let reached = self.player(actor)?.position + steps;
+        self.move_to(actor, reached % spaces);
+        for _ in 0..reached / spaces {
+            let amount = self.content.rules.salary;
             self.pay(Account::Bank, Account::Player(actor), amount)?;
             events.push(GameEvent::SalaryPaid {
                 player: actor,
                 amount,
             });
         }
-        self.resolve_space(actor, to, events)
+        self.resolve_space(actor, reached % spaces, events)
     }
 
     pub(super) fn buy_property(&mut self, actor: PlayerId, events: &mut Vec<GameEvent>) -> Outcome {
         let property = self.check_purchase(actor)?;
-        let price = self.title(property)?.quote;
+        let price = self.quote(property);
         self.pay(Account::Player(actor), Account::Bank, price)?;
         self.set_owner(property, Some(actor));
         self.phase = Phase::AwaitingEndTurn;
@@ -69,103 +122,64 @@ impl Game {
         Ok(())
     }
 
-    pub(super) fn pay_debt(&mut self, actor: PlayerId, events: &mut Vec<GameEvent>) -> Outcome {
-        let debt = self.check_debt(actor)?;
-        self.pay(
-            Account::Player(actor),
-            account_of(debt.creditor),
-            debt.amount,
-        )?;
-        self.phase = Phase::AwaitingEndTurn;
-        events.push(GameEvent::ObligationPaid {
-            player: actor,
-            creditor: debt.creditor,
-            amount: debt.amount,
-        });
-        Ok(())
-    }
-
-    /// Final failure: remaining cash goes to the creditor and the titles to the bank.
-    pub(super) fn declare_bankruptcy(
-        &mut self,
-        actor: PlayerId,
-        events: &mut Vec<GameEvent>,
-    ) -> Outcome {
-        let debt = self.check_debt(actor)?;
-        let remaining = self.balance(actor);
-        if remaining >= debt.amount {
-            return Err(RuleError::CanStillPay.into());
-        }
-        self.pay(Account::Player(actor), account_of(debt.creditor), remaining)?;
-        for title in &mut self.titles {
-            if title.owner == Some(actor) {
-                title.owner = None;
-            }
-        }
-        if let Some(player) = self.players.iter_mut().find(|player| player.id == actor) {
-            player.bankrupt = true;
-        }
-        events.push(GameEvent::PlayerBankrupt { player: actor });
-        self.drop_broken_offers(events);
-        self.pass_turn(events);
-        Ok(())
-    }
-
     pub(super) fn end_turn(&mut self, actor: PlayerId, events: &mut Vec<GameEvent>) -> Outcome {
         self.check_turn(actor)?;
         if self.phase != Phase::AwaitingEndTurn {
             return Err(RuleError::WrongPhase.into());
         }
-        self.pass_turn(events);
-        Ok(())
+        if self.is_under_attack() {
+            return Err(RuleError::WindowOpen.into());
+        }
+        self.pass_turn(events)
     }
 
     pub(super) fn pay(&mut self, from: Account, to: Account, amount: Money) -> Outcome {
         Ok(self.ledger.apply(&[Transfer { from, to, amount }])?)
     }
 
+    /// Works, partners and passes follow the property to a new owner. The bank keeps none.
     pub(super) fn set_owner(&mut self, property: PropertyId, owner: Option<PlayerId>) {
         if let Some(title) = self.titles.get_mut(property.index()) {
             title.owner = owner;
+            match owner {
+                // Nobody is a partner or a guest at home.
+                Some(owner) => {
+                    title.shares.remove(&owner);
+                    title.passes.remove(&owner);
+                }
+                None => {
+                    title.building = None;
+                    title.shares.clear();
+                    title.passes.clear();
+                }
+            }
         }
     }
 
-    fn resolve_space(
+    /// Applies the space where the player stopped and tells what the turn does next.
+    pub(super) fn resolve_space(
         &mut self,
         actor: PlayerId,
         space: usize,
         events: &mut Vec<GameEvent>,
-    ) -> Outcome {
-        self.phase = Phase::AwaitingEndTurn;
-        if let Some(property) = self.board.property_at(space) {
-            let title = self.title(property)?;
-            let amount = title.rent;
-            match title.owner {
-                None => self.phase = Phase::AwaitingPurchase { property },
-                Some(owner) if owner == actor => {}
-                Some(owner) => {
-                    self.charge(
-                        actor,
-                        Debt {
-                            creditor: Some(owner),
-                            amount,
-                        },
-                        events,
-                    )?;
-                }
+    ) -> Result<Phase, GameError> {
+        if let Some(property) = self.content.board.property_at(space) {
+            let owner = self.title(property)?.owner;
+            if owner.is_none() {
+                return Ok(Phase::AwaitingPurchase { property });
             }
-            return Ok(());
+            if owner != Some(actor) {
+                let debt = Debt {
+                    property: Some(property),
+                    ..Debt::to(owner, self.visit_price(property, self.last_dice))
+                };
+                self.charge_rent(actor, property, debt, events)?;
+            }
+            return Ok(Phase::AwaitingEndTurn);
         }
-        match self.board.spaces[space] {
+        match self.content.board.spaces[space] {
             Space::Tax { amount, .. } => {
-                self.charge(
-                    actor,
-                    Debt {
-                        creditor: None,
-                        amount,
-                    },
-                    events,
-                )?;
+                self.charge(actor, Debt::to(None, amount));
             }
             Space::Refund { amount, .. } => {
                 self.pay(Account::Bank, Account::Player(actor), amount)?;
@@ -174,58 +188,53 @@ impl Game {
                     amount,
                 });
             }
-            Space::Start { .. } | Space::Rest { .. } | Space::Street { .. } => {}
+            Space::Chance { .. } => return self.draw_chance(actor, events),
+            Space::CityEvent { .. } => self.draw_event(actor, events)?,
+            Space::GoToJail { .. } => self.send_to_jail(actor, events)?,
+            _ => {}
         }
-        Ok(())
+        Ok(Phase::AwaitingEndTurn)
     }
 
-    /// Collects at once when possible. Otherwise the player must raise money first.
-    fn charge(&mut self, actor: PlayerId, debt: Debt, events: &mut Vec<GameEvent>) -> Outcome {
-        self.phase = Phase::AwaitingPayment { debt };
-        if self.balance(actor) >= debt.amount {
-            return self.pay_debt(actor, events);
-        }
-        events.push(GameEvent::ObligationPending {
-            player: actor,
-            creditor: debt.creditor,
-            amount: debt.amount,
-        });
-        Ok(())
-    }
-
-    fn pass_turn(&mut self, events: &mut Vec<GameEvent>) {
-        let seat = self
+    pub(super) fn pass_turn(&mut self, events: &mut Vec<GameEvent>) -> Outcome {
+        let seats = self.players.len();
+        let current = self
             .players
             .iter()
             .position(|player| player.id == self.turn)
             .unwrap_or(0);
-        let order = self
-            .players
-            .iter()
-            .cycle()
-            .skip(seat + 1)
-            .take(self.players.len());
-        let active: Vec<PlayerId> = order
-            .filter(|player| !player.bankrupt)
-            .map(|player| player.id)
-            .collect();
-        let Some(&next) = active.first() else { return };
-        self.turn = next;
-        if active.len() == 1 {
-            self.finish(next, FinishReason::LastStanding, events);
-        } else {
-            self.phase = Phase::AwaitingRoll;
-            events.push(GameEvent::TurnStarted { player: next });
+        let next = (1..=seats)
+            .map(|step| (current + step) % seats)
+            .find(|&seat| !self.players[seat].is_out);
+        let Some(next) = next else { return Ok(()) };
+        self.turn = self.players[next].id;
+        if self.active_count() == 1 {
+            self.finish(self.turn, FinishReason::LastStanding, events);
+            return Ok(());
         }
+        if next <= current {
+            self.round += 1;
+            events.push(GameEvent::RoundStarted { round: self.round });
+        }
+        // Seats without a player also count, or their effects would last forever.
+        for step in 1..=(next + seats - current - 1) % seats + 1 {
+            let seat = self.players[(current + step) % seats].id;
+            self.age_marks(seat);
+            self.age_events(seat, events);
+        }
+        self.built_this_turn.clear();
+        events.push(GameEvent::TurnStarted { player: self.turn });
+        self.charge_installments(self.turn);
+        self.proceed(Phase::AwaitingRoll, events)
     }
 
-    fn move_to(&mut self, actor: PlayerId, position: usize) {
+    pub(super) fn move_to(&mut self, actor: PlayerId, position: usize) {
         if let Some(player) = self.players.iter_mut().find(|player| player.id == actor) {
             player.position = position;
         }
     }
 
-    fn check_turn(&self, actor: PlayerId) -> Result<(), RuleError> {
+    pub(super) fn check_turn(&self, actor: PlayerId) -> Result<(), RuleError> {
         if self.turn == actor {
             Ok(())
         } else {
@@ -240,16 +249,4 @@ impl Game {
             _ => Err(RuleError::WrongPhase),
         }
     }
-
-    fn check_debt(&self, actor: PlayerId) -> Result<Debt, RuleError> {
-        self.check_turn(actor)?;
-        match self.phase {
-            Phase::AwaitingPayment { debt } => Ok(debt),
-            _ => Err(RuleError::WrongPhase),
-        }
-    }
-}
-
-fn account_of(creditor: Option<PlayerId>) -> Account {
-    creditor.map_or(Account::Bank, Account::Player)
 }

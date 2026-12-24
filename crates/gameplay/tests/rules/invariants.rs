@@ -1,11 +1,11 @@
 //! Many random matches. Every step checks conservation of money, ownership and atomicity.
 
-use crate::common::{board, money, rules};
+use crate::common::{content, money};
 use sa_gameplay::{FinishReason, Goals, simulation::play_match};
 
 #[test]
 fn random_matches_never_break_an_invariant() {
-    let (board, rules) = (board(), rules());
+    let content = content();
     let (mut deals, mut refused, mut finished, mut by_goal) = (0, 0, 0, 0);
     for seed in 0..300 {
         let players = 2 + (seed % 5) as u8;
@@ -15,7 +15,7 @@ fn random_matches_never_break_an_invariant() {
             neighborhoods: (seed % 3 == 0).then_some(1),
             ..Goals::default()
         };
-        let report = play_match(board.clone(), rules.clone(), goals, players, seed, 400)
+        let report = play_match(content.clone(), goals, players, seed, 400)
             .unwrap_or_else(|error| panic!("seed {seed}: {error}"));
         deals += report.deals;
         refused += report.refused_commands;
@@ -34,6 +34,6 @@ fn random_matches_never_break_an_invariant() {
 
 #[test]
 fn a_seed_replays_the_same_match() {
-    let run = || play_match(board(), rules(), Goals::default(), 4, 99, 400).unwrap();
+    let run = || play_match(content(), Goals::default(), 4, 99, 400).unwrap();
     assert_eq!(run(), run());
 }

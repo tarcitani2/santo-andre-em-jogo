@@ -1,8 +1,6 @@
-use std::collections::BTreeSet;
+use sa_domain::{LogicalTime, NegotiationId, OfferId, PlayerId};
 
-use sa_domain::{LogicalTime, NegotiationId, OfferId, PlayerId, PropertyId};
-
-use crate::{ContractError, Terms};
+use crate::{Bundle, ContractError, Terms};
 
 /// Terms put on the table by one buyer. Any change produces a new version.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,18 +25,19 @@ pub enum Stage {
 pub enum WindowOutcome {
     StillOpen,
     /// Nobody intervened: the accepted offer goes ahead.
-    Execute(Offer),
+    Execute(Box<Offer>),
     AwaitingOwner,
 }
 
-/// One dispute: a fixed owner and set of properties, an opening offer and its rivals.
+/// One dispute: a fixed owner, what is wanted from that owner, an opening offer and its rivals.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Negotiation {
     id: NegotiationId,
     owner: PlayerId,
     /// Who published the opening offer.
     buyer: PlayerId,
-    subject: BTreeSet<PropertyId>,
+    /// Everything the owner hands over, except money.
+    subject: Bundle,
     /// Offers that can still happen, in order of arrival.
     offers: Vec<Offer>,
     next_offer: OfferId,
@@ -62,7 +61,7 @@ impl Negotiation {
             id,
             owner,
             buyer,
-            subject: terms.receives.properties.clone(),
+            subject: terms.receives.assets(),
             offers: vec![Offer {
                 id: Self::OPENING_OFFER,
                 version: 1,
@@ -72,6 +71,19 @@ impl Negotiation {
             next_offer: OfferId(Self::OPENING_OFFER.0 + 1),
             stage: Stage::Open { awaiting: owner },
         })
+    }
+
+    /// The owner had already published these terms, so the first acceptance opens the window.
+    pub fn from_sale(
+        id: NegotiationId,
+        owner: PlayerId,
+        buyer: PlayerId,
+        terms: Terms,
+        closes_at: LogicalTime,
+    ) -> Result<Self, ContractError> {
+        let mut sale = Self::publish(id, owner, buyer, terms)?;
+        sale.stage = Stage::Window { closes_at };
+        Ok(sale)
     }
 
     #[must_use]
@@ -103,9 +115,10 @@ impl Negotiation {
             .find(|offer| offer.id == Self::OPENING_OFFER)
     }
 
-    /// Properties in dispute. They stay the same for every version and rival.
+    /// What is in dispute. The properties never change. A counteroffer may change the rest,
+    /// and rivals have to ask for exactly the same.
     #[must_use]
-    pub const fn subject(&self) -> &BTreeSet<PropertyId> {
+    pub const fn subject(&self) -> &Bundle {
         &self.subject
     }
 
@@ -130,7 +143,11 @@ impl Negotiation {
         terms: Terms,
     ) -> Result<(), ContractError> {
         self.check_answer(by, version)?;
-        self.check_terms(&terms)?;
+        terms.validate()?;
+        if terms.receives.properties != self.subject.properties {
+            return Err(ContractError::DifferentSubject);
+        }
+        self.subject = terms.receives.assets();
         let opening = self.offers.first_mut().ok_or(ContractError::WrongStage)?;
         opening.terms = terms;
         opening.version += 1;
@@ -178,7 +195,10 @@ impl Negotiation {
         if buyer == self.owner {
             return Err(ContractError::SelfDealing);
         }
-        self.check_terms(&terms)?;
+        terms.validate()?;
+        if terms.receives.assets() != self.subject {
+            return Err(ContractError::DifferentSubject);
+        }
         let rival = self
             .offers
             .iter_mut()
@@ -209,7 +229,9 @@ impl Negotiation {
         self.stage = Stage::Deciding;
         match self.offers.as_slice() {
             // The owner agreed to this one and to nothing else.
-            [only] if only.id == Self::OPENING_OFFER => WindowOutcome::Execute(only.clone()),
+            [only] if only.id == Self::OPENING_OFFER => {
+                WindowOutcome::Execute(Box::new(only.clone()))
+            }
             _ => WindowOutcome::AwaitingOwner,
         }
     }
@@ -256,14 +278,6 @@ impl Negotiation {
         Ok(())
     }
 
-    fn check_terms(&self, terms: &Terms) -> Result<(), ContractError> {
-        terms.validate()?;
-        if terms.receives.properties != self.subject {
-            return Err(ContractError::DifferentSubject);
-        }
-        Ok(())
-    }
-
     fn other_side(&self, player: PlayerId) -> PlayerId {
         if player == self.owner {
             self.buyer
@@ -275,10 +289,12 @@ impl Negotiation {
 
 #[cfg(test)]
 mod tests {
-    use sa_domain::Money;
+    use std::collections::BTreeSet;
+
+    use sa_domain::{CardId, Money, PropertyId};
 
     use super::*;
-    use crate::Bundle;
+    use crate::{Pass, Share};
 
     const JOAO: PlayerId = PlayerId(0);
     const GUSTAVO: PlayerId = PlayerId(1);
@@ -291,11 +307,11 @@ mod tests {
         Terms {
             gives: Bundle {
                 cash: Money::from_cents(reais * 100).unwrap(),
-                properties: BTreeSet::new(),
+                ..Bundle::default()
             },
             receives: Bundle {
-                cash: Money::ZERO,
                 properties: BTreeSet::from([FIGUEIRAS]),
+                ..Bundle::default()
             },
         }
     }
@@ -354,7 +370,10 @@ mod tests {
             WindowOutcome::StillOpen
         );
         let opening = deal.opening().unwrap().clone();
-        assert_eq!(deal.close_window(DEADLINE), WindowOutcome::Execute(opening));
+        assert_eq!(
+            deal.close_window(DEADLINE),
+            WindowOutcome::Execute(Box::new(opening))
+        );
         assert_eq!(deal.close_window(DEADLINE), WindowOutcome::StillOpen);
     }
 
@@ -451,5 +470,58 @@ mod tests {
             in_window().intervene(BIA, other, LogicalTime(1)),
             Err(ContractError::DifferentSubject)
         );
+    }
+
+    #[test]
+    fn a_sale_starts_with_the_window_already_open() {
+        let terms = cash_for_street(300_000);
+        let mut sale =
+            Negotiation::from_sale(NegotiationId(1), JOAO, GUSTAVO, terms, DEADLINE).unwrap();
+        assert!(
+            sale.intervene(BIA, cash_for_street(1), LogicalTime(1))
+                .is_ok()
+        );
+        assert_eq!(sale.close_window(DEADLINE), WindowOutcome::AwaitingOwner);
+        let own =
+            Negotiation::from_sale(NegotiationId(1), JOAO, JOAO, cash_for_street(1), DEADLINE);
+        assert_eq!(own, Err(ContractError::SelfDealing));
+    }
+
+    #[test]
+    fn rivals_dispute_everything_that_the_owner_added() {
+        let pass = Pass {
+            property: PropertyId(1),
+            visits: 2,
+        };
+        let mut generous = cash_for_street(300_000);
+        generous.receives.passes.insert(pass);
+        let mut deal = published();
+        deal.counter(JOAO, 1, generous.clone()).unwrap();
+        deal.accept(GUSTAVO, 2, DEADLINE).unwrap();
+        assert_eq!(
+            deal.intervene(BIA, cash_for_street(1), LogicalTime(1)),
+            Err(ContractError::DifferentSubject)
+        );
+        assert!(deal.intervene(BIA, generous, LogicalTime(1)).is_ok());
+    }
+
+    #[test]
+    fn any_asset_can_be_wanted_but_not_an_empty_grant() {
+        let publish = |terms| Negotiation::publish(NegotiationId(1), JOAO, BIA, terms);
+        let mut card = Terms::default();
+        card.receives.cards.insert(CardId(3));
+        assert!(publish(card.clone()).is_ok());
+        card.gives.cards.insert(CardId(3));
+        assert_eq!(publish(card), Err(ContractError::SamePropertyBothWays));
+
+        let share = |bps| Share {
+            property: FIGUEIRAS,
+            bps,
+        };
+        for wrong in [vec![share(0)], vec![share(1), share(2)]] {
+            let mut terms = cash_for_street(1);
+            terms.gives.shares.extend(wrong);
+            assert_eq!(publish(terms), Err(ContractError::InvalidGrant));
+        }
     }
 }

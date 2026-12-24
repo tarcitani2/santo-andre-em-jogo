@@ -1,0 +1,30 @@
+{
+  "provisional": true,
+  "starting_cash": 250000000,
+  "salary": 20000000,
+  "rent_rate": 3000,
+  "inflation_per_round": 100,
+  "works": {
+    "max_level": 3,
+    "cost": 5000,
+    "resale": 5000,
+    "residential": { "rent": 5000, "quote": 1000, "neighbors": 300 },
+    "commercial": { "rent": 8000, "quote": 1000, "neighbors": 300 },
+    "industrial": { "rent": 8000, "quote": 1000, "neighbors": -300 },
+    "entertainment": { "rent": 11000, "quote": 2000, "neighbors": 300 }
+  },
+  "credit": {
+    "limit": 4000,
+    "interest": 200,
+    "max_interest": 1000,
+    "late_surcharge": 100,
+    "min_installments": 2,
+    "max_installments": 6
+  },
+  "jail": { "bail": 10000000, "turns": 3 },
+  "max_shares": 9000,
+  "hand_limit": 3,
+  "intervention_window_ms": 10000,
+  "reaction_window_ms": 10000,
+  "default_goals": { "time_limit_ms": 2700000 }
+}

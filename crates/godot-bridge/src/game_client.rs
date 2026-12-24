@@ -1,13 +1,10 @@
 use std::path::PathBuf;
 
 use godot::prelude::*;
-use sa_net_client::{Connection, ConnectionEvent};
-use sa_protocol::{
-    Bundle, Entry, GameCommand, Goals, Money, NegotiationId, OfferId, PlayerId, PropertyId,
-    RoomCommand, ServerMessage, Terms,
-};
+use sa_net_client::{Connection, ConnectionEvent, Search};
+use sa_protocol::{Appearance, Entry, Money, RoomCommand, ServerMessage};
 
-use crate::convert::{to_array, to_dictionary};
+use crate::convert::{from_dictionary, to_array, to_dictionary};
 use crate::hosted_server::{HostedServer, Startup};
 
 /// The game's only door to the server. Methods send intentions; answers arrive as signals.
@@ -23,6 +20,7 @@ pub struct GameClient {
     connection: Option<Connection>,
     session: Option<Session>,
     hosted: Option<HostedServer>,
+    search: Option<Search>,
     /// Entry of the host, kept until the server reports its address.
     host_entry: Option<Entry>,
     base: Base<Node>,
@@ -38,6 +36,7 @@ struct Session {
 impl INode for GameClient {
     fn process(&mut self, _delta: f64) {
         self.poll_server();
+        self.poll_search();
         // A handler may close or replace the connection, so it is looked up every time.
         while let Some(event) = self.connection.as_mut().and_then(Connection::poll) {
             self.report(event);
@@ -72,6 +71,9 @@ impl GameClient {
     /// The connection is over. `code` is a refusal, a farewell or a network failure.
     #[signal]
     fn connection_ended(code: GString);
+    /// Answer to `search_rooms`: a list of `FoundRoom`.
+    #[signal]
+    fn rooms_found(rooms: VarArray);
     /// The hosted process is gone.
     #[signal]
     fn server_stopped(clean: bool);
@@ -93,8 +95,10 @@ impl GameClient {
         Money::from_cents(cents).map_or_else(|_| "?".into(), |it| (&it.short()).into())
     }
 
-    /// Starts the server on this computer and joins it as the host.
+    /// Starts the server on this computer and joins it as the host. A negative `color` leaves
+    /// the choice to the server.
     #[func]
+    #[allow(clippy::too_many_arguments, reason = "GDScript has no named arguments")]
     fn host_room(
         &mut self,
         player_name: GString,
@@ -103,6 +107,8 @@ impl GameClient {
         port: i64,
         max_players: i64,
         password: GString,
+        appearance: VarDictionary,
+        color: i64,
     ) {
         if self.hosted.is_some() {
             self.end_connection("server_already_running");
@@ -129,6 +135,8 @@ impl GameClient {
                     name: player_name.to_string(),
                     password: None,
                     host_token: Some(token),
+                    appearance: read_appearance(&appearance),
+                    color: u8::try_from(color).ok(),
                 });
             }
             Err(error) => {
@@ -138,14 +146,23 @@ impl GameClient {
         }
     }
 
-    /// Joins a room at `ip:port`.
+    /// Joins a room at `ip:port`. A negative `color` leaves the choice to the server.
     #[func]
-    fn join_room(&mut self, address: GString, player_name: GString, password: GString) {
+    fn join_room(
+        &mut self,
+        address: GString,
+        player_name: GString,
+        password: GString,
+        appearance: VarDictionary,
+        color: i64,
+    ) {
         let password = Some(password.to_string()).filter(|text| !text.is_empty());
         let entry = Entry::Join {
             name: player_name.to_string(),
             password,
             host_token: None,
+            appearance: read_appearance(&appearance),
+            color: u8::try_from(color).ok(),
         };
         self.connect_to(address.to_string(), entry);
     }
@@ -195,152 +212,41 @@ impl GameClient {
         self.hosted.is_some()
     }
 
+    /// Sends a move, such as `{"action": "build", "property": 3, "kind": "commercial"}`.
+    /// The fields are those of `GameCommand`. Optional ones may be left out.
     #[func]
-    fn set_ready(&mut self, ready: bool) {
-        self.send(RoomCommand::SetReady { ready });
+    fn play(&mut self, command: VarDictionary) {
+        match from_dictionary(&command) {
+            Some(command) => self.send(RoomCommand::Play { command }),
+            None => self.refuse_malformed(&command),
+        }
     }
 
+    /// Sends a command to the room, such as `{"kind": "set_ready", "ready": true}`.
+    /// The fields are those of `RoomCommand`.
     #[func]
-    fn set_avatar(&mut self, avatar: i64) {
-        // Out of range becomes a value that the server refuses.
-        self.send(RoomCommand::SetAvatar {
-            avatar: u8::try_from(avatar).unwrap_or(u8::MAX),
-        });
+    fn room(&mut self, command: VarDictionary) {
+        match from_dictionary(&command) {
+            Some(command) => self.send(command),
+            None => self.refuse_malformed(&command),
+        }
     }
 
-    /// Zero turns a goal off.
+    /// Looks for rooms in the networks of this computer. `rooms_found` arrives in a moment,
+    /// even if the list is empty.
     #[func]
-    fn set_goals(&mut self, minutes: i64, net_worth_cents: i64, neighborhoods: i64) {
-        let goals = Goals {
-            time_limit_ms: u64::try_from(minutes)
-                .ok()
-                .filter(|&it| it > 0)
-                .map(|it| it.saturating_mul(60_000)),
-            net_worth: Money::from_cents(net_worth_cents)
-                .ok()
-                .filter(|it| !it.is_zero()),
-            neighborhoods: u8::try_from(neighborhoods).ok().filter(|&it| it > 0),
-        };
-        self.send(RoomCommand::SetGoals { goals });
+    fn search_rooms(&mut self) {
+        if self.search.is_none() {
+            self.search = Some(Search::start());
+        }
     }
 
-    #[func]
-    fn start_match(&mut self) {
-        self.send(RoomCommand::StartMatch);
-    }
-
-    #[func]
-    fn roll_dice(&mut self) {
-        self.play(GameCommand::RollDice);
-    }
-
-    #[func]
-    fn buy_property(&mut self) {
-        self.play(GameCommand::BuyProperty);
-    }
-
-    #[func]
-    fn decline_purchase(&mut self) {
-        self.play(GameCommand::DeclinePurchase);
-    }
-
-    #[func]
-    fn pay_debt(&mut self) {
-        self.play(GameCommand::PayDebt);
-    }
-
-    #[func]
-    fn declare_bankruptcy(&mut self) {
-        self.play(GameCommand::DeclareBankruptcy);
-    }
-
-    #[func]
-    fn end_turn(&mut self) {
-        self.play(GameCommand::EndTurn);
-    }
-
-    /// Offers cash and properties to `owner` in exchange for `wanted`.
-    #[func]
-    fn publish_offer(
-        &mut self,
-        owner: i64,
-        cash: i64,
-        offered: PackedInt32Array,
-        wanted: PackedInt32Array,
-    ) {
-        let Some(terms) = self.parse_terms(cash, &offered, &wanted) else {
-            return;
-        };
-        self.play(GameCommand::PublishOffer {
-            owner: PlayerId(u8::try_from(owner).unwrap_or(u8::MAX)),
-            terms,
-        });
-    }
-
-    #[func]
-    fn counter_offer(
-        &mut self,
-        negotiation: i64,
-        version: i64,
-        cash: i64,
-        offered: PackedInt32Array,
-        wanted: PackedInt32Array,
-    ) {
-        let Some(terms) = self.parse_terms(cash, &offered, &wanted) else {
-            return;
-        };
-        self.play(GameCommand::CounterOffer {
-            negotiation: NegotiationId(number(negotiation)),
-            version: number(version),
-            terms,
-        });
-    }
-
-    #[func]
-    fn accept_offer(&mut self, negotiation: i64, version: i64) {
-        self.play(GameCommand::AcceptOffer {
-            negotiation: NegotiationId(number(negotiation)),
-            version: number(version),
-        });
-    }
-
-    /// Refuses an offer received or withdraws one's own.
-    #[func]
-    fn close_offer(&mut self, negotiation: i64) {
-        self.play(GameCommand::CloseOffer {
-            negotiation: NegotiationId(number(negotiation)),
-        });
-    }
-
-    #[func]
-    fn intervene(
-        &mut self,
-        negotiation: i64,
-        cash: i64,
-        offered: PackedInt32Array,
-        wanted: PackedInt32Array,
-    ) {
-        let Some(terms) = self.parse_terms(cash, &offered, &wanted) else {
-            return;
-        };
-        let negotiation = NegotiationId(number(negotiation));
-        self.play(GameCommand::Intervene { negotiation, terms });
-    }
-
-    #[func]
-    fn choose_offer(&mut self, negotiation: i64, offer: i64, version: i64) {
-        self.play(GameCommand::ChooseOffer {
-            negotiation: NegotiationId(number(negotiation)),
-            offer: OfferId(number(offer)),
-            version: number(version),
-        });
-    }
-
-    #[func]
-    fn keep_property(&mut self, negotiation: i64) {
-        self.play(GameCommand::KeepProperty {
-            negotiation: NegotiationId(number(negotiation)),
-        });
+    fn poll_search(&mut self) {
+        let found = self.search.as_mut().and_then(Search::poll);
+        if let Some(rooms) = found {
+            self.search = None;
+            self.signals().rooms_found().emit(&to_array(&rooms));
+        }
     }
 
     fn poll_server(&mut self) {
@@ -432,53 +338,26 @@ impl GameClient {
         self.signals().connection_ended().emit(code);
     }
 
-    fn play(&mut self, command: GameCommand) {
-        self.send(RoomCommand::Play { command });
-    }
-
     fn send(&mut self, command: RoomCommand) {
         if let Some(connection) = self.connection.as_mut() {
             connection.send(command);
         }
     }
 
-    /// Converts the screen's numbers. Anything unrepresentable is refused right here.
-    fn parse_terms(
-        &mut self,
-        cash: i64,
-        offered: &PackedInt32Array,
-        wanted: &PackedInt32Array,
-    ) -> Option<Terms> {
-        let ids = |list: &PackedInt32Array| {
-            list.as_slice()
-                .iter()
-                .map(|&id| u8::try_from(id).ok().map(PropertyId))
-                .collect()
-        };
-        let terms = Money::from_cents(cash)
-            .ok()
-            .zip(ids(offered))
-            .zip(ids(wanted))
-            .map(|((cash, offered), wanted)| Terms {
-                gives: Bundle {
-                    cash,
-                    properties: offered,
-                },
-                receives: Bundle {
-                    cash: Money::ZERO,
-                    properties: wanted,
-                },
-            });
-        if terms.is_none() {
-            self.signals().command_refused().emit("money_out_of_range");
-        }
-        terms
+    /// A mistake of a screen, never of the player.
+    fn refuse_malformed(&mut self, command: &VarDictionary) {
+        godot_error!("malformed command: {command}");
+        self.signals().command_refused().emit("malformed_command");
     }
 }
 
-/// Identifiers come from the server, so a bad one can only be refused there.
-fn number(value: i64) -> u32 {
-    u32::try_from(value).unwrap_or(u32::MAX)
+/// An empty dictionary leaves the default look.
+fn read_appearance(value: &VarDictionary) -> Option<Appearance> {
+    let appearance = from_dictionary(value);
+    if appearance.is_none() && !value.is_empty() {
+        godot_error!("malformed appearance: {value}");
+    }
+    appearance
 }
 
 fn random_token() -> Result<String, getrandom::Error> {

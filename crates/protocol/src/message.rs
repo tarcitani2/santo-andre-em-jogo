@@ -2,6 +2,8 @@ use sa_domain::PlayerId;
 use sa_gameplay::{Board, GameCommand, GameEvent, Goals, PlayerView};
 use serde::{Deserialize, Serialize};
 
+use crate::Appearance;
+
 /// How a connection asks for a seat.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -11,6 +13,9 @@ pub enum Entry {
         password: Option<String>,
         /// Proves that this client started the server.
         host_token: Option<String>,
+        appearance: Option<Appearance>,
+        /// Preference. The first free colour is used when somebody already has this one.
+        color: Option<u8>,
     },
     Resume {
         session_token: String,
@@ -39,18 +44,27 @@ pub enum RoomCommand {
     SetReady {
         ready: bool,
     },
-    SetAvatar {
-        avatar: u8,
+    /// Each colour belongs to one person at a time.
+    SetColor {
+        color: u8,
+    },
+    SetAppearance {
+        appearance: Appearance,
     },
     /// The host chooses how the next match can be won.
     SetGoals {
         goals: Goals,
     },
     StartMatch,
+    /// Whether to take someone out of the match after a long absence.
+    VoteRemoval {
+        player: PlayerId,
+        remove: bool,
+    },
     CloseRoom,
     Leave,
     Play {
-        command: GameCommand,
+        command: Box<GameCommand>,
     },
 }
 
@@ -65,7 +79,7 @@ pub enum ServerMessage {
         /// Highest `seq` already processed for this seat.
         last_seq: u64,
         room: RoomView,
-        current_match: Option<MatchStart>,
+        current_match: Option<Box<MatchStart>>,
     },
     /// Refusal or farewell. The connection closes right after this message.
     Closing {
@@ -76,12 +90,12 @@ pub enum ServerMessage {
         room: RoomView,
     },
     MatchStarted {
-        start: MatchStart,
+        start: Box<MatchStart>,
     },
     MatchUpdated {
         revision: u64,
         events: Vec<GameEvent>,
-        view: PlayerView,
+        view: Box<PlayerView>,
     },
     /// Result of the sender's command. No `error` means it was applied.
     Reply {
@@ -108,15 +122,27 @@ pub struct RoomView {
     pub host: Option<PlayerId>,
     pub members: Vec<MemberView>,
     pub pause: Option<PauseView>,
+    /// Players away for long enough to be voted out.
+    pub removal_votes: Vec<RemovalVoteView>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RemovalVoteView {
+    pub player: PlayerId,
+    pub votes: u8,
+    pub needed: u8,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MemberView {
     pub id: PlayerId,
     pub name: String,
-    pub avatar: u8,
+    pub color: u8,
+    pub appearance: Appearance,
     pub ready: bool,
     pub connected: bool,
+    /// How long this person has been away.
+    pub absent_ms: Option<u64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
