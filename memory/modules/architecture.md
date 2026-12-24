@@ -1,7 +1,7 @@
 # Arquitetura
 > Camadas, dependências entre crates, comandos e distribuição
 
-- Arquivos: `Cargo.toml`, `scripts/`, `installer/`, `.github/workflows/`
+- Arquivos: `Cargo.toml`, `scripts/`, `installer/`
 - Testes: `scripts/check-architecture.ps1`, `scripts/check-docs.ps1`
 - GDD: Engenharia
 
