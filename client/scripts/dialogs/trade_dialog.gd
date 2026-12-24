@@ -30,6 +30,10 @@ var _buyer := MatchData.NOBODY
 var _cards: Dictionary[int, CheckBox] = {}
 var _loans: Dictionary[int, CheckBox] = {}
 var _perks: Array[Array] = []
+## What the current offer already has on each side. A counteroffer starts from it, and whatever
+## belongs to the other person and cannot be edited here goes on untouched.
+var _now_gives: Dictionary = {}
+var _now_receives: Dictionary = {}
 var _sentence: Label
 var _left: VBoxContainer
 var _right: VBoxContainer
@@ -133,16 +137,20 @@ func _fill(wanted: int) -> void:
 	var i_own := _owner == _data.me
 	_head(_left, "Você entrega" if i_buy else ("Quem comprar entrega" if _buyer == MatchData.NOBODY else "%s entrega" % _data.player_name(_buyer)))
 	_head(_right, "Você entrega" if i_own else "%s entrega" % _data.player_name(_owner))
-	var now: Dictionary = _negotiation["offers"][0]["terms"] if not _negotiation.is_empty() else {}
-	cash = _money(_left, now.get("gives", {}).get("cash", 0))
-	change = _money(_right, now.get("receives", {}).get("cash", 0))
+	if not _negotiation.is_empty():
+		var now: Dictionary = _negotiation["offers"][0]["terms"]
+		_now_receives = now["receives"]
+		# Who covers only follows the price. The rest was in somebody else's pocket.
+		_now_gives = now["gives"] if _mode == Mode.COUNTER else {"cash": now["gives"]["cash"]}
+	cash = _money(_left, _now_gives.get("cash", 0))
+	change = _money(_right, _now_receives.get("cash", 0))
 	if _buyer != MatchData.NOBODY:
-		_streets(_left, _buyer, gives_boxes, now.get("gives", {}).get("properties", []), false)
-	_streets(_right, _owner, wants_boxes, now.get("receives", {}).get("properties", [wanted]), not _negotiation.is_empty())
+		_streets(_left, _buyer, gives_boxes, _now_gives.get("properties", []), false)
+	_streets(_right, _owner, wants_boxes, _now_receives.get("properties", [wanted]), not _negotiation.is_empty())
 	if i_buy:
-		_papers(_left)
+		_papers(_left, _now_gives)
 	if i_own:
-		_papers(_right)
+		_papers(_right, _now_receives)
 	if _buyer != MatchData.NOBODY:
 		_perk(_left, _buyer, true)
 	_perk(_right, _owner, false)
@@ -203,10 +211,11 @@ func _streets(column: VBoxContainer, holder: int, boxes: Dictionary[int, CheckBo
 
 
 ## Only I know my cards and my credits, so only I can offer them.
-func _papers(column: VBoxContainer) -> void:
+func _papers(column: VBoxContainer, now: Dictionary) -> void:
 	for card: Dictionary in _data.my_cards():
 		var box := CheckBox.new()
 		box.text = "Carta %s" % Cards.title(card["code"])
+		box.button_pressed = int(card["id"]) in now.get("cards", [])
 		box.toggled.connect(_say.unbind(1))
 		_cards[int(card["id"])] = box
 		column.add_child(box)
@@ -214,6 +223,7 @@ func _papers(column: VBoxContainer) -> void:
 		if loan["lender"] != null and int(loan["lender"]) == _data.me:
 			var box := CheckBox.new()
 			box.text = "Crédito: %s deve %d de %s" % [_data.player_name(loan["borrower"]), int(loan["remaining"]), GameClient.short_money(loan["installment"])]
+			box.button_pressed = int(loan["id"]) in now.get("loans", [])
 			box.toggled.connect(_say.unbind(1))
 			_loans[int(loan["id"])] = box
 			column.add_child(box)
@@ -229,6 +239,7 @@ func _perk(column: VBoxContainer, holder: int, by_buyer: bool) -> void:
 		where.add_item(_data.property_short(property), property)
 	for index: int in PERKS.size():
 		what.add_item(PERKS[index]["text"], index)
+	_select_perk(where, what, _now_gives if by_buyer else _now_receives)
 	for choice: OptionButton in [what, where]:
 		choice.item_selected.connect(_say.unbind(1))
 		choice.clip_text = true
@@ -240,14 +251,25 @@ func _perk(column: VBoxContainer, holder: int, by_buyer: bool) -> void:
 	_perks.append([where, what, by_buyer])
 
 
+func _select_perk(where: OptionButton, what: OptionButton, now: Dictionary) -> void:
+	for index: int in PERKS.size():
+		for item: Dictionary in now.get("passes", []) + now.get("shares", []):
+			if (PERKS[index].has("visits") and item.get("visits") == PERKS[index]["visits"]) or (PERKS[index].has("bps") and item.get("bps") == PERKS[index]["bps"]):
+				what.select(index)
+				where.select(maxi(0, where.get_item_index(item["property"])))
+
+
 func terms() -> Dictionary:
 	var i_buy := _buyer == _data.me
-	var mine := Orders.bundle(0, [], _checked(_cards), _checked(_loans))
 	var gives := Orders.bundle(int(cash.value) * CENTS_PER_THOUSAND, _checked(gives_boxes))
 	var receives := Orders.bundle(int(change.value) * CENTS_PER_THOUSAND, _checked(wants_boxes))
 	var my_side := gives if i_buy else receives
-	my_side["cards"] = mine["cards"]
-	my_side["loans"] = mine["loans"]
+	var other_side := receives if i_buy else gives
+	var other_now := _now_receives if i_buy else _now_gives
+	my_side["cards"] = _checked(_cards)
+	my_side["loans"] = _checked(_loans)
+	other_side["cards"] = other_now.get("cards", [])
+	other_side["loans"] = other_now.get("loans", [])
 	for perk: Array in _perks:
 		var chosen: Dictionary = PERKS[(perk[1] as OptionButton).get_selected_id()]
 		var side := gives if perk[2] else receives
