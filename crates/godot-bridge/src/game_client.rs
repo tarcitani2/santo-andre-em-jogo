@@ -107,7 +107,7 @@ impl GameClient {
         port: i64,
         max_players: i64,
         password: GString,
-        appearance: VarDictionary,
+        appearance: AnyDictionary,
         color: i64,
     ) {
         if self.hosted.is_some() {
@@ -153,7 +153,7 @@ impl GameClient {
         address: GString,
         player_name: GString,
         password: GString,
-        appearance: VarDictionary,
+        appearance: AnyDictionary,
         color: i64,
     ) {
         let password = Some(password.to_string()).filter(|text| !text.is_empty());
@@ -215,7 +215,7 @@ impl GameClient {
     /// Sends a move, such as `{"action": "build", "property": 3, "kind": "commercial"}`.
     /// The fields are those of `GameCommand`. Optional ones may be left out.
     #[func]
-    fn play(&mut self, command: VarDictionary) {
+    fn play(&mut self, command: AnyDictionary) {
         match from_dictionary(&command) {
             Some(command) => self.send(RoomCommand::Play { command }),
             None => self.refuse_malformed(&command),
@@ -225,7 +225,7 @@ impl GameClient {
     /// Sends a command to the room, such as `{"kind": "set_ready", "ready": true}`.
     /// The fields are those of `RoomCommand`.
     #[func]
-    fn room(&mut self, command: VarDictionary) {
+    fn room(&mut self, command: AnyDictionary) {
         match from_dictionary(&command) {
             Some(command) => self.send(command),
             None => self.refuse_malformed(&command),
@@ -345,14 +345,14 @@ impl GameClient {
     }
 
     /// A mistake of a screen, never of the player.
-    fn refuse_malformed(&mut self, command: &VarDictionary) {
+    fn refuse_malformed(&mut self, command: &AnyDictionary) {
         godot_error!("malformed command: {command}");
         self.signals().command_refused().emit("malformed_command");
     }
 }
 
 /// An empty dictionary leaves the default look.
-fn read_appearance(value: &VarDictionary) -> Option<Appearance> {
+fn read_appearance(value: &AnyDictionary) -> Option<Appearance> {
     let appearance = from_dictionary(value);
     if appearance.is_none() && !value.is_empty() {
         godot_error!("malformed appearance: {value}");

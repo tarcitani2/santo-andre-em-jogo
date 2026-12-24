@@ -23,8 +23,9 @@ pub fn to_array(values: &[impl Serialize]) -> VarArray {
 }
 
 /// Reads a dictionary written by a screen as a protocol type. Nothing when a field is
-/// missing, unknown or of another type.
-pub fn from_dictionary<T: DeserializeOwned>(value: &VarDictionary) -> Option<T> {
+/// missing, unknown or of another type. GDScript hands typed and plain collections alike, and
+/// asking for the wrong one of them would abort the game.
+pub fn from_dictionary<T: DeserializeOwned>(value: &AnyDictionary) -> Option<T> {
     serde_json::from_value(from_variant(&value.to_variant())?).ok()
 }
 
@@ -37,7 +38,7 @@ fn from_variant(value: &Variant) -> Option<Value> {
         VariantType::FLOAT => value.to::<f64>().into(),
         VariantType::STRING | VariantType::STRING_NAME => value.stringify().to_string().into(),
         VariantType::DICTIONARY => {
-            let fields = value.to::<VarDictionary>();
+            let fields = value.to::<AnyDictionary>();
             let pairs = fields.iter_shared().map(|(key, value)| {
                 let key = key.stringify().to_string();
                 Some((key, from_variant(&value)?))
@@ -45,7 +46,7 @@ fn from_variant(value: &Variant) -> Option<Value> {
             Value::Object(pairs.collect::<Option<_>>()?)
         }
         VariantType::ARRAY => {
-            let items = value.to::<VarArray>();
+            let items = value.to::<AnyArray>();
             let values = items.iter_shared().map(|item| from_variant(&item));
             Value::Array(values.collect::<Option<_>>()?)
         }
