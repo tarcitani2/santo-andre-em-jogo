@@ -8,7 +8,16 @@ use sa_economy::{Account, Loan, credit_limit, with_interest};
 
 use super::victory::total;
 use super::{Game, MAX_OPEN_PROPOSALS, Outcome};
-use crate::{CreditView, GameEvent, LoanProposal, LoanView, RuleError};
+use crate::{CreditOffer, CreditView, GameEvent, LoanProposal, LoanView, RuleError};
+
+/// Amounts offered by the bank, as shares of the limit, rounded down to R$ 1 thousand.
+const OFFERED_SHARES: [BasisPoints; 4] = [
+    BasisPoints(2_500),
+    BasisPoints(5_000),
+    BasisPoints(7_500),
+    BasisPoints(10_000),
+];
+const ROUND_AMOUNT: i64 = 100_000;
 
 impl Game {
     pub(super) fn borrow(
@@ -23,11 +32,10 @@ impl Game {
         if amount.is_zero() {
             return Err(RuleError::InvalidAmount.into());
         }
-        let credit = self.credit(actor);
-        if amount > credit.limit {
+        if amount > self.credit_limit(actor) {
             return Err(RuleError::CreditDenied.into());
         }
-        let balance = with_interest(amount, credit.rate_bps, installments)?;
+        let balance = with_interest(amount, self.credit_rate(actor), installments)?;
         self.pay(Account::Bank, Account::Player(actor), amount)?;
         let id = LoanId(self.new_id());
         self.loans.push(Loan {
@@ -159,18 +167,46 @@ impl Game {
         );
     }
 
-    /// Private: what the bank still lends to this player, and at which rate per installment.
+    /// Private: what the bank still lends to this player, and at which price.
     #[must_use]
     pub fn credit(&self, player: PlayerId) -> CreditView {
+        let rules = &self.content.rules.credit;
+        let (limit, rate_bps) = (self.credit_limit(player), self.credit_rate(player));
+        let mut amounts: Vec<Money> = OFFERED_SHARES
+            .into_iter()
+            .filter_map(|share| Some(limit.scale(share).ok()?.round_down(ROUND_AMOUNT)))
+            .filter(|amount| !amount.is_zero())
+            .collect();
+        amounts.dedup();
+        let offers = amounts.into_iter().flat_map(|amount| {
+            let counts = rules.min_installments..=rules.max_installments;
+            counts.filter_map(move |installments| {
+                let total = with_interest(amount, rate_bps, installments).ok()?;
+                Some(CreditOffer {
+                    amount,
+                    installments,
+                    installment: total.split(installments),
+                })
+            })
+        });
+        CreditView {
+            limit,
+            rate_bps,
+            offers: offers.collect(),
+        }
+    }
+
+    fn credit_limit(&self, player: PlayerId) -> Money {
+        let share = self.content.rules.credit.limit;
+        credit_limit(self.net_worth(player), self.owed_by(player), share)
+    }
+
+    fn credit_rate(&self, player: PlayerId) -> BasisPoints {
         let rules = &self.content.rules.credit;
         let late = self.player(player).map_or(0, |it| it.late_installments);
         let late = i32::try_from(late).unwrap_or(i32::MAX);
         let surcharge = rules.late_surcharge.0.saturating_mul(late);
-        CreditView {
-            limit: credit_limit(self.net_worth(player), self.owed_by(player), rules.limit),
-            rate_bps: BasisPoints(self.interest().0.saturating_add(surcharge))
-                .min(rules.max_interest),
-        }
+        BasisPoints(self.interest().0.saturating_add(surcharge)).min(rules.max_interest)
     }
 
     /// Basic rate of the city.

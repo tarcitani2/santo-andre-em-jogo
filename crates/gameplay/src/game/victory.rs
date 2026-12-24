@@ -37,8 +37,8 @@ impl Game {
     pub fn whole_neighborhoods(&self, player: PlayerId) -> u8 {
         let board = &self.content.board;
         let whole = (0..board.neighborhoods.len()).filter(|&index| {
-            let mut streets = board.streets_of(index);
-            streets.all(|id| {
+            let mut streets = board.streets_of(index).iter();
+            streets.all(|&id| {
                 self.title(id)
                     .is_ok_and(|title| title.owner == Some(player))
             })
@@ -48,7 +48,8 @@ impl Game {
 
     /// Ends the match as soon as somebody meets one of the goals.
     pub(super) fn settle_goals(&mut self, events: &mut Vec<GameEvent>) {
-        if self.is_finished() {
+        let has_goals = self.goals.neighborhoods.is_some() || self.goals.net_worth.is_some();
+        if self.is_finished() || !has_goals {
             return;
         }
         let ranking = self.ranking();
@@ -90,6 +91,7 @@ impl Game {
         self.phase = Phase::Finished { winner };
         self.negotiations.clear();
         self.loan_proposals.clear();
+        self.permit_requests.clear();
         events.push(GameEvent::MatchFinished {
             winner,
             reason,

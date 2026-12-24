@@ -461,3 +461,35 @@ fn bankruptcy_moves_credits_to_the_bank_and_erases_debts() {
     assert_eq!(game.loans, [loan(91, None, CAIO)]);
     assert_eq!(game.loan_proposals, Vec::<LoanProposal>::new());
 }
+
+#[test]
+fn the_offers_of_the_bank_are_exactly_what_it_charges() {
+    let mut game = table();
+    game.set_cash(ANA, 1_234_567);
+    let credit = game.credit(ANA);
+    assert_eq!(credit.offers.len(), 4 * 5);
+    for offer in &credit.offers {
+        assert_eq!(
+            offer.amount.cents() % 100_000,
+            0,
+            "whole thousands of reais"
+        );
+        assert!(offer.amount <= credit.limit);
+        let mut game = game.clone();
+        let (amount, installments) = (offer.amount, offer.installments);
+        game.run(
+            ANA,
+            GameCommand::Borrow {
+                amount,
+                installments,
+            },
+        )
+        .unwrap();
+        let loan = &game.view_for(ANA, T0).my_loans[0];
+        assert_eq!(loan.installment, offer.installment);
+        assert_eq!(loan.remaining, u32::from(installments));
+    }
+    game.set_cash(ANA, 0);
+    let broke = game.credit(ANA);
+    assert!(broke.limit.is_zero() && broke.offers.is_empty());
+}

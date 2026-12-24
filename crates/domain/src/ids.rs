@@ -35,6 +35,10 @@ id!(
     /// A public loan proposal that still needs one signature.
     ProposalId(u32)
 );
+id!(
+    /// A request to build, waiting for the owner of a neighbouring street.
+    RequestId(u32)
+);
 
 impl PropertyId {
     #[must_use]

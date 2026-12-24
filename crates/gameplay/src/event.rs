@@ -1,8 +1,8 @@
 use sa_contracts::Terms;
-use sa_domain::{Dice, Money, NegotiationId, OfferId, PlayerId, PropertyId, ProposalId};
+use sa_domain::{Dice, Money, NegotiationId, OfferId, PlayerId, PropertyId, ProposalId, RequestId};
 use serde::{Deserialize, Serialize};
 
-use crate::{FinishReason, Standing};
+use crate::{FinishReason, Standing, WorksKind};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -57,6 +57,36 @@ pub enum GameEvent {
         player: PlayerId,
         creditor: Option<PlayerId>,
         amount: Money,
+    },
+    /// `level` is what stands now.
+    BuildingRaised {
+        player: PlayerId,
+        property: PropertyId,
+        kind: WorksKind,
+        level: u8,
+    },
+    /// `level` is what is left. Zero means an empty street.
+    BuildingSold {
+        player: PlayerId,
+        property: PropertyId,
+        level: u8,
+    },
+    PermitRequested {
+        request: RequestId,
+        from: PlayerId,
+        property: PropertyId,
+        neighbor: PropertyId,
+        fee: Money,
+    },
+    PermitAnswered {
+        request: RequestId,
+        by: PlayerId,
+        property: PropertyId,
+        accepted: bool,
+    },
+    /// The request lost its conditions or is no longer needed. Never says which.
+    PermitExpired {
+        request: RequestId,
     },
     /// An installment paid on time. The amount is between the two sides.
     InstallmentPaid {

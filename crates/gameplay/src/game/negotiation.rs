@@ -218,15 +218,29 @@ impl Game {
             self.expire_offer(id, offer, events);
         }
         self.drop_broken_loans(events);
+        self.drop_broken_requests(events);
+    }
+
+    /// Withdraws every offer that includes a property after it lost value.
+    pub(super) fn void_offers_about(&mut self, property: PropertyId, events: &mut Vec<GameEvent>) {
+        let about: Vec<(NegotiationId, OfferId)> = self
+            .negotiations
+            .iter()
+            .flat_map(|item| item.offers().map(move |offer| (item, offer)))
+            .filter(|(_, offer)| includes(offer, property))
+            .map(|(item, offer)| (item.id(), offer.id))
+            .collect();
+        for (id, offer) in about {
+            self.expire_offer(id, offer, events);
+        }
     }
 
     /// Whether the property is part of the sale that everybody is watching.
     pub(super) fn is_in_dispute(&self, property: PropertyId) -> bool {
         let window = self.negotiations.iter().filter(|item| is_in_window(item));
-        window.flat_map(Negotiation::offers).any(|offer| {
-            let sides = [&offer.terms.gives, &offer.terms.receives];
-            sides.iter().any(|side| side.properties.contains(&property))
-        })
+        window
+            .flat_map(Negotiation::offers)
+            .any(|offer| includes(offer, property))
     }
 
     /// Takes one offer out of the dispute, which ends when none is left.
@@ -351,6 +365,11 @@ impl Game {
             .find(|item| item.id() == id)
             .ok_or(RuleError::UnknownNegotiation)
     }
+}
+
+fn includes(offer: &Offer, property: PropertyId) -> bool {
+    let sides = [&offer.terms.gives, &offer.terms.receives];
+    sides.iter().any(|side| side.properties.contains(&property))
 }
 
 fn side_of(actor: PlayerId, owner: PlayerId, terms: &Terms) -> &Bundle {

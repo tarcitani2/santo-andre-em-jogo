@@ -1,12 +1,12 @@
 use sa_contracts::{Stage, Terms};
 use sa_domain::{
     BasisPoints, Dice, LoanId, LogicalTime, Money, NegotiationId, OfferId, PlayerId, PropertyId,
-    ProposalId,
+    ProposalId, RequestId,
 };
 use sa_economy::Loan;
 use serde::{Deserialize, Serialize};
 
-use crate::{Game, Phase};
+use crate::{Building, Game, Phase, WorksKind};
 
 /// Everything one player is allowed to know. Only the fields that start with `my_` are private.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -26,9 +26,20 @@ pub struct PlayerView {
     /// Indexed by `PropertyId`.
     pub properties: Vec<PropertyView>,
     pub negotiations: Vec<NegotiationView>,
+    pub permit_requests: Vec<PermitRequest>,
     pub loan_proposals: Vec<LoanProposal>,
     /// Basic rate of the city, per installment.
     pub interest_bps: BasisPoints,
+}
+
+/// One more level, with the numbers to confirm before building.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BuildOption {
+    pub kind: WorksKind,
+    pub level: u8,
+    pub cost: Money,
+    /// What the street would charge with this level.
+    pub rent: Money,
 }
 
 /// A loan as its two sides see it.
@@ -58,11 +69,30 @@ impl From<&Loan> for LoanView {
 }
 
 /// What the bank still lends to this player.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CreditView {
     pub limit: Money,
     /// Simple interest over the amount, for each installment.
     pub rate_bps: BasisPoints,
+    /// Ready examples. The bank accepts any amount up to the limit.
+    pub offers: Vec<CreditOffer>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CreditOffer {
+    pub amount: Money,
+    pub installments: u8,
+    pub installment: Money,
+}
+
+/// A request to build that waits for the owner of `neighbor`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PermitRequest {
+    pub id: RequestId,
+    pub from: PlayerId,
+    pub property: PropertyId,
+    pub neighbor: PropertyId,
+    pub fee: Money,
 }
 
 /// A loan that still needs the signature of the side that did not propose it.
@@ -92,6 +122,19 @@ pub struct PropertyView {
     pub quote: Money,
     /// Of a street, what a visit costs now. Of a company, what each pip of the dice costs.
     pub rent: Money,
+    pub building: Option<Building>,
+    /// Whether the viewer could add a level here, apart from the cost and the moment.
+    pub can_build: bool,
+    /// The levels the viewer could add. Empty when `can_build` is false.
+    pub build_options: Vec<BuildOption>,
+    /// What the bank pays back for one level of the building.
+    pub sell_value: Option<Money>,
+    /// Neighbouring streets that already allowed works here.
+    pub permits: Vec<PropertyId>,
+    /// Neighbouring streets that still have to allow the viewer, who owns this one.
+    pub missing_permits: Vec<PropertyId>,
+    /// Collateral of a loan.
+    pub mortgaged: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -135,7 +178,8 @@ impl Game {
             phase: self.phase(),
             last_dice: self.last_dice(),
             players: self.public_players(),
-            properties: self.property_views(),
+            properties: self.property_views(me),
+            permit_requests: self.permit_requests().to_vec(),
             loan_proposals: self.loan_proposals().to_vec(),
             interest_bps: self.interest(),
             negotiations: self

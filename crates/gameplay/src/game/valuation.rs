@@ -2,29 +2,33 @@
 //! state, so no order of updates can change a price.
 
 use sa_domain::{BasisPoints, Dice, Money, PlayerId, PropertyId};
-use sa_economy::{quote, rent};
+use sa_economy::{factor, quote, rent};
 
-use super::Game;
-use crate::PropertyKind;
+use super::{Building, Game};
+use crate::{PropertyKind, WorksEffect};
 
 impl Game {
     #[must_use]
     pub fn quote(&self, property: PropertyId) -> Money {
-        let Some(item) = self.content.board.properties().get(property.index()) else {
-            return Money::ZERO;
-        };
-        quote(item.reference_price, [self.inflation()]).unwrap_or(Money::MAX)
+        self.quote_with(property, self.building(property))
     }
 
     /// Price of a visit to a street, or of each pip of the dice at a company.
     #[must_use]
     pub fn rent(&self, property: PropertyId) -> Money {
+        self.rent_with(property, self.building(property))
+    }
+
+    /// The rent if the street had this building instead of its own.
+    pub(super) fn rent_with(&self, property: PropertyId, building: Option<Building>) -> Money {
         let Some(item) = self.content.board.properties().get(property.index()) else {
             return Money::ZERO;
         };
         match item.kind {
             PropertyKind::Street { .. } => {
-                rent(self.quote(property), &[self.content.rules.rent_rate])
+                let works = self.per_level(building, |effect| effect.rent);
+                let factors = [self.content.rules.rent_rate, factor(works)];
+                rent(self.quote_with(property, building), &factors)
             }
             PropertyKind::Company { fare_per_pip, .. } => {
                 let owner = self.title(property).ok().and_then(|title| title.owner);
@@ -32,6 +36,18 @@ impl Game {
             }
         }
         .unwrap_or(Money::MAX)
+    }
+
+    fn quote_with(&self, property: PropertyId, building: Option<Building>) -> Money {
+        let Some(item) = self.content.board.properties().get(property.index()) else {
+            return Money::ZERO;
+        };
+        let neighbors = self
+            .neighbors_of(property)
+            .filter_map(|street| self.per_level(self.building(street), |effect| effect.neighbors));
+        let own = self.per_level(building, |effect| effect.quote);
+        let adjustments = neighbors.chain(own).chain([self.inflation()]);
+        quote(item.reference_price, adjustments).unwrap_or(Money::MAX)
     }
 
     /// What a visitor owes. `dice` brought the visitor here and matters only for companies.
@@ -52,13 +68,29 @@ impl Game {
     }
 
     fn inflation(&self) -> BasisPoints {
-        let rounds = i32::try_from(self.round.saturating_sub(1)).unwrap_or(i32::MAX);
-        BasisPoints(
-            self.content
-                .rules
-                .inflation_per_round
-                .0
-                .saturating_mul(rounds),
-        )
+        let rounds = self.round.saturating_sub(1);
+        times(self.content.rules.inflation_per_round, rounds)
     }
+
+    /// One of the effects of a building, added up over its levels.
+    fn per_level(
+        &self,
+        building: Option<Building>,
+        pick: impl Fn(WorksEffect) -> BasisPoints,
+    ) -> Option<BasisPoints> {
+        let building = building?;
+        let effect = self.content.rules.works.effect(building.kind);
+        Some(times(pick(effect), u32::from(building.level)))
+    }
+
+    fn building(&self, property: PropertyId) -> Option<Building> {
+        self.title(property).ok()?.building
+    }
+}
+
+fn times(each: BasisPoints, count: u32) -> BasisPoints {
+    BasisPoints(
+        each.0
+            .saturating_mul(i32::try_from(count).unwrap_or(i32::MAX)),
+    )
 }

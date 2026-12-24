@@ -127,7 +127,11 @@ fn two_clients_play_and_stay_in_sync() {
     for _ in 0..40 {
         let [mine, theirs] = &views;
         assert_eq!(mine.turn, theirs.turn);
-        assert_eq!(mine.properties, theirs.properties);
+        let titles = |view: &PlayerView| -> Vec<_> {
+            let titles = view.properties.iter();
+            titles.map(|it| (it.owner, it.quote, it.rent)).collect()
+        };
+        assert_eq!(titles(mine), titles(theirs));
         assert_eq!(mine.players, theirs.players);
         let active = usize::from(mine.turn.0);
         let view = &views[active];

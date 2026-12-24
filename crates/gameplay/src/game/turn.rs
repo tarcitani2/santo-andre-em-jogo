@@ -80,9 +80,13 @@ impl Game {
         Ok(self.ledger.apply(&[Transfer { from, to, amount }])?)
     }
 
+    /// Works follow the street to a new owner. The bank demolishes them.
     pub(super) fn set_owner(&mut self, property: PropertyId, owner: Option<PlayerId>) {
         if let Some(title) = self.titles.get_mut(property.index()) {
             title.owner = owner;
+            if owner.is_none() {
+                title.building = None;
+            }
         }
     }
 
@@ -149,6 +153,7 @@ impl Game {
             self.round += 1;
             events.push(GameEvent::RoundStarted { round: self.round });
         }
+        self.built_this_turn.clear();
         events.push(GameEvent::TurnStarted { player: self.turn });
         self.charge_installments(self.turn);
         self.proceed(Phase::AwaitingRoll, events)

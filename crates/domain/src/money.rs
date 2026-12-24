@@ -100,6 +100,12 @@ impl Money {
         Self((self.0 + parts - 1) / parts)
     }
 
+    /// Largest multiple of `step` cents that fits.
+    #[must_use]
+    pub fn round_down(self, step: i64) -> Self {
+        Self(self.0 - self.0 % step.max(1))
+    }
+
     /// Short Brazilian form for tight spaces, such as `R$ 2,5 mi`. Truncates, never rounds up.
     #[must_use]
     pub fn short(self) -> String {
@@ -207,6 +213,8 @@ mod tests {
         assert_eq!(money(100).split(3), money(34));
         assert_eq!(money(99).split(3), money(33));
         assert_eq!(money(5).split(0), money(5));
+        assert_eq!(money(199).round_down(100), money(100));
+        assert_eq!(money(99).round_down(100), Money::ZERO);
     }
 
     #[test]

@@ -3,6 +3,7 @@
 
 mod credit;
 mod valuation;
+mod works;
 
 use std::sync::Arc;
 
@@ -30,7 +31,7 @@ fn table() -> Game {
 /// The `nth` street (0 to 2) of a neighbourhood.
 fn street(neighborhood: usize, nth: usize) -> PropertyId {
     let content = Content::embedded().unwrap();
-    content.board.streets_of(neighborhood).nth(nth).unwrap()
+    content.board.streets_of(neighborhood)[nth]
 }
 
 impl Game {

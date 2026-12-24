@@ -8,5 +8,5 @@ mod money;
 
 pub use clock::LogicalTime;
 pub use dice::{Dice, GameRng};
-pub use ids::{LoanId, NegotiationId, OfferId, PlayerId, PropertyId, ProposalId};
+pub use ids::{LoanId, NegotiationId, OfferId, PlayerId, PropertyId, ProposalId, RequestId};
 pub use money::{BasisPoints, Money, MoneyError};

@@ -3,6 +3,62 @@ use serde::{Deserialize, Serialize};
 
 use crate::Goals;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WorksKind {
+    Residential,
+    Commercial,
+    Industrial,
+    Entertainment,
+}
+
+impl WorksKind {
+    pub const ALL: [Self; 4] = [
+        Self::Residential,
+        Self::Commercial,
+        Self::Industrial,
+        Self::Entertainment,
+    ];
+}
+
+/// What each level of a building changes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorksEffect {
+    /// Added to the rent of the street.
+    pub rent: BasisPoints,
+    /// Added to the quote of the street.
+    pub quote: BasisPoints,
+    /// Added to the quote of the other streets of the neighbourhood.
+    pub neighbors: BasisPoints,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorksRules {
+    pub max_level: u8,
+    /// Price of each level, as a share of the reference price.
+    pub cost: BasisPoints,
+    /// Share of the price that the bank pays back for a level.
+    pub resale: BasisPoints,
+    pub residential: WorksEffect,
+    pub commercial: WorksEffect,
+    pub industrial: WorksEffect,
+    pub entertainment: WorksEffect,
+}
+
+impl WorksRules {
+    #[must_use]
+    pub const fn effect(&self, kind: WorksKind) -> WorksEffect {
+        match kind {
+            WorksKind::Residential => self.residential,
+            WorksKind::Commercial => self.commercial,
+            WorksKind::Industrial => self.industrial,
+            WorksKind::Entertainment => self.entertainment,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CreditRules {
@@ -29,6 +85,7 @@ pub struct Rules {
     pub rent_rate: BasisPoints,
     /// Added to every quote at the end of each round, over the reference price.
     pub inflation_per_round: BasisPoints,
+    pub works: WorksRules,
     pub credit: CreditRules,
     pub intervention_window_ms: u64,
     /// Goals of a new room, until the host chooses others.

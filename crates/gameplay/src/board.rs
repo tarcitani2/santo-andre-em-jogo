@@ -106,6 +106,9 @@ pub struct Board {
     pub spaces: Vec<Space>,
     #[serde(skip)]
     properties: Vec<Property>,
+    /// Streets of each neighbourhood.
+    #[serde(skip)]
+    streets: Vec<Vec<PropertyId>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -124,6 +127,9 @@ impl Board {
         let mut board: Self =
             serde_json::from_str(json).map_err(|error| BoardError(error.to_string()))?;
         board.properties = board.read_properties().map_err(BoardError)?;
+        board.streets = (0..board.neighborhoods.len())
+            .map(|index| board.read_streets(index))
+            .collect();
         board.validate().map_err(BoardError)?;
         Ok(board)
     }
@@ -154,12 +160,9 @@ impl Board {
         }
     }
 
-    /// Every street of a neighbourhood.
-    pub fn streets_of(&self, neighborhood: usize) -> impl Iterator<Item = PropertyId> {
-        (0..)
-            .map(PropertyId)
-            .take(self.properties.len())
-            .filter(move |&id| self.neighborhood_of(id) == Some(neighborhood))
+    #[must_use]
+    pub fn streets_of(&self, neighborhood: usize) -> &[PropertyId] {
+        self.streets.get(neighborhood).map_or(&[], Vec::as_slice)
     }
 
     /// The only prison, always present in a valid board.
@@ -229,10 +232,18 @@ impl Board {
         Ok(properties)
     }
 
+    fn read_streets(&self, neighborhood: usize) -> Vec<PropertyId> {
+        (0..)
+            .map(PropertyId)
+            .take(self.properties.len())
+            .filter(|&id| self.neighborhood_of(id) == Some(neighborhood))
+            .collect()
+    }
+
     fn validate(&self) -> Result<(), String> {
         self.check_shape()?;
         for (index, item) in self.neighborhoods.iter().enumerate() {
-            let count = self.streets_of(index).count();
+            let count = self.streets_of(index).len();
             if count != STREETS_PER_NEIGHBORHOOD {
                 return Err(format!("{} has {count} streets instead of 3", item.name));
             }
@@ -315,8 +326,10 @@ mod tests {
         let rail = board.company(Sector::Rail).unwrap();
         assert_eq!(board.properties()[rail.index()].space, 14);
         assert_eq!(board.neighborhood_of(rail), None);
-        let first: Vec<_> = board.streets_of(0).collect();
-        assert_eq!(first, [PropertyId(0), PropertyId(1), PropertyId(2)]);
+        assert_eq!(
+            board.streets_of(0),
+            [PropertyId(0), PropertyId(1), PropertyId(2)]
+        );
     }
 
     #[test]
@@ -325,6 +338,7 @@ mod tests {
         let average = |index| {
             let prices = board
                 .streets_of(index)
+                .iter()
                 .map(|id| board.properties()[id.index()].reference_price.cents());
             prices.sum::<i64>()
         };

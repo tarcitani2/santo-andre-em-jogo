@@ -195,9 +195,9 @@ impl Game {
 
     /// Everything that belonged to someone who left goes back to the bank or stops existing.
     fn clear_estate(&mut self, player: PlayerId) {
-        for title in &mut self.titles {
-            if title.owner == Some(player) {
-                title.owner = None;
+        for property in self.property_ids() {
+            if self.check_owner(player, property).is_ok() {
+                self.set_owner(property, None);
             }
         }
         self.loans.retain(|loan| loan.borrower != player);

@@ -1,6 +1,8 @@
 use sa_contracts::Terms;
-use sa_domain::{Money, NegotiationId, OfferId, PlayerId, PropertyId, ProposalId};
+use sa_domain::{Money, NegotiationId, OfferId, PlayerId, PropertyId, ProposalId, RequestId};
 use serde::{Deserialize, Serialize};
+
+use crate::WorksKind;
 
 /// What a player may ask for during a match. Intentions only: never results.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -44,6 +46,25 @@ pub enum GameCommand {
     /// The owner gives up selling after a disputed window.
     KeepProperty {
         negotiation: NegotiationId,
+    },
+    /// Adds one level. The kind is chosen at the first level.
+    Build {
+        property: PropertyId,
+        kind: WorksKind,
+    },
+    /// Returns one level to the bank.
+    SellBuilding {
+        property: PropertyId,
+    },
+    /// Asks the owner of `neighbor` to allow works on `property`, for an optional fee.
+    RequestPermit {
+        property: PropertyId,
+        neighbor: PropertyId,
+        fee: Money,
+    },
+    AnswerPermit {
+        request: RequestId,
+        accept: bool,
     },
     /// Takes money from the bank, to pay one installment at the start of each turn.
     Borrow {

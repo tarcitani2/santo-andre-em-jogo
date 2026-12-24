@@ -19,10 +19,10 @@ pub use command::GameCommand;
 pub use content::{Content, ContentError};
 pub use error::{GameError, RuleError};
 pub use event::{CloseReason, GameEvent};
-pub use game::{Debt, Game, Phase};
+pub use game::{Building, Debt, Game, Phase};
 pub use goals::{FinishReason, Goals, Standing};
-pub use rules::{CreditRules, Rules};
+pub use rules::{CreditRules, Rules, WorksEffect, WorksKind, WorksRules};
 pub use view::{
-    CreditView, LoanProposal, LoanView, NegotiationView, OfferView, PlayerView, PropertyView,
-    PublicPlayer, StageView,
+    BuildOption, CreditOffer, CreditView, LoanProposal, LoanView, NegotiationView, OfferView,
+    PermitRequest, PlayerView, PropertyView, PublicPlayer, StageView,
 };

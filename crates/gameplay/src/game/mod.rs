@@ -8,22 +8,24 @@ mod tests;
 mod turn;
 mod valuation;
 mod victory;
+mod works;
 
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 use std::sync::Arc;
 
 use sa_contracts::Negotiation;
-use sa_domain::{Dice, GameRng, LogicalTime, Money, PlayerId, PropertyId, ProposalId};
+use sa_domain::{Dice, GameRng, LogicalTime, Money, PlayerId, PropertyId, ProposalId, RequestId};
 use sa_economy::{Ledger, Loan};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Content, GameCommand, GameError, GameEvent, Goals, LoanProposal, PropertyView, PublicPlayer,
-    RuleError,
+    Content, GameCommand, GameError, GameEvent, Goals, LoanProposal, PermitRequest, PropertyView,
+    PublicPlayer, RuleError,
 };
 
 use dues::Claim;
 pub use dues::Debt;
+pub use works::Building;
 
 /// Open proposals of each kind that one player may have at the same time.
 const MAX_OPEN_PROPOSALS: usize = 3;
@@ -50,9 +52,12 @@ struct Player {
     late_installments: u32,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Title {
     owner: Option<PlayerId>,
+    building: Option<Building>,
+    /// Neighbouring streets whose owners allowed works here. Never revoked.
+    permits: BTreeSet<PropertyId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -72,6 +77,8 @@ pub struct Game {
     claims: VecDeque<Claim>,
     last_dice: Option<Dice>,
     negotiations: Vec<Negotiation>,
+    built_this_turn: BTreeSet<PropertyId>,
+    permit_requests: Vec<PermitRequest>,
     loans: Vec<Loan>,
     loan_proposals: Vec<LoanProposal>,
     /// Shared by everything that needs an identifier.
@@ -87,7 +94,7 @@ impl Game {
         seed: u64,
     ) -> Result<Self, GameError> {
         let first = *seats.first().ok_or(RuleError::InvalidSetup)?;
-        let unique: std::collections::BTreeSet<_> = seats.iter().collect();
+        let unique: BTreeSet<_> = seats.iter().collect();
         if !(2..=6).contains(&seats.len()) || unique.len() != seats.len() {
             return Err(RuleError::InvalidSetup.into());
         }
@@ -103,7 +110,7 @@ impl Game {
                     late_installments: 0,
                 })
                 .collect(),
-            titles: vec![Title { owner: None }; content.board.properties().len()],
+            titles: vec![Title::default(); content.board.properties().len()],
             rng: GameRng::from_seed(seed),
             round: 1,
             turn: first,
@@ -112,6 +119,8 @@ impl Game {
             claims: VecDeque::new(),
             last_dice: None,
             negotiations: Vec::new(),
+            built_this_turn: BTreeSet::new(),
+            permit_requests: Vec::new(),
             loans: Vec::new(),
             loan_proposals: Vec::new(),
             next_id: 1,
@@ -183,6 +192,27 @@ impl Game {
             } => self.choose_offer(actor, negotiation, offer, version, &mut events),
             GameCommand::KeepProperty { negotiation } => {
                 self.keep_property(actor, negotiation, &mut events)
+            }
+            GameCommand::Build { property, kind } => self.build(actor, property, kind, &mut events),
+            GameCommand::SellBuilding { property } => {
+                self.sell_building(actor, property, &mut events)
+            }
+            GameCommand::RequestPermit {
+                property,
+                neighbor,
+                fee,
+            } => {
+                let request = PermitRequest {
+                    id: RequestId(self.new_id()),
+                    from: actor,
+                    property,
+                    neighbor,
+                    fee,
+                };
+                self.request_permit(request, &mut events)
+            }
+            GameCommand::AnswerPermit { request, accept } => {
+                self.answer_permit(actor, request, accept, &mut events)
             }
             GameCommand::Borrow {
                 amount,
@@ -267,6 +297,10 @@ impl Game {
         &self.negotiations
     }
 
+    pub(crate) fn permit_requests(&self) -> &[PermitRequest] {
+        &self.permit_requests
+    }
+
     pub(crate) fn loan_proposals(&self) -> &[LoanProposal] {
         &self.loan_proposals
     }
@@ -288,13 +322,30 @@ impl Game {
             .collect()
     }
 
-    pub(crate) fn property_views(&self) -> Vec<PropertyView> {
+    pub(crate) fn property_views(&self, viewer: PlayerId) -> Vec<PropertyView> {
         self.property_ids()
             .zip(&self.titles)
-            .map(|(id, title)| PropertyView {
-                owner: title.owner,
-                quote: self.quote(id),
-                rent: self.rent(id),
+            .map(|(id, title)| {
+                let build_options = self.build_options(viewer, id);
+                let is_mine = title.owner == Some(viewer);
+                let is_full = title
+                    .building
+                    .is_some_and(|it| it.level >= self.content.rules.works.max_level);
+                PropertyView {
+                    owner: title.owner,
+                    quote: self.quote(id),
+                    rent: self.rent(id),
+                    building: title.building,
+                    can_build: !build_options.is_empty(),
+                    build_options,
+                    sell_value: title.building.map(|_| self.level_refund(id)),
+                    permits: title.permits.iter().copied().collect(),
+                    missing_permits: self
+                        .missing_permits(viewer, id)
+                        .filter(|_| is_mine && !is_full)
+                        .collect(),
+                    mortgaged: self.is_mortgaged(id),
+                }
             })
             .collect()
     }
@@ -304,9 +355,17 @@ impl Game {
         if !self.ledger.is_balanced() {
             return Err("money was created or lost".into());
         }
-        for title in &self.titles {
+        for (id, title) in self.property_ids().zip(&self.titles) {
             if title.owner.is_some_and(|owner| !self.is_active(owner)) {
                 return Err("a title belongs to someone out of the match".into());
+            }
+            let levels = 1..=self.content.rules.works.max_level;
+            if title.building.is_some_and(|it| {
+                title.owner.is_none()
+                    || !levels.contains(&it.level)
+                    || self.content.board.neighborhood_of(id).is_none()
+            }) {
+                return Err(format!("{id:?} cannot have {:?}", title.building));
             }
         }
         self.check_loan_invariants()?;
@@ -396,6 +455,12 @@ impl Game {
 
     fn property_ids(&self) -> impl Iterator<Item = PropertyId> + use<> {
         (0..).map(PropertyId).take(self.titles.len())
+    }
+
+    fn title_mut(&mut self, property: PropertyId) -> Result<&mut Title, RuleError> {
+        self.titles
+            .get_mut(property.index())
+            .ok_or(RuleError::TitleUnavailable)
     }
 
     fn title(&self, property: PropertyId) -> Result<&Title, RuleError> {

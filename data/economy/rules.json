@@ -4,6 +4,15 @@
   "salary": 20000000,
   "rent_rate": 3000,
   "inflation_per_round": 100,
+  "works": {
+    "max_level": 3,
+    "cost": 5000,
+    "resale": 5000,
+    "residential": { "rent": 5000, "quote": 1000, "neighbors": 300 },
+    "commercial": { "rent": 8000, "quote": 1000, "neighbors": 300 },
+    "industrial": { "rent": 8000, "quote": 1000, "neighbors": -300 },
+    "entertainment": { "rent": 11000, "quote": 2000, "neighbors": 300 }
+  },
   "credit": {
     "limit": 4000,
     "interest": 200,
