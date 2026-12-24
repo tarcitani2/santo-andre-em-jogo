@@ -57,6 +57,8 @@ const BY_CODE: Dictionary[String, String] = {
 	"max_level": "Essa obra já está no último nível.",
 	"already_built": "Essa rua já recebeu obra nesta vez.",
 	"no_building": "Não há obra nessa rua.",
+	"jailed": "Quem está na prisão não compra, não vende e não constrói.",
+	"not_jailed": "Essa pessoa não está na prisão.",
 	"invalid_goals": "Essas condições de vitória não servem para este tabuleiro.",
 	"invalid_setup": "Não foi possível montar a partida.",
 	"money_out_of_range": "Valor fora do limite.",

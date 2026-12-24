@@ -73,6 +73,14 @@ pub struct CreditRules {
     pub max_installments: u8,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JailRules {
+    pub bail: Money,
+    /// Attempts to leave with the dice before the bail is charged.
+    pub turns: u8,
+}
+
 /// Tunable numbers. Loaded from `data/economy/rules.json`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -87,6 +95,7 @@ pub struct Rules {
     pub inflation_per_round: BasisPoints,
     pub works: WorksRules,
     pub credit: CreditRules,
+    pub jail: JailRules,
     pub intervention_window_ms: u64,
     /// Goals of a new room, until the host chooses others.
     pub default_goals: Goals,

@@ -2,6 +2,7 @@
 
 mod credit;
 mod dues;
+mod jail;
 mod negotiation;
 #[cfg(test)]
 mod tests;
@@ -48,6 +49,8 @@ struct Player {
     id: PlayerId,
     position: usize,
     bankrupt: bool,
+    /// Turns left in prison.
+    jailed: Option<u8>,
     /// Installments not paid on time. The bank charges more because of them.
     late_installments: u32,
 }
@@ -107,6 +110,7 @@ impl Game {
                     id,
                     position: 0,
                     bankrupt: false,
+                    jailed: None,
                     late_installments: 0,
                 })
                 .collect(),
@@ -214,6 +218,7 @@ impl Game {
             GameCommand::AnswerPermit { request, accept } => {
                 self.answer_permit(actor, request, accept, &mut events)
             }
+            GameCommand::PayBail { player } => self.pay_bail(actor, player, &mut events),
             GameCommand::Borrow {
                 amount,
                 installments,
@@ -317,6 +322,7 @@ impl Game {
                 id: player.id,
                 position: player.position,
                 bankrupt: player.bankrupt,
+                jailed: player.jailed,
                 neighborhoods: self.whole_neighborhoods(player.id),
             })
             .collect()
@@ -373,6 +379,14 @@ impl Game {
             if !self.balance(player.id).is_zero() {
                 return Err(format!("{:?} is bankrupt and still has cash", player.id));
             }
+        }
+        let jail = self.content.board.jail();
+        if let Some(player) = self
+            .players
+            .iter()
+            .find(|it| it.jailed.is_some() && (it.bankrupt || it.position != jail))
+        {
+            return Err(format!("{player:?} cannot be in prison"));
         }
         if !self.is_finished() && !self.is_active(self.turn) {
             return Err("the turn belongs to someone out of the match".into());

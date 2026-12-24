@@ -30,6 +30,8 @@ pub struct PlayerView {
     pub loan_proposals: Vec<LoanProposal>,
     /// Basic rate of the city, per installment.
     pub interest_bps: BasisPoints,
+    /// Price of freeing one prisoner.
+    pub bail: Money,
 }
 
 /// One more level, with the numbers to confirm before building.
@@ -113,6 +115,8 @@ pub struct PublicPlayer {
     pub id: PlayerId,
     pub position: usize,
     pub bankrupt: bool,
+    /// Attempts to leave prison before the bail is charged.
+    pub jailed: Option<u8>,
     pub neighborhoods: u8,
 }
 
@@ -182,6 +186,7 @@ impl Game {
             permit_requests: self.permit_requests().to_vec(),
             loan_proposals: self.loan_proposals().to_vec(),
             interest_bps: self.interest(),
+            bail: self.bail(),
             negotiations: self
                 .negotiations()
                 .iter()

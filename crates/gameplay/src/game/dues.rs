@@ -186,7 +186,9 @@ impl Game {
             return self.seize(loan, collateral, events);
         }
         self.pay(Account::Player(actor), account_of(debt.creditor), remaining)?;
-        self.player_mut(actor)?.bankrupt = true;
+        let player = self.player_mut(actor)?;
+        player.bankrupt = true;
+        player.jailed = None;
         events.push(GameEvent::PlayerBankrupt { player: actor });
         self.clear_estate(actor);
         self.drop_broken_offers(events);

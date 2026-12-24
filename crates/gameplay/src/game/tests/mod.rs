@@ -2,6 +2,7 @@
 //! IDs such as T07 refer to the table in the design document.
 
 mod credit;
+mod jail;
 mod valuation;
 mod works;
 

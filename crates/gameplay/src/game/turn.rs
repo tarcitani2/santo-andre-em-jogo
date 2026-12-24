@@ -4,7 +4,7 @@ use sa_domain::{Money, PlayerId, PropertyId};
 use sa_economy::{Account, Transfer};
 
 use super::{Debt, Game, Outcome, Phase};
-use crate::{FinishReason, GameError, GameEvent, RuleError, Space};
+use crate::{FinishReason, GameError, GameEvent, ReleaseReason, RuleError, Space};
 
 impl Game {
     pub(super) fn roll_dice(&mut self, actor: PlayerId, events: &mut Vec<GameEvent>) -> Outcome {
@@ -17,18 +17,44 @@ impl Game {
             return Err(RuleError::WindowOpen.into());
         }
         let dice = self.rng.roll();
-        let from = self.player(actor)?.position;
-        let walked = from + usize::from(dice[0]) + usize::from(dice[1]);
-        let to = walked % self.content.board.spaces.len();
-        self.move_to(actor, to);
         self.last_dice = Some(dice);
+        let jailed = self.player(actor)?.jailed.is_some();
+        let from = self.player(actor)?.position;
+        if jailed && dice[0] != dice[1] {
+            events.push(GameEvent::DiceRolled {
+                player: actor,
+                dice,
+                from,
+                to: from,
+            });
+            self.serve_turn(actor, events)?;
+            return self.proceed(Phase::AwaitingEndTurn, events);
+        }
+        let steps = usize::from(dice[0]) + usize::from(dice[1]);
         events.push(GameEvent::DiceRolled {
             player: actor,
             dice,
             from,
-            to,
+            to: (from + steps) % self.content.board.spaces.len(),
         });
-        for _ in 0..walked / self.content.board.spaces.len() {
+        if jailed {
+            self.release(actor, None, ReleaseReason::Dice, events)?;
+        }
+        let next = self.walk(actor, steps, events)?;
+        self.proceed(next, events)
+    }
+
+    /// Moves forward, collects the salary at the start and applies the space reached.
+    fn walk(
+        &mut self,
+        actor: PlayerId,
+        steps: usize,
+        events: &mut Vec<GameEvent>,
+    ) -> Result<Phase, GameError> {
+        let spaces = self.content.board.spaces.len();
+        let reached = self.player(actor)?.position + steps;
+        self.move_to(actor, reached % spaces);
+        for _ in 0..reached / spaces {
             let amount = self.content.rules.salary;
             self.pay(Account::Bank, Account::Player(actor), amount)?;
             events.push(GameEvent::SalaryPaid {
@@ -36,8 +62,7 @@ impl Game {
                 amount,
             });
         }
-        let next = self.resolve_space(actor, to, events)?;
-        self.proceed(next, events)
+        self.resolve_space(actor, reached % spaces, events)
     }
 
     pub(super) fn buy_property(&mut self, actor: PlayerId, events: &mut Vec<GameEvent>) -> Outcome {
@@ -128,6 +153,7 @@ impl Game {
                     amount,
                 });
             }
+            Space::GoToJail { .. } => self.send_to_jail(actor, events)?,
             _ => {}
         }
         Ok(Phase::AwaitingEndTurn)

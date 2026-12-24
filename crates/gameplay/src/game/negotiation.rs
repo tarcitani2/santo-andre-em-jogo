@@ -81,6 +81,7 @@ impl Game {
             return Err(RuleError::TooManyOffers.into());
         }
         let id = NegotiationId(self.new_id());
+        self.check_traders(owner, actor)?;
         self.check_titles(owner, actor, &terms)?;
         self.check_own_cash(actor, &terms.gives)?;
         self.negotiations
@@ -103,6 +104,7 @@ impl Game {
     ) -> Outcome {
         let current = self.negotiation(id)?;
         let (owner, buyer) = (current.owner(), current.buyer());
+        self.check_traders(owner, buyer)?;
         self.check_titles(owner, buyer, &terms)?;
         self.check_own_cash(actor, side_of(actor, owner, &terms))?;
         self.negotiation_mut(id)?.counter(actor, version, terms)?;
@@ -127,6 +129,7 @@ impl Game {
         }
         let current = self.negotiation(id)?;
         let (owner, buyer) = (current.owner(), current.buyer());
+        self.check_traders(owner, buyer)?;
         let terms = &current.opening().ok_or(ContractError::WrongStage)?.terms;
         self.check_titles(owner, buyer, terms)?;
         self.check_own_cash(actor, side_of(actor, owner, terms))?;
@@ -166,6 +169,7 @@ impl Game {
         events: &mut Vec<GameEvent>,
     ) -> Outcome {
         let owner = self.negotiation(id)?.owner();
+        self.check_traders(owner, actor)?;
         self.check_titles(owner, actor, &terms)?;
         self.check_own_cash(actor, &terms.gives)?;
         let offer = self.negotiation_mut(id)?.intervene(actor, terms, now)?;
@@ -186,6 +190,7 @@ impl Game {
         events: &mut Vec<GameEvent>,
     ) -> Outcome {
         let chosen = self.negotiation(id)?.choose(actor, offer, version)?.clone();
+        self.check_traders(actor, chosen.buyer)?;
         self.check_own_cash(actor, &chosen.terms.receives)?;
         self.settle(id, actor, &chosen, events);
         Ok(())
@@ -343,6 +348,12 @@ impl Game {
             }
         }
         Ok(())
+    }
+
+    /// Whoever is in prison does not trade. Everybody can see who is there.
+    fn check_traders(&self, owner: PlayerId, buyer: PlayerId) -> Result<(), RuleError> {
+        self.check_free(owner)?;
+        self.check_free(buyer)
     }
 
     fn check_own_cash(&self, actor: PlayerId, bundle: &Bundle) -> Result<(), MoneyError> {

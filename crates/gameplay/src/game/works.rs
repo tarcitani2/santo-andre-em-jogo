@@ -52,6 +52,7 @@ impl Game {
         events: &mut Vec<GameEvent>,
     ) -> Outcome {
         self.check_turn(actor)?;
+        self.check_free(actor)?;
         self.check_owner(actor, property)?;
         let building = self
             .title(property)?
@@ -167,6 +168,7 @@ impl Game {
         property: PropertyId,
     ) -> Result<(), RuleError> {
         self.check_owner(player, property)?;
+        self.check_free(player)?;
         if self.content.board.neighborhood_of(property).is_none() {
             return Err(RuleError::NotAStreet);
         }

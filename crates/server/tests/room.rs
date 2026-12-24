@@ -807,7 +807,10 @@ fn t12_nobody_receives_the_secrets_of_others() {
                 let json = serde_json::to_value(view).unwrap();
                 assert_eq!(json["me"], u64::from(table.welcome(mine).0.0));
                 let public: Vec<_> = json["players"][0].as_object().unwrap().keys().collect();
-                assert_eq!(public, ["bankrupt", "id", "neighborhoods", "position"]);
+                assert_eq!(
+                    public,
+                    ["bankrupt", "id", "jailed", "neighborhoods", "position"]
+                );
             }
         }
     }

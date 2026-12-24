@@ -31,6 +31,8 @@ sa_domain::error_codes! {
         MaxLevel => "max_level",
         AlreadyBuilt => "already_built",
         NoBuilding => "no_building",
+        Jailed => "jailed",
+        NotJailed => "not_jailed",
         InvalidSetup => "invalid_setup",
         InvalidGoals => "invalid_goals",
     }

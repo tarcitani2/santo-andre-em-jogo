@@ -14,6 +14,17 @@ pub enum CloseReason {
     ConditionsChanged,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReleaseReason {
+    Bail,
+    /// Rolled a double.
+    Dice,
+    Card,
+    /// Too many failed attempts: the bail became an obligation.
+    Time,
+}
+
 /// Facts the whole table may see. Never include balances or total debts here.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "event", rename_all = "snake_case")]
@@ -57,6 +68,14 @@ pub enum GameEvent {
         player: PlayerId,
         creditor: Option<PlayerId>,
         amount: Money,
+    },
+    SentToJail {
+        player: PlayerId,
+    },
+    ReleasedFromJail {
+        player: PlayerId,
+        paid_by: Option<PlayerId>,
+        reason: ReleaseReason,
     },
     /// `level` is what stands now.
     BuildingRaised {

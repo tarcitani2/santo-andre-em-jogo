@@ -66,6 +66,10 @@ pub enum GameCommand {
         request: RequestId,
         accept: bool,
     },
+    /// Frees `player` from prison at the expense of the sender.
+    PayBail {
+        player: PlayerId,
+    },
     /// Takes money from the bank, to pay one installment at the start of each turn.
     Borrow {
         amount: Money,
