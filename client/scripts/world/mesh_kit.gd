@@ -2,7 +2,7 @@ class_name MeshKit
 extends RefCounted
 ## Flat shaded low poly shapes joined into one mesh, so a whole building is one draw call.
 
-static var _paint: StandardMaterial3D
+static var _paint: ShaderMaterial
 static var _glow: StandardMaterial3D
 
 ## Applied to every shape added while it is set.
@@ -14,13 +14,10 @@ var _colors := PackedColorArray()
 
 
 ## Shared by everything that is not glass: colours live in the vertices.
-static func paint() -> StandardMaterial3D:
+static func paint() -> ShaderMaterial:
 	if _paint == null:
-		_paint = StandardMaterial3D.new()
-		_paint.vertex_color_use_as_albedo = true
-		_paint.vertex_color_is_srgb = true
-		_paint.roughness = 1.0
-		_paint.metallic_specular = 0.15
+		_paint = ShaderMaterial.new()
+		_paint.shader = preload("res://shaders/papel.gdshader")
 	return _paint
 
 

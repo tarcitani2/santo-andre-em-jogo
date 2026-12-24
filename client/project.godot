@@ -36,3 +36,14 @@ theme/custom="res://themes/main.tres"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 anti_aliasing/quality/msaa_3d=1
+
+[shader_globals]
+
+shade_color={
+"type": "color",
+"value": Color(0.36, 0.42, 0.62, 1)
+}
+sky_color={
+"type": "color",
+"value": Color(0.36, 0.72, 0.85, 1)
+}
