@@ -19,6 +19,8 @@ var color := Palette.NEUTRAL:
 		_dress()
 ## Draws the burst behind the character.
 var has_burst := true
+## Off the stage for a moment, while somebody else plays the same person in front.
+var is_away := false
 ## Share of the height that the character takes.
 var fill := 1.0
 
@@ -66,7 +68,7 @@ func _draw() -> void:
 		return
 	if has_burst:
 		_draw_burst()
-	if _bust == null:
+	if _bust == null or is_away:
 		return
 	if _acting >= 0.0:
 		_bust.face = Acting.still(look.temper(), _feeling) if Preferences.calm else Acting.perform(look.temper(), _feeling, _acting)

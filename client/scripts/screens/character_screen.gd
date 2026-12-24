@@ -44,7 +44,7 @@ func open(others: Array[int]) -> void:
 
 
 func _process(_delta: float) -> void:
-	model.visible = not impact.is_busy()
+	model.is_away = impact.is_busy()
 
 
 ## Plays one scene exactly as the match would.
