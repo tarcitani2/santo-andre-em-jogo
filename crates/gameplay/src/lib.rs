@@ -21,5 +21,8 @@ pub use error::{GameError, RuleError};
 pub use event::{CloseReason, GameEvent};
 pub use game::{Debt, Game, Phase};
 pub use goals::{FinishReason, Goals, Standing};
-pub use rules::Rules;
-pub use view::{NegotiationView, OfferView, PlayerView, PropertyView, PublicPlayer, StageView};
+pub use rules::{CreditRules, Rules};
+pub use view::{
+    CreditView, LoanProposal, LoanView, NegotiationView, OfferView, PlayerView, PropertyView,
+    PublicPlayer, StageView,
+};

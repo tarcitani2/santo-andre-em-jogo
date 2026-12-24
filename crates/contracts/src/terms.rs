@@ -14,7 +14,7 @@ pub struct Bundle {
 }
 
 /// The whole deal, from the point of view of the person who wants the property.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Terms {
     /// Buyer to owner. May be empty: donations are allowed.

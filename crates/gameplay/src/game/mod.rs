@@ -1,5 +1,7 @@
 //! Match state. `handle` and `advance` are the only ways to change it.
 
+mod credit;
+mod dues;
 mod negotiation;
 #[cfg(test)]
 mod tests;
@@ -7,23 +9,26 @@ mod turn;
 mod valuation;
 mod victory;
 
+use std::collections::VecDeque;
 use std::sync::Arc;
 
 use sa_contracts::Negotiation;
-use sa_domain::{Dice, GameRng, LogicalTime, Money, PlayerId, PropertyId};
-use sa_economy::Ledger;
+use sa_domain::{Dice, GameRng, LogicalTime, Money, PlayerId, PropertyId, ProposalId};
+use sa_economy::{Ledger, Loan};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Content, GameCommand, GameError, GameEvent, Goals, PropertyView, PublicPlayer, RuleError,
+    Content, GameCommand, GameError, GameEvent, Goals, LoanProposal, PropertyView, PublicPlayer,
+    RuleError,
 };
 
-/// An obligation the current player could not pay on the spot. No creditor means the bank.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Debt {
-    pub creditor: Option<PlayerId>,
-    pub amount: Money,
-}
+use dues::Claim;
+pub use dues::Debt;
+
+/// Open proposals of each kind that one player may have at the same time.
+const MAX_OPEN_PROPOSALS: usize = 3;
+
+type Outcome = Result<(), GameError>;
 
 /// What the match expects from the player in turn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -41,6 +46,8 @@ struct Player {
     id: PlayerId,
     position: usize,
     bankrupt: bool,
+    /// Installments not paid on time. The bank charges more because of them.
+    late_installments: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -60,9 +67,15 @@ pub struct Game {
     round: u32,
     turn: PlayerId,
     phase: Phase,
+    /// Where the turn goes after the pending obligations.
+    next_phase: Phase,
+    claims: VecDeque<Claim>,
     last_dice: Option<Dice>,
     negotiations: Vec<Negotiation>,
-    next_negotiation: u32,
+    loans: Vec<Loan>,
+    loan_proposals: Vec<LoanProposal>,
+    /// Shared by everything that needs an identifier.
+    next_id: u32,
 }
 
 impl Game {
@@ -87,6 +100,7 @@ impl Game {
                     id,
                     position: 0,
                     bankrupt: false,
+                    late_installments: 0,
                 })
                 .collect(),
             titles: vec![Title { owner: None }; content.board.properties().len()],
@@ -94,9 +108,13 @@ impl Game {
             round: 1,
             turn: first,
             phase: Phase::AwaitingRoll,
+            next_phase: Phase::AwaitingRoll,
+            claims: VecDeque::new(),
             last_dice: None,
             negotiations: Vec::new(),
-            next_negotiation: 1,
+            loans: Vec::new(),
+            loan_proposals: Vec::new(),
+            next_id: 1,
             content,
             goals,
         })
@@ -166,6 +184,44 @@ impl Game {
             GameCommand::KeepProperty { negotiation } => {
                 self.keep_property(actor, negotiation, &mut events)
             }
+            GameCommand::Borrow {
+                amount,
+                installments,
+            } => self.borrow(actor, amount, installments, &mut events),
+            GameCommand::ProposeLoan {
+                lender,
+                borrower,
+                principal,
+                installments,
+                installment,
+                collateral,
+            } => {
+                let terms = LoanProposal {
+                    id: ProposalId(self.new_id()),
+                    by: actor,
+                    lender,
+                    borrower,
+                    principal,
+                    installments,
+                    installment,
+                    collateral,
+                };
+                self.propose_loan(terms, &mut events)
+            }
+            GameCommand::AnswerLoan { proposal, accept } => {
+                self.answer_loan(actor, proposal, accept, &mut events)
+            }
+            GameCommand::WithdrawLoan { proposal } => {
+                self.withdraw_loan(actor, proposal, &mut events)
+            }
+            GameCommand::Foreclose => self.foreclose(actor, &mut events),
+            GameCommand::ForgiveDebt { amount } => self.forgive_debt(actor, amount, &mut events),
+            GameCommand::ProposeInstallments { installments } => {
+                self.propose_installments(actor, installments)
+            }
+            GameCommand::AnswerInstallments { accept } => {
+                self.answer_installments(actor, accept, &mut events)
+            }
         }?;
         Ok(events)
     }
@@ -211,6 +267,10 @@ impl Game {
         &self.negotiations
     }
 
+    pub(crate) fn loan_proposals(&self) -> &[LoanProposal] {
+        &self.loan_proposals
+    }
+
     #[must_use]
     pub fn is_active(&self, player: PlayerId) -> bool {
         self.player(player).is_ok_and(|player| !player.bankrupt)
@@ -249,6 +309,7 @@ impl Game {
                 return Err("a title belongs to someone out of the match".into());
             }
         }
+        self.check_loan_invariants()?;
         for player in self.players.iter().filter(|player| player.bankrupt) {
             if !self.balance(player.id).is_zero() {
                 return Err(format!("{:?} is bankrupt and still has cash", player.id));
@@ -269,9 +330,66 @@ impl Game {
         Ok(())
     }
 
+    fn check_loan_invariants(&self) -> Result<(), String> {
+        for loan in &self.loans {
+            let sides = [Some(loan.borrower), loan.lender];
+            if sides.into_iter().flatten().any(|id| !self.is_active(id)) {
+                return Err(format!("{loan:?} has a side out of the match"));
+            }
+            if loan.lender == Some(loan.borrower) || loan.balance.is_zero() {
+                return Err(format!("{loan:?} should be over"));
+            }
+            let Some(collateral) = loan.collateral else {
+                continue;
+            };
+            if self.title(collateral).map(|title| title.owner) != Ok(Some(loan.borrower)) {
+                return Err(format!("{loan:?} is secured by someone else's property"));
+            }
+            let same = |item: &&Loan| item.collateral == loan.collateral;
+            if self.loans.iter().filter(same).count() > 1 {
+                return Err(format!("{collateral:?} secures two loans"));
+            }
+            let is_offered = |offer: &sa_contracts::Offer| {
+                let terms = &offer.terms;
+                [&terms.gives, &terms.receives]
+                    .iter()
+                    .any(|side| side.properties.contains(&collateral))
+            };
+            if self
+                .negotiations
+                .iter()
+                .flat_map(|it| it.offers())
+                .any(is_offered)
+            {
+                return Err(format!(
+                    "{collateral:?} is collateral and is being negotiated"
+                ));
+            }
+        }
+        for claim in &self.claims {
+            if !self.is_active(claim.debtor) {
+                return Err(format!("{claim:?} is owed by someone out of the match"));
+            }
+        }
+        Ok(())
+    }
+
+    const fn new_id(&mut self) -> u32 {
+        let id = self.next_id;
+        self.next_id += 1;
+        id
+    }
+
     fn player(&self, id: PlayerId) -> Result<&Player, RuleError> {
         self.players
             .iter()
+            .find(|player| player.id == id)
+            .ok_or(RuleError::NotInMatch)
+    }
+
+    fn player_mut(&mut self, id: PlayerId) -> Result<&mut Player, RuleError> {
+        self.players
+            .iter_mut()
             .find(|player| player.id == id)
             .ok_or(RuleError::NotInMatch)
     }

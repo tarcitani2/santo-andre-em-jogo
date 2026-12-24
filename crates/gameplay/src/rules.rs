@@ -3,6 +3,20 @@ use serde::{Deserialize, Serialize};
 
 use crate::Goals;
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CreditRules {
+    /// Share of the net worth that the bank lends, minus what the person already owes.
+    pub limit: BasisPoints,
+    /// Basic rate of the city when the match starts, charged per installment.
+    pub interest: BasisPoints,
+    pub max_interest: BasisPoints,
+    /// Added to the rate of a person for each installment that person could not pay on time.
+    pub late_surcharge: BasisPoints,
+    pub min_installments: u8,
+    pub max_installments: u8,
+}
+
 /// Tunable numbers. Loaded from `data/economy/rules.json`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -15,6 +29,7 @@ pub struct Rules {
     pub rent_rate: BasisPoints,
     /// Added to every quote at the end of each round, over the reference price.
     pub inflation_per_round: BasisPoints,
+    pub credit: CreditRules,
     pub intervention_window_ms: u64,
     /// Goals of a new room, until the host chooses others.
     pub default_goals: Goals,

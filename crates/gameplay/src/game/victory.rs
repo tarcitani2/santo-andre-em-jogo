@@ -8,22 +8,28 @@ use super::{Game, Phase};
 use crate::{FinishReason, GameEvent, Standing};
 
 impl Game {
-    /// Cash plus the quotes of the titles, minus what is already due. As private as the balance.
+    /// Cash, quotes and credits minus everything owed. As private as the balance.
     #[must_use]
     pub fn net_worth(&self, player: PlayerId) -> Money {
         let assets = self
             .property_ids()
             .zip(&self.titles)
             .filter(|(_, title)| title.owner == Some(player))
-            .try_fold(self.balance(player), |total, (id, _)| {
-                total.checked_add(self.quote(id))
-            })
-            .unwrap_or(Money::MAX);
+            .map(|(id, _)| self.quote(id))
+            .chain([self.balance(player), self.owed_to(player)]);
+        // Installments already count in the balance of their loans.
         let due = match self.phase {
-            Phase::AwaitingPayment { debt } if self.turn == player => debt.amount,
-            _ => Money::ZERO,
+            Phase::AwaitingPayment { debt } if self.turn == player => Some(debt),
+            _ => None,
         };
-        assets.checked_sub(due).unwrap_or(Money::ZERO)
+        let waiting = self.claims.iter().filter(|claim| claim.debtor == player);
+        let debts = waiting
+            .map(|claim| claim.debt)
+            .chain(due)
+            .filter(|debt| debt.loan.is_none())
+            .map(|debt| debt.amount)
+            .chain([self.owed_by(player)]);
+        total(assets).checked_sub(total(debts)).unwrap_or_default()
     }
 
     /// How many neighbourhoods belong entirely to this player. Titles are public, so this is too.
@@ -83,6 +89,7 @@ impl Game {
         let standings = self.ranking();
         self.phase = Phase::Finished { winner };
         self.negotiations.clear();
+        self.loan_proposals.clear();
         events.push(GameEvent::MatchFinished {
             winner,
             reason,
@@ -114,4 +121,9 @@ impl Game {
         ranking.sort_by_key(|item| (item.bankrupt, Reverse((item.net_worth, item.streets))));
         ranking
     }
+}
+
+pub(super) fn total(amounts: impl Iterator<Item = Money>) -> Money {
+    let sum = |sum: Money, amount| sum.checked_add(amount).unwrap_or(Money::MAX);
+    amounts.fold(Money::ZERO, sum)
 }

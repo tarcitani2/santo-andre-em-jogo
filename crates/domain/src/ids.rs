@@ -27,6 +27,14 @@ id!(
     /// One offer inside a negotiation.
     OfferId(u32)
 );
+id!(
+    /// A signed loan. Only its two sides know it.
+    LoanId(u32)
+);
+id!(
+    /// A public loan proposal that still needs one signature.
+    ProposalId(u32)
+);
 
 impl PropertyId {
     #[must_use]

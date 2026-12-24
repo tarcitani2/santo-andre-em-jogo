@@ -1,5 +1,5 @@
 use sa_contracts::Terms;
-use sa_domain::{Dice, Money, NegotiationId, OfferId, PlayerId, PropertyId};
+use sa_domain::{Dice, Money, NegotiationId, OfferId, PlayerId, PropertyId, ProposalId};
 use serde::{Deserialize, Serialize};
 
 use crate::{FinishReason, Standing};
@@ -57,6 +57,49 @@ pub enum GameEvent {
         player: PlayerId,
         creditor: Option<PlayerId>,
         amount: Money,
+    },
+    /// An installment paid on time. The amount is between the two sides.
+    InstallmentPaid {
+        player: PlayerId,
+        creditor: Option<PlayerId>,
+    },
+    InstallmentLate {
+        player: PlayerId,
+    },
+    BankLoanTaken {
+        player: PlayerId,
+    },
+    LoanProposed {
+        proposal: ProposalId,
+        by: PlayerId,
+        lender: PlayerId,
+        borrower: PlayerId,
+    },
+    LoanRefused {
+        proposal: ProposalId,
+    },
+    /// A side left, the collateral is gone or the money is not there. Never says which.
+    LoanExpired {
+        proposal: ProposalId,
+    },
+    LoanSigned {
+        lender: PlayerId,
+        borrower: PlayerId,
+    },
+    /// `creditor` is absent when the bank had taken the credit over.
+    Foreclosed {
+        creditor: Option<PlayerId>,
+        debtor: PlayerId,
+        property: PropertyId,
+    },
+    DebtForgiven {
+        creditor: PlayerId,
+        debtor: PlayerId,
+        amount: Money,
+    },
+    InstallmentsAgreed {
+        creditor: PlayerId,
+        debtor: PlayerId,
     },
     PlayerBankrupt {
         player: PlayerId,

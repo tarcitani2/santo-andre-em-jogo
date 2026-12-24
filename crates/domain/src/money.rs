@@ -93,6 +93,13 @@ impl Money {
             .and_then(Self::from_cents)
     }
 
+    /// Size of each of `parts` equal payments, rounded up so that they cover everything.
+    #[must_use]
+    pub fn split(self, parts: u8) -> Self {
+        let parts = i64::from(parts.max(1));
+        Self((self.0 + parts - 1) / parts)
+    }
+
     /// Short Brazilian form for tight spaces, such as `R$ 2,5 mi`. Truncates, never rounds up.
     #[must_use]
     pub fn short(self) -> String {
@@ -197,6 +204,9 @@ mod tests {
         assert_eq!(money(5).times(0), Ok(Money::ZERO));
         assert_eq!(Money::MAX.times(2), Err(MoneyError::OutOfRange));
         assert_eq!(Money::MAX.times(u32::MAX), Err(MoneyError::OutOfRange));
+        assert_eq!(money(100).split(3), money(34));
+        assert_eq!(money(99).split(3), money(33));
+        assert_eq!(money(5).split(0), money(5));
     }
 
     #[test]

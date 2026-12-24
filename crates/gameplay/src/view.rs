@@ -1,5 +1,9 @@
 use sa_contracts::{Stage, Terms};
-use sa_domain::{Dice, LogicalTime, Money, NegotiationId, OfferId, PlayerId, PropertyId};
+use sa_domain::{
+    BasisPoints, Dice, LoanId, LogicalTime, Money, NegotiationId, OfferId, PlayerId, PropertyId,
+    ProposalId,
+};
+use sa_economy::Loan;
 use serde::{Deserialize, Serialize};
 
 use crate::{Game, Phase};
@@ -10,6 +14,8 @@ pub struct PlayerView {
     pub me: PlayerId,
     pub my_cash: Money,
     pub my_net_worth: Money,
+    pub my_loans: Vec<LoanView>,
+    pub my_credit: CreditView,
     /// What is left of the time limit, if there is one.
     pub time_left_ms: Option<u64>,
     pub round: u32,
@@ -20,6 +26,56 @@ pub struct PlayerView {
     /// Indexed by `PropertyId`.
     pub properties: Vec<PropertyView>,
     pub negotiations: Vec<NegotiationView>,
+    pub loan_proposals: Vec<LoanProposal>,
+    /// Basic rate of the city, per installment.
+    pub interest_bps: BasisPoints,
+}
+
+/// A loan as its two sides see it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LoanView {
+    pub id: LoanId,
+    /// Absent when the bank receives.
+    pub lender: Option<PlayerId>,
+    pub borrower: PlayerId,
+    pub installment: Money,
+    /// How many installments are left.
+    pub remaining: u32,
+    pub collateral: Option<PropertyId>,
+}
+
+impl From<&Loan> for LoanView {
+    fn from(loan: &Loan) -> Self {
+        Self {
+            id: loan.id,
+            lender: loan.lender,
+            borrower: loan.borrower,
+            installment: loan.next_installment(),
+            remaining: loan.remaining(),
+            collateral: loan.collateral,
+        }
+    }
+}
+
+/// What the bank still lends to this player.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CreditView {
+    pub limit: Money,
+    /// Simple interest over the amount, for each installment.
+    pub rate_bps: BasisPoints,
+}
+
+/// A loan that still needs the signature of the side that did not propose it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LoanProposal {
+    pub id: ProposalId,
+    pub by: PlayerId,
+    pub lender: PlayerId,
+    pub borrower: PlayerId,
+    pub principal: Money,
+    pub installments: u8,
+    pub installment: Money,
+    pub collateral: Option<PropertyId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -71,6 +127,8 @@ impl Game {
             me,
             my_cash: self.balance(me),
             my_net_worth: self.net_worth(me),
+            my_loans: self.loans_of(me),
+            my_credit: self.credit(me),
             time_left_ms: self.goals().deadline().map(|limit| now.millis_until(limit)),
             round: self.round(),
             turn: self.turn(),
@@ -78,6 +136,8 @@ impl Game {
             last_dice: self.last_dice(),
             players: self.public_players(),
             properties: self.property_views(),
+            loan_proposals: self.loan_proposals().to_vec(),
+            interest_bps: self.interest(),
             negotiations: self
                 .negotiations()
                 .iter()

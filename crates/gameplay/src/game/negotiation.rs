@@ -4,15 +4,11 @@
 //! command. Otherwise anyone could probe a rival's cash by publishing offers.
 
 use sa_contracts::{Bundle, ContractError, Negotiation, Offer, Stage, Terms, WindowOutcome};
-use sa_domain::{LogicalTime, MoneyError, NegotiationId, OfferId, PlayerId};
+use sa_domain::{LogicalTime, MoneyError, NegotiationId, OfferId, PlayerId, PropertyId};
 use sa_economy::{Account, Transfer};
 
-use super::{Game, is_in_window};
-use crate::{CloseReason, GameError, GameEvent, RuleError};
-
-const MAX_OPEN_OFFERS_PER_BUYER: usize = 3;
-
-type Outcome = Result<(), GameError>;
+use super::{Game, MAX_OPEN_PROPOSALS, Outcome, is_in_window};
+use crate::{CloseReason, GameEvent, RuleError};
 
 impl Game {
     /// Resolves windows that expired by `now` and then the time limit of the match.
@@ -81,15 +77,14 @@ impl Game {
             .negotiations
             .iter()
             .filter(|item| item.buyer() == actor);
-        if mine.count() >= MAX_OPEN_OFFERS_PER_BUYER {
+        if mine.count() >= MAX_OPEN_PROPOSALS {
             return Err(RuleError::TooManyOffers.into());
         }
-        let id = NegotiationId(self.next_negotiation);
+        let id = NegotiationId(self.new_id());
         self.check_titles(owner, actor, &terms)?;
         self.check_own_cash(actor, &terms.gives)?;
         self.negotiations
             .push(Negotiation::publish(id, owner, actor, terms)?);
-        self.next_negotiation += 1;
         events.push(GameEvent::OfferPublished {
             negotiation: id,
             buyer: actor,
@@ -207,7 +202,7 @@ impl Game {
         Ok(())
     }
 
-    /// Withdraws offers that can no longer happen after titles changed hands.
+    /// Withdraws proposals that can no longer happen after titles changed hands.
     pub(super) fn drop_broken_offers(&mut self, events: &mut Vec<GameEvent>) {
         let broken: Vec<(NegotiationId, OfferId)> = self
             .negotiations
@@ -222,6 +217,16 @@ impl Game {
         for (id, offer) in broken {
             self.expire_offer(id, offer, events);
         }
+        self.drop_broken_loans(events);
+    }
+
+    /// Whether the property is part of the sale that everybody is watching.
+    pub(super) fn is_in_dispute(&self, property: PropertyId) -> bool {
+        let window = self.negotiations.iter().filter(|item| is_in_window(item));
+        window.flat_map(Negotiation::offers).any(|offer| {
+            let sides = [&offer.terms.gives, &offer.terms.receives];
+            sides.iter().any(|side| side.properties.contains(&property))
+        })
     }
 
     /// Takes one offer out of the dispute, which ends when none is left.
@@ -317,6 +322,9 @@ impl Game {
             for &property in &bundle.properties {
                 if self.title(property)?.owner != Some(holder) {
                     return Err(RuleError::TitleUnavailable);
+                }
+                if self.is_mortgaged(property) {
+                    return Err(RuleError::Mortgaged);
                 }
             }
         }

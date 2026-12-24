@@ -1,6 +1,7 @@
 //! Rules one at a time, over positions built by hand. Whole matches live in `tests/`.
 //! IDs such as T07 refer to the table in the design document.
 
+mod credit;
 mod valuation;
 
 use std::sync::Arc;
@@ -70,7 +71,8 @@ impl Game {
         let mut events = Vec::new();
         self.last_dice = Some([3, 4]);
         self.move_to(self.turn, space);
-        self.resolve_space(self.turn, space, &mut events).unwrap();
+        let next = self.resolve_space(self.turn, space, &mut events).unwrap();
+        self.proceed(next, &mut events).unwrap();
         self.check_invariants().unwrap();
         events
     }

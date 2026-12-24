@@ -258,11 +258,8 @@ fn connection_failures_are_reported() {
         closed(invalid),
         Some(ConnectionEvent::Closed(CloseCause::InvalidAddress))
     );
-    let free = TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap();
-    let nobody = Connection::open(free.to_string(), entry());
+    // A reserved port. One picked as free could be taken by another test meanwhile.
+    let nobody = Connection::open("127.0.0.1:1".into(), entry());
     assert_eq!(
         closed(nobody),
         Some(ConnectionEvent::Closed(CloseCause::Unreachable))
