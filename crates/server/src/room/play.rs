@@ -1,0 +1,308 @@
+//! A running match: who plays, when it pauses and what happens to absent players.
+
+use std::sync::Arc;
+
+use sa_domain::{LogicalTime, PlayerId};
+use sa_gameplay::{Game, GameCommand, GameEvent, Phase};
+use sa_protocol::{MatchStart, PauseView, RoomError, ServerMessage};
+
+use super::seat::PAUSE_BUDGET_MS;
+use super::{Output, Room, WallMs};
+
+/// Leaves the table time to see each automatic move.
+const AUTOPILOT_PACE_MS: u64 = 1_200;
+/// Provisional: how long an absent player may stay insolvent before giving up.
+/// The design document has not decided this yet.
+const ABSENT_INSOLVENCY_MS: u64 = 5 * 60_000;
+/// With nobody connected, a standalone server ends after this long. A managed room waits
+/// for as long as the host's game stays open.
+const ABANDONED_AFTER_MS: u64 = 10 * 60_000;
+
+pub(super) struct Play {
+    game: Game,
+    clock: MatchClock,
+    revision: u64,
+    /// When the player in turn last changed or acted.
+    last_step: WallMs,
+}
+
+/// Match time. It stops during pauses, which preserves what is left of each window.
+struct MatchClock {
+    elapsed: u64,
+    running_since: Option<WallMs>,
+}
+
+impl MatchClock {
+    fn now(&self, wall: WallMs) -> LogicalTime {
+        let running = self
+            .running_since
+            .map_or(0, |since| wall.saturating_sub(since));
+        LogicalTime(self.elapsed + running)
+    }
+
+    /// Returns whether the state changed.
+    fn set_running(&mut self, running: bool, wall: WallMs) -> bool {
+        if running == self.running_since.is_some() {
+            return false;
+        }
+        self.elapsed = self.now(wall).0;
+        self.running_since = running.then_some(wall);
+        true
+    }
+}
+
+impl Room {
+    pub(super) fn start_match(&mut self, me: PlayerId, now: WallMs) -> Result<(), &'static str> {
+        self.check_host(me).map_err(RoomError::code)?;
+        self.check_lobby().map_err(RoomError::code)?;
+        if self.seats.len() < 2 {
+            return Err(RoomError::NotEnoughPlayers.code());
+        }
+        // Starting is the host's way of being ready.
+        if self.seats.iter().any(|seat| seat.id != me && !seat.ready) {
+            return Err(RoomError::NotReady.code());
+        }
+        let players: Vec<PlayerId> = self.seats.iter().map(|seat| seat.id).collect();
+        let (board, rules) = (
+            Arc::clone(&self.content.board),
+            Arc::clone(&self.content.rules),
+        );
+        let seed = (self.entropy)();
+        let game = Game::new(board, rules, &players, seed).map_err(|error| error.code())?;
+        let clock = MatchClock {
+            elapsed: 0,
+            running_since: Some(now),
+        };
+        self.play = Some(Play {
+            game,
+            clock,
+            revision: 1,
+            last_step: now,
+        });
+        for seat in &mut self.seats {
+            seat.pause_left = PAUSE_BUDGET_MS;
+        }
+        self.announce_room(now);
+        for (id, link) in self.linked_seats() {
+            if let Some(start) = self.match_start(id, now) {
+                let message = ServerMessage::MatchStarted { start };
+                self.output.push_back(Output::Send(link, Box::new(message)));
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn play_command(
+        &mut self,
+        me: PlayerId,
+        command: GameCommand,
+        now: WallMs,
+    ) -> Result<(), &'static str> {
+        self.tick(now);
+        let play = self.play.as_mut().ok_or(RoomError::NoMatch.code())?;
+        let in_turn = play.game.turn() == me;
+        if play.clock.running_since.is_none() {
+            return Err(RoomError::MatchPaused.code());
+        }
+        let time = play.clock.now(now);
+        let events = play
+            .game
+            .handle(me, command, time)
+            .map_err(|error| error.code())?;
+        // Only the player in turn restarts the pace, or others could hold the autopilot.
+        if in_turn {
+            play.last_step = now;
+        }
+        self.publish(events, now);
+        Ok(())
+    }
+
+    /// Resolves expired windows and moves for absent players.
+    pub(super) fn run_match(&mut self, now: WallMs) {
+        if self.is_abandoned(now) {
+            self.output.push_back(Output::Shutdown);
+            return;
+        }
+        let Some(play) = self.play.as_mut() else {
+            return;
+        };
+        if play.clock.running_since.is_none() {
+            return;
+        }
+        let events = play.game.advance(play.clock.now(now));
+        if !events.is_empty() {
+            play.last_step = now;
+            self.publish(events, now);
+        }
+        if self.autopilot_due().is_some_and(|due| due <= now) {
+            self.run_autopilot(now);
+        }
+    }
+
+    /// When [`Room::tick`] must run next, even if nobody sends anything.
+    #[must_use]
+    pub fn next_deadline(&self, now: WallMs) -> Option<WallMs> {
+        let play = self.play.as_ref()?;
+        if play.clock.running_since.is_none() && self.waiting_for(now).is_none() {
+            // The pause ended while another event was being handled.
+            return Some(now);
+        }
+        let pauses = self
+            .seats
+            .iter()
+            .filter_map(|seat| seat.pause_ends())
+            .filter(|&at| at > now);
+        let window = play
+            .game
+            .next_deadline()
+            .filter(|_| play.clock.running_since.is_some())
+            .map(|at| now + play.clock.now(now).millis_until(at));
+        let autopilot = self
+            .autopilot_due()
+            .filter(|_| play.clock.running_since.is_some());
+        let abandoned = self.abandoned_at();
+        pauses.chain(window).chain(autopilot).chain(abandoned).min()
+    }
+
+    /// Stops or resumes match time according to who is absent. Returns whether it changed.
+    pub(super) fn refresh_pause(&mut self, now: WallMs) -> bool {
+        let waiting = self.waiting_for(now).is_some();
+        self.play.as_mut().is_some_and(|play| {
+            let changed = play.clock.set_running(!waiting, now);
+            if changed {
+                play.last_step = now;
+            }
+            changed
+        })
+    }
+
+    pub(super) fn pause_view(&self, now: WallMs) -> Option<PauseView> {
+        let (waiting_for, until) = self.waiting_for(now)?;
+        Some(PauseView {
+            waiting_for,
+            remaining_ms: until.saturating_sub(now),
+        })
+    }
+
+    pub(super) fn match_start(&self, me: PlayerId, now: WallMs) -> Option<MatchStart> {
+        let play = self.play.as_ref()?;
+        Some(MatchStart {
+            board: self.content.board.as_ref().clone(),
+            property_spaces: self
+                .content
+                .board
+                .properties()
+                .iter()
+                .map(|it| it.space)
+                .collect(),
+            revision: play.revision,
+            view: play.game.view_for(me, play.clock.now(now)),
+        })
+    }
+
+    /// The absence that holds the match, and until when.
+    fn waiting_for(&self, now: WallMs) -> Option<(PlayerId, WallMs)> {
+        let play = self.play.as_ref()?;
+        let nobody_home = self.seats.iter().all(|seat| seat.link.is_none());
+        self.seats
+            .iter()
+            .filter(|seat| play.game.is_active(seat.id))
+            .filter_map(|seat| seat.pause_ends().map(|until| (seat.id, until)))
+            .filter(|(_, until)| nobody_home || *until > now)
+            .max_by_key(|(_, until)| *until)
+    }
+
+    fn autopilot_due(&self) -> Option<WallMs> {
+        let play = self.play.as_ref()?;
+        let absent_since = self.absent_since(play.game.turn())?;
+        let pace = play.last_step + AUTOPILOT_PACE_MS;
+        if play.game.autopilot(false).is_some() {
+            return Some(pace);
+        }
+        // Stuck on a debt: the only move left is to give up, much later.
+        play.game
+            .autopilot(true)
+            .map(|_| pace.max(absent_since + ABSENT_INSOLVENCY_MS))
+    }
+
+    fn run_autopilot(&mut self, now: WallMs) {
+        let Some(play) = self.play.as_mut() else {
+            return;
+        };
+        let player = play.game.turn();
+        // `autopilot_due` already waited long enough for the drastic option.
+        let Some(command) = play.game.autopilot(true) else {
+            return;
+        };
+        let time = play.clock.now(now);
+        play.last_step = now;
+        match play.game.handle(player, command, time) {
+            Ok(events) => self.publish(events, now),
+            Err(error) => {
+                tracing::warn!(%error, player = player.0, "autopilot command refused");
+            }
+        }
+    }
+
+    /// Sends the news and a fresh private view to everyone, then closes a finished match.
+    fn publish(&mut self, events: Vec<GameEvent>, now: WallMs) {
+        let links = self.linked_seats();
+        let Some(play) = self.play.as_mut() else {
+            return;
+        };
+        play.revision += 1;
+        let time = play.clock.now(now);
+        for (id, link) in links {
+            let message = ServerMessage::MatchUpdated {
+                revision: play.revision,
+                events: events.clone(),
+                view: play.game.view_for(id, time),
+            };
+            self.output.push_back(Output::Send(link, Box::new(message)));
+        }
+        if matches!(play.game.phase(), Phase::Finished { .. }) {
+            self.return_to_lobby(now);
+        }
+    }
+
+    fn return_to_lobby(&mut self, now: WallMs) {
+        self.play = None;
+        let absent: Vec<PlayerId> = self
+            .seats
+            .iter()
+            .filter(|seat| seat.link.is_none() && !self.owns_room(seat.id))
+            .map(|seat| seat.id)
+            .collect();
+        for id in absent {
+            self.remove_seat(id);
+        }
+        for seat in &mut self.seats {
+            seat.ready = false;
+        }
+        self.announce_room(now);
+    }
+
+    fn linked_seats(&self) -> Vec<(PlayerId, super::LinkId)> {
+        self.seats
+            .iter()
+            .filter_map(|seat| Some((seat.id, seat.link?)))
+            .collect()
+    }
+
+    fn absent_since(&self, id: PlayerId) -> Option<WallMs> {
+        self.seats.iter().find(|seat| seat.id == id)?.absent_since
+    }
+
+    fn abandoned_at(&self) -> Option<WallMs> {
+        self.play.as_ref().filter(|_| !self.is_managed())?;
+        let last_exit = self.seats.iter().map(|seat| seat.absent_since).max()?;
+        let everyone_left = self.seats.iter().all(|seat| seat.link.is_none());
+        last_exit
+            .filter(|_| everyone_left)
+            .map(|since| since + ABANDONED_AFTER_MS)
+    }
+
+    fn is_abandoned(&self, now: WallMs) -> bool {
+        self.abandoned_at().is_some_and(|at| at <= now)
+    }
+}

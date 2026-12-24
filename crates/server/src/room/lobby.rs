@@ -1,0 +1,210 @@
+//! Seats, passwords and readiness.
+
+use sa_domain::PlayerId;
+use sa_protocol::{AVATAR_COUNT, RoomError, clean_name};
+
+use super::seat::{CommandLog, PAUSE_BUDGET_MS, Seat};
+use super::{LinkId, Output, Room, WallMs};
+
+impl Room {
+    pub(super) fn join(
+        &mut self,
+        link: LinkId,
+        name: &str,
+        password: Option<&str>,
+        host_token: Option<&str>,
+    ) -> Result<PlayerId, RoomError> {
+        // The host typed the password moments ago, so the token already proves enough.
+        let has_token = self.is_managed() && self.config.host_token.as_deref() == host_token;
+        // Without a token, whoever arrives first hosts, but still needs the password.
+        let is_host = has_token || (!self.is_managed() && self.host.is_none());
+        if !has_token
+            && self
+                .config
+                .password
+                .as_deref()
+                .is_some_and(|it| password != Some(it))
+        {
+            return Err(RoomError::WrongPassword);
+        }
+        let name = clean_name(name)?;
+        if self.play.is_some() {
+            return Err(RoomError::MatchInProgress);
+        }
+        if self.seats.len() >= usize::from(self.config.max_players) {
+            return Err(RoomError::RoomFull);
+        }
+        if self
+            .seats
+            .iter()
+            .any(|seat| seat.name.to_lowercase() == name.to_lowercase())
+        {
+            return Err(RoomError::NameTaken);
+        }
+        let id = (0..self.config.max_players)
+            .map(PlayerId)
+            .find(|&id| self.seats.iter().all(|seat| seat.id != id))
+            .ok_or(RoomError::RoomFull)?;
+        let avatar = (0..AVATAR_COUNT)
+            .find(|avatar| self.seats.iter().all(|seat| seat.avatar != *avatar))
+            .ok_or(RoomError::RoomFull)?;
+        let token = format!("{:016x}{:016x}", (self.entropy)(), (self.entropy)());
+        self.seats.push(Seat {
+            id,
+            name,
+            avatar,
+            ready: false,
+            token,
+            link: Some(link),
+            log: CommandLog::default(),
+            absent_since: None,
+            pause_left: PAUSE_BUDGET_MS,
+        });
+        self.seats.sort_by_key(|seat| seat.id);
+        if is_host {
+            self.host = Some(id);
+        }
+        Ok(id)
+    }
+
+    pub(super) fn resume(
+        &mut self,
+        link: LinkId,
+        token: &str,
+        now: WallMs,
+    ) -> Result<PlayerId, RoomError> {
+        let index = self
+            .seats
+            .iter()
+            .position(|seat| seat.token == token)
+            .ok_or(RoomError::UnknownSession)?;
+        self.forgive_outage(now);
+        let seat = &mut self.seats[index];
+        let previous = seat.link;
+        seat.mark_present(link, now);
+        let id = seat.id;
+        if let Some(previous) = previous {
+            self.output
+                .push_back(Output::Hangup(previous, Some(RoomError::SessionReplaced)));
+        }
+        Ok(id)
+    }
+
+    pub(super) fn set_ready(
+        &mut self,
+        me: PlayerId,
+        ready: bool,
+        now: WallMs,
+    ) -> Result<(), RoomError> {
+        self.check_lobby()?;
+        if let Some(seat) = self.seat_mut(me) {
+            seat.ready = ready;
+        }
+        self.announce_room(now);
+        Ok(())
+    }
+
+    pub(super) fn set_avatar(
+        &mut self,
+        me: PlayerId,
+        avatar: u8,
+        now: WallMs,
+    ) -> Result<(), RoomError> {
+        self.check_lobby()?;
+        let taken = self
+            .seats
+            .iter()
+            .any(|seat| seat.id != me && seat.avatar == avatar);
+        if avatar >= AVATAR_COUNT || taken {
+            return Err(RoomError::AvatarUnavailable);
+        }
+        if let Some(seat) = self.seat_mut(me) {
+            seat.avatar = avatar;
+        }
+        self.announce_room(now);
+        Ok(())
+    }
+
+    /// While nobody was connected the network was down, not the players. That time does not
+    /// count against anyone, or the first to return would find the others already punished.
+    fn forgive_outage(&mut self, now: WallMs) {
+        if self.seats.iter().any(|seat| seat.link.is_some()) {
+            return;
+        }
+        let Some(started) = self.seats.iter().filter_map(|seat| seat.absent_since).max() else {
+            return;
+        };
+        for since in self
+            .seats
+            .iter_mut()
+            .filter_map(|seat| seat.absent_since.as_mut())
+        {
+            *since += now.saturating_sub(started);
+        }
+    }
+
+    /// Explicit exit. In the lobby it frees the seat; in a match it counts as an absence.
+    pub(super) fn leave(&mut self, me: PlayerId, now: WallMs) {
+        if let Some(link) = self.seat_mut(me).and_then(|seat| seat.link) {
+            self.output.push_back(Output::Hangup(link, None));
+        }
+        self.vacate(me, self.play.is_some(), now);
+    }
+
+    /// A lost connection. The owner of a managed room keeps the seat even in the lobby,
+    /// because the room only exists while that person's game is open.
+    pub(super) fn drop_link(&mut self, me: PlayerId, now: WallMs) {
+        let keeps_seat = self.play.is_some() || self.owns_room(me);
+        self.vacate(me, keeps_seat, now);
+    }
+
+    fn vacate(&mut self, me: PlayerId, keep_seat: bool, now: WallMs) {
+        if !keep_seat {
+            self.remove_seat(me);
+        } else if let Some(seat) = self.seat_mut(me) {
+            seat.mark_absent(now);
+        }
+        self.refresh_pause(now);
+        self.announce_room(now);
+    }
+
+    pub(super) fn close_room(&mut self, me: PlayerId) -> Result<(), RoomError> {
+        self.check_host(me)?;
+        self.output.push_back(Output::Shutdown);
+        Ok(())
+    }
+
+    /// Managed rooms live inside the host's game, which closes them when it exits.
+    pub(super) fn is_managed(&self) -> bool {
+        self.config.host_token.is_some()
+    }
+
+    pub(super) fn owns_room(&self, me: PlayerId) -> bool {
+        self.is_managed() && self.host == Some(me)
+    }
+
+    pub(super) fn check_host(&self, me: PlayerId) -> Result<(), RoomError> {
+        if self.host == Some(me) {
+            Ok(())
+        } else {
+            Err(RoomError::HostOnly)
+        }
+    }
+
+    pub(super) fn check_lobby(&self) -> Result<(), RoomError> {
+        if self.play.is_none() {
+            Ok(())
+        } else {
+            Err(RoomError::MatchInProgress)
+        }
+    }
+
+    pub(super) fn remove_seat(&mut self, me: PlayerId) {
+        self.seats.retain(|seat| seat.id != me);
+        if self.host == Some(me) {
+            // A managed room belongs to whoever holds the token. Others pass it on.
+            let heir = self.seats.first().map(|seat| seat.id);
+            self.host = heir.filter(|_| !self.is_managed());
+        }
+    }
+}

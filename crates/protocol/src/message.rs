@@ -1,0 +1,162 @@
+use sa_domain::PlayerId;
+use sa_gameplay::{Board, GameCommand, GameEvent, PlayerView};
+use serde::{Deserialize, Serialize};
+
+/// How a connection asks for a seat.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Entry {
+    Join {
+        name: String,
+        password: Option<String>,
+        /// Proves that this client started the server.
+        host_token: Option<String>,
+    },
+    Resume {
+        session_token: String,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ClientMessage {
+    /// Must be the first message.
+    Hello {
+        protocol: u32,
+        entry: Entry,
+    },
+    /// `seq` grows with every new command. Repeating one returns the original result.
+    Command {
+        seq: u64,
+        command: RoomCommand,
+    },
+    Ping,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum RoomCommand {
+    SetReady { ready: bool },
+    SetAvatar { avatar: u8 },
+    StartMatch,
+    CloseRoom,
+    Leave,
+    Play { command: GameCommand },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ServerMessage {
+    Welcome {
+        server_version: String,
+        me: PlayerId,
+        /// Secret. Lets this client take its seat back after a drop.
+        session_token: String,
+        /// Highest `seq` already processed for this seat.
+        last_seq: u64,
+        room: RoomView,
+        current_match: Option<MatchStart>,
+    },
+    /// Refusal or farewell. The connection closes right after this message.
+    Closing {
+        code: String,
+        server_protocol: u32,
+    },
+    RoomChanged {
+        room: RoomView,
+    },
+    MatchStarted {
+        start: MatchStart,
+    },
+    MatchUpdated {
+        revision: u64,
+        events: Vec<GameEvent>,
+        view: PlayerView,
+    },
+    /// Result of the sender's command. No `error` means it was applied.
+    Reply {
+        seq: u64,
+        error: Option<String>,
+    },
+    Pong,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RoomStage {
+    Lobby,
+    Match,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RoomView {
+    pub name: String,
+    pub max_players: u8,
+    pub has_password: bool,
+    pub stage: RoomStage,
+    pub host: Option<PlayerId>,
+    pub members: Vec<MemberView>,
+    pub pause: Option<PauseView>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MemberView {
+    pub id: PlayerId,
+    pub name: String,
+    pub avatar: u8,
+    pub ready: bool,
+    pub connected: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PauseView {
+    pub waiting_for: PlayerId,
+    pub remaining_ms: u64,
+}
+
+/// Static data, sent once per match and again when someone returns.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MatchStart {
+    pub board: Board,
+    /// Board space of each property, indexed by `PropertyId`.
+    pub property_spaces: Vec<usize>,
+    pub revision: u64,
+    pub view: PlayerView,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(json: &str) -> Result<ClientMessage, serde_json::Error> {
+        serde_json::from_str(json)
+    }
+
+    #[test]
+    fn hostile_messages_do_not_parse() {
+        let offer = |cash: &str| {
+            format!(
+                r#"{{"type":"command","seq":1,"command":{{"kind":"play","command":{{
+                "action":"publish_offer","owner":1,"terms":{{
+                "gives":{{"cash":{cash},"properties":[]}},
+                "receives":{{"cash":0,"properties":[2]}}}}}}}}}}"#
+            )
+        };
+        assert!(parse(&offer("100")).is_ok());
+        for cash in ["-100", "1.5", "9223372036854775807", "\"100\"", "1e400"] {
+            assert!(parse(&offer(cash)).is_err(), "accepted cash {cash}");
+        }
+        // Serde drops extra fields of variants without data, where they cannot mean anything.
+        // Everywhere else an unknown field is a refusal, never a silent guess.
+        let ready = |extra: &str| {
+            format!(
+                r#"{{"type":"command","seq":1,"command":{{"kind":"set_ready","ready":true{extra}}}}}"#
+            )
+        };
+        assert!(parse(&ready("")).is_ok());
+        assert!(parse(&ready(r#","player":2"#)).is_err());
+        assert!(parse(r#"{"type":"command","seq":-1,"command":{"kind":"leave"}}"#).is_err());
+        assert!(parse(r#"{"type":"command","seq":1,"command":{"kind":"set_cash"}}"#).is_err());
+        assert!(parse(&"[".repeat(10_000)).is_err());
+    }
+}

@@ -1,0 +1,15 @@
+[package]
+name = "sa-net-client"
+description = "Blocking client connection shared by the Godot bridge and the headless tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+sa-protocol.workspace = true
+serde_json.workspace = true
