@@ -36,7 +36,6 @@ As 40 decisões de jogo estão no GDD. Aqui ficam as técnicas, os provisórios 
 | Ausente insolvente | Desiste 5 min após a queda | `crates/server/src/room/play.rs` |
 | Pausa por queda | 60 s somados por pessoa e partida | `crates/server/src/room/seat.rs` |
 | Renderizador | Compatibility | `client/project.godot` |
-| Personagens | Seis prontos, sem editor de aparência | `client/scripts/look/cast.gd` |
 
 ## Em aberto (decisão da pessoa)
 
