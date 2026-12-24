@@ -14,7 +14,7 @@
 
 ## Provisório
 
-`data/economy/prototype.json`: caixa inicial R$ 2,5 mi (hipótese do GDD), salário R$ 200 mil, aluguel de 30% da cotação e janela de 10 s (decidida no GDD). A cotação ainda é igual ao preço de referência: obras, vizinhança e eventos entram pelo parâmetro `adjustments` de `quote`.
+`data/economy/rules.json`: caixa inicial R$ 2,5 mi (hipótese do GDD), salário R$ 200 mil, aluguel de 30% da cotação e janela de 10 s (decidida no GDD). A cotação ainda é igual ao preço de referência: obras, vizinhança e eventos entram pelo parâmetro `adjustments` de `quote`.
 
 ## Falta
 

@@ -24,10 +24,10 @@ As 40 decisões de jogo estão no GDD. Aqui ficam as técnicas, os provisórios 
 
 | Assunto | Usado hoje | Onde |
 |---|---|---|
-| Salário, aluguel, impostos, preços | Ver arquivos | `data/economy/prototype.json`, `data/board/prototype.json` |
+| Salário, aluguel, impostos, preços | Ver arquivos | `data/economy/rules.json`, `data/board/santo-andre.json` |
 | Dados | Dois, sem duplas | `crates/gameplay/src/game/turn.rs` |
 | Tempo de turno | Sem limite | — |
-| Metas de uma sala nova | 45 min | `data/economy/prototype.json` |
+| Metas de uma sala nova | 45 min | `data/economy/rules.json` |
 | Empate no patrimônio | Mais ruas; depois, quem joga por último | `crates/gameplay/src/game/victory.rs` |
 | Duas metas no mesmo instante | Bairros antes de patrimônio | `crates/gameplay/src/game/victory.rs` |
 | Dono indeciso após a disputa | Sem limite; a mesa continua | `crates/contracts/src/negotiation.rs` |

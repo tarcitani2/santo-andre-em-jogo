@@ -17,6 +17,6 @@
 
 ## Testes reais
 
-Na mesma máquina: partida `e2e -Windowed` com 3 clientes passou depois da junção. Quadro da partida, com dados simulados e RX 5700 XT: p50 0,8 ms.
+Na mesma máquina: 170 testes Rust passaram; partida `e2e -Windowed` com 3 clientes passou depois da junção. Quadro da partida, com dados simulados e RX 5700 XT: p50 0,8 ms.
 
 **Não testado:** banco, cartas, obras e prisão jogados pela tela com servidor real; dois PCs; rede virtual; vídeo integrado; sons ouvidos por uma pessoa.
