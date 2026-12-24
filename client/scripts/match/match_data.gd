@@ -33,7 +33,7 @@ func player_name(id: int) -> String:
 
 
 func player_color(id: int) -> Color:
-	return Palette.avatar(member(id).get("avatar", NOBODY))
+	return Cast.person(member(id).get("avatar", NOBODY)).coat
 
 
 func is_host() -> bool:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/screens/lobby_screen.gd" id="1"]
 
@@ -7,84 +7,97 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+mouse_filter = 2
 script = ExtResource("1")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Tags" type="Control" parent="."]
+unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.729, 0.769, 0.765, 1)
+mouse_filter = 2
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="."]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/margin_left = 44
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 44
+theme_override_constants/margin_bottom = 28
 
-[node name="Rows" type="VBoxContainer" parent="Center"]
-custom_minimum_size = Vector2(620, 0)
-theme_override_constants/separation = 18
+[node name="Columns" type="HBoxContainer" parent="Margin"]
+mouse_filter = 2
+theme_override_constants/separation = 24
 
-[node name="Plate" type="PanelContainer" parent="Center/Rows"]
+[node name="Left" type="VBoxContainer" parent="Margin/Columns"]
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Plate" type="PanelContainer" parent="Margin/Columns/Left"]
+size_flags_horizontal = 0
 theme_type_variation = &"Plate"
 
-[node name="Text" type="VBoxContainer" parent="Center/Rows/Plate"]
-
-[node name="RoomTitle" type="Label" parent="Center/Rows/Plate/Text"]
+[node name="RoomTitle" type="Label" parent="Margin/Columns/Left/Plate"]
 unique_name_in_owner = true
-theme_type_variation = &"PlateTitle"
+theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 36
 
-[node name="AddressRow" type="HBoxContainer" parent="Center/Rows/Plate/Text"]
+[node name="AddressRow" type="HBoxContainer" parent="Margin/Columns/Left"]
 unique_name_in_owner = true
-theme_override_constants/separation = 16
+mouse_filter = 2
+theme_override_constants/separation = 12
 
-[node name="AddressText" type="Label" parent="Center/Rows/Plate/Text/AddressRow"]
+[node name="CopyButton" type="Button" parent="Margin/Columns/Left/AddressRow"]
 unique_name_in_owner = true
-size_flags_horizontal = 3
-theme_type_variation = &"PlateText"
-
-[node name="CopyButton" type="Button" parent="Center/Rows/Plate/Text/AddressRow"]
-unique_name_in_owner = true
-theme_type_variation = &"ActionButton"
 text = "Copiar endereço"
 
-[node name="Paper" type="PanelContainer" parent="Center/Rows"]
-
-[node name="Rows" type="VBoxContainer" parent="Center/Rows/Paper"]
-theme_override_constants/separation = 12
-
-[node name="Members" type="VBoxContainer" parent="Center/Rows/Paper/Rows"]
+[node name="AddressText" type="Label" parent="Margin/Columns/Left/AddressRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 190)
+theme_type_variation = &"Outdoor"
+theme_override_font_sizes/font_size = 19
+
+[node name="Panel" type="PanelContainer" parent="Margin/Columns"]
+custom_minimum_size = Vector2(400, 0)
+size_flags_vertical = 4
+
+[node name="Rows" type="VBoxContainer" parent="Margin/Columns/Panel"]
+theme_override_constants/separation = 14
+
+[node name="MembersLabel" type="Label" parent="Margin/Columns/Panel/Rows"]
+theme_type_variation = &"Heading"
+text = "Quem vai jogar"
+
+[node name="Members" type="VBoxContainer" parent="Margin/Columns/Panel/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 300)
+theme_override_constants/separation = 4
+
+[node name="AvatarLabel" type="Label" parent="Margin/Columns/Panel/Rows"]
+theme_type_variation = &"Strong"
+text = "Troque de personagem"
+
+[node name="Avatars" type="HBoxContainer" parent="Margin/Columns/Panel/Rows"]
+unique_name_in_owner = true
 theme_override_constants/separation = 6
 
-[node name="AvatarLabel" type="Label" parent="Center/Rows/Paper/Rows"]
+[node name="Status" type="Label" parent="Margin/Columns/Panel/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
 theme_type_variation = &"Muted"
-text = "Seu personagem"
+autowrap_mode = 3
 
-[node name="Avatars" type="HBoxContainer" parent="Center/Rows/Paper/Rows"]
+[node name="ReadyButton" type="Button" parent="Margin/Columns/Panel/Rows"]
 unique_name_in_owner = true
-theme_override_constants/separation = 8
-
-[node name="Buttons" type="HBoxContainer" parent="Center/Rows/Paper/Rows"]
-theme_override_constants/separation = 12
-
-[node name="ReadyButton" type="Button" parent="Center/Rows/Paper/Rows/Buttons"]
-unique_name_in_owner = true
-size_flags_horizontal = 3
 theme_type_variation = &"ActionButton"
 
-[node name="StartButton" type="Button" parent="Center/Rows/Paper/Rows/Buttons"]
+[node name="StartButton" type="Button" parent="Margin/Columns/Panel/Rows"]
 unique_name_in_owner = true
-size_flags_horizontal = 3
 theme_type_variation = &"ActionButton"
 text = "Iniciar partida"
 
-[node name="LeaveButton" type="Button" parent="Center/Rows/Paper/Rows/Buttons"]
+[node name="LeaveButton" type="Button" parent="Margin/Columns/Panel/Rows"]
 unique_name_in_owner = true
-
-[node name="Status" type="Label" parent="Center/Rows/Paper/Rows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 24)
-theme_type_variation = &"Muted"
-autowrap_mode = 3
+theme_type_variation = &"QuietButton"

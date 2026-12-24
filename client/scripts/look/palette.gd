@@ -1,14 +1,14 @@
 class_name Palette
 extends RefCounted
-## Provisional characters: one colour each. Order matches the avatar number of the protocol.
+## Colours of the game. See docs/design/identidade-visual.md.
+## Yellow means "on offer or your move", red is brush ink, blue is a street plate.
+## No player wears any of the three.
 
-const AVATARS: Array[Color] = [
-	Color("d1432f"), Color("2f6db5"), Color("e8ab25"),
-	Color("3c955a"), Color("87519f"), Color("1f9a98"),
-]
-const AVATAR_NAMES: Array[String] = ["Vermelho", "Azul", "Amarelo", "Verde", "Roxo", "Turquesa"]
-const NEUTRAL := Color("8d918c")
-
-
-static func avatar(index: int) -> Color:
-	return AVATARS[index] if index >= 0 and index < AVATARS.size() else NEUTRAL
+const POSTER := Color("ffd60a")
+const BRUSH := Color("d81e2c")
+const PLATE := Color("12307a")
+const PLATE_DEEP := Color("0c1f4f")
+const ENAMEL := Color("ffffff")
+const ASPHALT := Color("232a38")
+const MIST := Color("bfd0dc")
+const NEUTRAL := Color("8b95a5")
