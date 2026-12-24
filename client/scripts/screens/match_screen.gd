@@ -1,152 +1,119 @@
 class_name MatchScreen
 extends Control
-## The match: whose turn it is, the private balance, the public disputes and the reactions.
-## The state on screen is always the last one received; sounds and gestures may lag behind it.
+## The table: the board around a window to the city, the papers on the right and, over the
+## window, whatever is happening. What is written is always the last state received; the
+## camera and the faces may lag behind it.
 
 signal leave_requested
-signal settings_requested
+## The city shows only through this rectangle.
+signal window_changed(area: Rect2)
 
-const LOG_LINES := 3
-const CASH_CHANGE_SECONDS := 3.0
-const LAST_MINUTE_MS := 60_000
-## How close the camera gets to a walk and to a dispute.
-const CLOSE_ON_TURN := 0.18
-const CLOSE_ON_WALK := 0.3
-const CLOSE_ON_DISPUTE := 0.2
-const CLOSE_ON_WINNER := 0.75
-const EVENT_SOUNDS: Dictionary[String, StringName] = {
-	"property_bought": &"cash", "obligation_paid": &"cash", "refund_paid": &"cash", "offer_published": &"poster",
-	"offer_countered": &"poster", "rival_offer": &"poster", "window_opened": &"whistle", "deal_closed": &"stamp",
-	"negotiation_closed": &"refused", "player_bankrupt": &"bankrupt", "match_finished": &"victory",
-}
+const LOG_LINES := 60
+const GROUND := Color("242741")
 
-var _client: GameClient
+var orders: Orders
+
 var _stage: Stage
-var _board: BoardView
+var _client: GameClient
 var _data: MatchData
 var _log: Array[String] = []
-var _main_action: Callable
-var _second_action: Callable
-var _winner: int = MatchData.NOBODY
-var _last_cash: int = 0
+var _director := Director.new()
+var _winner := MatchData.NOBODY
 var _was_my_turn := false
-## Local reading of the time limit. The official one belongs to the server.
-var _time_left_ms := -1.0
-## Who received each offer seen so far. Closing events do not repeat it.
-var _offer_owners: Dictionary[int, int] = {}
+var _shot := ""
+var _paused := false
+var _trade: TradeDialog
 
-@onready var cash: Label = %Cash
-@onready var cash_change: Label = %CashChange
-@onready var worth: Label = %Worth
-@onready var players: VBoxContainer = %Players
-@onready var clock: Label = %Clock
-@onready var goals_text: Label = %Goals
-@onready var log_panel: PanelContainer = %LogPanel
-@onready var log_lines: VBoxContainer = %Log
-@onready var turn_panel: PanelContainer = %TurnPanel
-@onready var turn_text: Label = %Turn
+@onready var ring: Ring = %Ring
+@onready var desk: Desk = %Desk
+@onready var tags: SceneTags = %Tags
+@onready var people: PeopleStrip = %People
 @onready var dice: DiceView = %Dice
-@onready var notice: Label = %Notice
-@onready var main_button: Button = %MainAction
-@onready var second_button: Button = %SecondAction
-@onready var offer_button: Button = %OfferButton
-@onready var negotiations: NegotiationPanel = %Negotiations
-@onready var offer_dialog: OfferDialog = %OfferDialog
-@onready var leave_button: Button = %LeaveButton
-@onready var result: CenterContainer = %Result
-@onready var balloons: Control = %Balloons
-@onready var middle: VBoxContainer = %Middle
+@onready var impact: Impact = %Impact
+@onready var card_layer: Control = %CardLayer
+@onready var dialogs: Control = %Dialogs
+@onready var result: ResultPoster = %Result
+@onready var _view: Control = %View
 
 
 func _ready() -> void:
-	main_button.pressed.connect(func() -> void: _run(_main_action))
-	second_button.pressed.connect(func() -> void: _run(_second_action))
-	leave_button.pressed.connect(leave_requested.emit)
-	%BackButton.pressed.connect(leave_requested.emit)
-	%SettingsButton.pressed.connect(settings_requested.emit)
-	offer_button.pressed.connect(func() -> void: offer_dialog.open_new(_data))
-	offer_dialog.submitted.connect(_send_offer)
-	negotiations.last_seconds.connect(func(second: int) -> void: Sounds.play(&"tick", 1.0 + (3 - second) * 0.12))
-
-
-func _process(delta: float) -> void:
-	if not visible or _data == null or _data.view.is_empty():
-		return
-	_aim_camera()
-	_run_clock(delta)
-	var area := middle.get_global_rect()
-	for balloon: Balloon in balloons.get_children():
-		balloon.follow(_stage.camera.unproject_position(_board.head_of(balloon.speaker)), area)
+	ring.resized.connect(_lay_out)
+	ring.space_pressed.connect(_inspect)
+	people.person_pressed.connect(func(player: int) -> void: Dialogs.person(dialogs, _data, orders, player, open_dialog))
+	desk.wants.connect(open_dialog)
+	desk.last_seconds.connect(func(second: int) -> void: Sounds.play(&"tick", 1.0 + (3 - second) * 0.12))
+	result.done.connect(leave_requested.emit)
 
 
 func setup(client: GameClient, stage: Stage) -> void:
 	_client = client
 	_stage = stage
-	_board = stage.board
-	_board.stepped.connect(func() -> void: Sounds.play(&"step", randf_range(0.9, 1.1), 0.6))
-	negotiations.accept_pressed.connect(func(item: Dictionary) -> void:
-		client.accept_offer(item["id"], item["offers"][0]["version"]))
-	negotiations.close_pressed.connect(func(item: Dictionary) -> void:
-		client.close_offer(item["id"]))
-	negotiations.keep_pressed.connect(func(item: Dictionary) -> void:
-		client.keep_property(item["id"]))
-	negotiations.choose_pressed.connect(func(item: Dictionary, offer: Dictionary) -> void:
-		client.choose_offer(item["id"], offer["id"], offer["version"]))
-	negotiations.counter_pressed.connect(func(item: Dictionary) -> void:
-		offer_dialog.open_answer(_data, item, true))
-	negotiations.intervene_pressed.connect(func(item: Dictionary) -> void:
-		offer_dialog.open_answer(_data, item, false))
+	orders = Orders.new(client)
+	desk.orders = orders
+	_director.stage = stage
+	_director.street = stage.street
+	_director.impact = impact
+	_director.tags = tags
+	_director.ring = ring
+	_director.dice = dice
+	_director.card_layer = card_layer
+	add_child(_director)
+	stage.street.stepped.connect(func() -> void: Sounds.play(&"step", randf_range(0.9, 1.1), 0.6))
 
 
 func start(data: MatchData) -> void:
 	_data = data
 	_winner = MatchData.NOBODY
 	_was_my_turn = false
-	_last_cash = data.my_cash()
+	_shot = ""
 	_log.clear()
-	_offer_owners.clear()
-	cash_change.text = ""
-	negotiations.clear()
-	offer_dialog.hide()
+	_close_dialogs()
 	result.hide()
-	for balloon: Node in balloons.get_children():
-		balloon.queue_free()
+	ring.start(data)
+	desk.start(data)
+	people.start(data)
+	_director.start(data)
+	_lay_out()
 	_refresh()
 
 
+## The room changes when somebody drops, returns or votes.
 func show_room(data: MatchData) -> void:
-	var pause: Variant = data.room["pause"]
-	negotiations.set_paused(pause != null)
-	if _data == null or _data.board.is_empty():
+	if _data == null or data.view.is_empty():
 		return
+	var pause: Variant = data.room.get("pause")
+	_paused = pause != null
+	desk.hold(_paused)
+	tags.notice("Pausa: esperando %s voltar" % data.player_name(pause["waiting_for"]) if _paused else "")
 	_refresh()
 
 
 func update_match(events: Array, data: MatchData) -> void:
 	_data = data
-	notice.text = ""
-	var delay := 0.0
+	if not _paused:
+		tags.notice("")
 	for event: Dictionary in events:
 		var line := EventText.describe(event, data)
 		if not line.is_empty():
 			_log.append(line)
-		if event["event"] == "dice_rolled":
-			_hush(event["player"])
-			var faces: Array = event["dice"]
-			dice.roll(faces[0], faces[1])
-			Sounds.play(&"dice")
-			delay = _board.walk(event["player"], event["from"], event["to"])
-		else:
-			_perform(event, delay)
+		match String(event["event"]):
+			"turn_started":
+				desk.forget_selection()
+			"match_finished":
+				_winner = event["winner"]
+				_close_dialogs()
+				result.show_result(data, event)
 	while _log.size() > LOG_LINES:
 		_log.pop_front()
+	_director.perform(events, data)
+	_director.remember(data)
 	_refresh()
 
 
 func show_refusal(text: String) -> void:
-	notice.text = text
-	main_button.disabled = false
-	second_button.disabled = false
+	tags.notice(text, true)
+	desk.release()
+	Sounds.play(&"refused")
 
 
 func is_showing_result() -> bool:
@@ -156,287 +123,123 @@ func is_showing_result() -> bool:
 func close_result() -> void:
 	_winner = MatchData.NOBODY
 	result.hide()
+	_close_dialogs()
 
 
-## Sound, gesture and line of one event, after the walk that caused it.
-func _perform(event: Dictionary, delay: float) -> void:
-	if event["event"] == "match_finished":
-		_winner = event["winner"]
-		_fill_result(event)
-	var closed: int = _offer_owners.get(event.get("negotiation", -1), MatchData.NOBODY)
-	var lines := Banter.react(event, closed)
-	delay = maxf(delay, _board.seconds_until_arrival())
-	if delay > 0.0:
-		await get_tree().create_timer(delay).timeout
-	if not visible:
-		return
-	if _winner != MatchData.NOBODY and event["event"] != "match_finished":
-		return
-	if EVENT_SOUNDS.has(event["event"]):
-		Sounds.play(EVENT_SOUNDS[event["event"]])
-	for line: Banter.Line in lines:
-		_board.react(line.player, line.pose)
-		_say(line.player, line.text)
+## Trade dialog on the screen, or null.
+func trade_dialog() -> TradeDialog:
+	return _trade if _trade != null and _trade.is_open() else null
 
 
-## One balloon per person. The newest line wins.
-func _say(player: int, text: String) -> void:
-	_hush(player)
-	if not Preferences.calm:
-		balloons.add_child(Balloon.create(player, text))
+func open_dialog(dialog: StringName, about: Variant) -> void:
+	match dialog:
+		&"trade":
+			_trade = TradeDialog.open(dialogs, _data, orders, TradeDialog.Mode.OFFER, about as Dictionary)
+		&"sale":
+			_trade = TradeDialog.open(dialogs, _data, orders, TradeDialog.Mode.SALE, {"property": about})
+		&"counter":
+			_trade = TradeDialog.open(dialogs, _data, orders, TradeDialog.Mode.COUNTER, {"negotiation": about})
+		&"cover":
+			_trade = TradeDialog.open(dialogs, _data, orders, TradeDialog.Mode.COVER, {"negotiation": about})
+		&"works":
+			Dialogs.works(dialogs, _data, orders, about)
+		&"permit":
+			Dialogs.permit(dialogs, _data, orders, about as Dictionary)
+		&"hand":
+			Dialogs.hand(dialogs, _data, orders)
+		&"inbox":
+			Dialogs.inbox(dialogs, _data, orders, open_dialog)
+		&"bank":
+			Dialogs.bank(dialogs, _data, orders, about)
+		&"history":
+			Dialogs.history(dialogs, _log)
+		&"settings":
+			Dialogs.settings(dialogs)
+		&"more":
+			Dialogs.more(dialogs, open_dialog, _client.is_hosting())
+		&"leave":
+			leave_requested.emit()
+		&"bankruptcy":
+			Dialogs.confirm(dialogs, "Declarar falência", "Você sai da disputa e devolve tudo ao banco. Não tem volta.", "Declarar falência", orders.go_bankrupt)
 
 
-## A line about one place makes no sense at the next one.
-func _hush(player: int) -> void:
-	for balloon: Balloon in balloons.get_children():
-		if balloon.speaker == player:
-			balloon.free()
+func _unhandled_key_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed(&"ui_cancel") and _winner == MatchData.NOBODY:
+		get_viewport().set_input_as_handled()
+		open_dialog(&"more", null)
 
 
-func _aim_camera() -> void:
-	if _winner != MatchData.NOBODY:
-		_board.mark(MatchData.NOBODY)
-		_stage.look(_board.place_of_player(_winner), CLOSE_ON_WINNER)
-		return
-	var disputes := _data.negotiations().filter(func(item: Dictionary) -> bool: return item["stage"]["stage"] != "open")
-	if not disputes.is_empty():
-		var street: int = disputes[0]["subject"][0]
-		_board.mark(street)
-		_stage.look(_board.place_of_property(street), CLOSE_ON_DISPUTE)
-		return
-	_board.mark(MatchData.NOBODY)
-	var player := _data.turn()
-	_stage.look(_board.place_of_player(player), CLOSE_ON_WALK if _board.is_walking(player) else CLOSE_ON_TURN)
+func _process(_delta: float) -> void:
+	if visible and _data != null and not _data.view.is_empty():
+		_aim_camera()
+
+
+func _draw() -> void:
+	# Everything but the window, which belongs to the city.
+	var hole := Rect2(ring.position + ring.window().position, ring.window().size)
+	draw_rect(Rect2(0, 0, size.x, hole.position.y), GROUND)
+	draw_rect(Rect2(0, hole.end.y, size.x, size.y - hole.end.y), GROUND)
+	draw_rect(Rect2(0, hole.position.y, hole.position.x, hole.size.y), GROUND)
+	draw_rect(Rect2(hole.end.x, hole.position.y, size.x - hole.end.x, hole.size.y), GROUND)
+	draw_rect(hole.grow(1.5), Palette.INK, false, 3.0)
+
+
+func _lay_out() -> void:
+	var hole := ring.window()
+	_view.position = ring.position + hole.position
+	_view.size = hole.size
+	queue_redraw()
+	window_changed.emit(Rect2(_view.position, _view.size))
+
+
+func _inspect(space: int) -> void:
+	if _winner == MatchData.NOBODY:
+		desk.inspect(space)
+		ring.refresh(_data, desk.focus_space())
+
+
+func _close_dialogs() -> void:
+	for child: Node in dialogs.get_children():
+		child.queue_free()
 
 
 func _refresh() -> void:
-	for item: Dictionary in _data.negotiations():
-		_offer_owners[item["id"]] = item["owner"]
-	_board.refresh(_data)
-	negotiations.show_view(_data)
-	offer_button.disabled = _winner != MatchData.NOBODY or not _can_make_offer()
-	_refresh_goals()
-	_refresh_cash()
-	_refresh_log()
-	_refresh_players()
-	_refresh_turn()
-
-
-func _refresh_goals() -> void:
-	var left: Variant = _data.view["time_left_ms"]
-	_time_left_ms = -1.0 if left == null else float(left)
-	clock.visible = left != null
-	goals_text.text = GoalsText.reminder(_data.room["goals"])
-	goals_text.visible = not goals_text.text.is_empty()
-	_run_clock(0.0)
-
-
-## Runs between updates and stops with the table during a pause.
-func _run_clock(delta: float) -> void:
-	if _time_left_ms < 0.0:
-		return
-	if _data.room.get("pause") == null and _winner == MatchData.NOBODY:
-		_time_left_ms = maxf(0.0, _time_left_ms - delta * 1000.0)
-	clock.text = "Acaba em %s" % GoalsText.clock(int(_time_left_ms))
-	clock.modulate = Palette.POSTER if _time_left_ms <= LAST_MINUTE_MS else Color.WHITE
-
-
-func _refresh_cash() -> void:
-	var now := _data.my_cash()
-	cash.text = GameClient.format_money(now)
-	worth.text = "Patrimônio %s" % GameClient.format_money(_data.view["my_net_worth"])
-	if now == _last_cash:
-		return
-	var gained := now > _last_cash
-	cash_change.text = ("+ " if gained else "− ") + GameClient.short_money(absi(now - _last_cash))
-	cash_change.modulate = Palette.POSTER if gained else Color("ff9aa2")
-	_last_cash = now
-	var fade := create_tween()
-	fade.tween_interval(CASH_CHANGE_SECONDS)
-	fade.tween_property(cash_change, "modulate:a", 0.0, 0.5)
-
-
-func _refresh_log() -> void:
-	for child: Node in log_lines.get_children():
-		log_lines.remove_child(child)
-		child.queue_free()
-	log_panel.visible = not _log.is_empty()
-	for index: int in _log.size():
-		var line := Label.new()
-		line.theme_type_variation = &"Muted"
-		line.text = _log[index]
-		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		line.modulate.a = lerpf(0.55, 1.0, (index + 1.0) / _log.size())
-		log_lines.add_child(line)
-
-
-func _can_make_offer() -> bool:
-	if _data.is_bankrupt(_data.me):
-		return false
-	for property: int in _data.property_count():
-		var holder := _data.owner_of(property)
-		if holder != MatchData.NOBODY and holder != _data.me:
-			return true
-	return false
-
-
-func _refresh_players() -> void:
-	for child: Node in players.get_children():
-		players.remove_child(child)
-		child.queue_free()
-	for player: Dictionary in _data.view["players"]:
-		players.add_child(_draw_player(player))
-
-
-## The white row is the person in turn.
-func _draw_player(player: Dictionary) -> PanelContainer:
-	var id: int = player["id"]
-	var in_turn := id == _data.turn() and _winner == MatchData.NOBODY
-	var is_connected: bool = _data.member(id).get("connected", false)
-	var row := PanelContainer.new()
-	row.theme_type_variation = &"RowNow" if in_turn else &"Row"
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 10)
-	row.add_child(line)
-	var portrait := Portrait.create(_data.member(id).get("avatar", MatchData.NOBODY), 38.0)
-	portrait.faded = player["bankrupt"] or not is_connected
-	line.add_child(portrait)
-	var who := Label.new()
-	who.theme_type_variation = &"StrongDark" if in_turn else &"Strong"
-	who.text = _data.player_name(id)
-	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.add_child(who)
-	var state := Label.new()
-	state.theme_type_variation = &"MutedDark" if in_turn else &"Muted"
-	var whole: int = player["neighborhoods"]
-	if player["bankrupt"]:
-		state.text = "faliu"
-	elif not is_connected:
-		state.text = "sem conexão"
-	else:
-		var streets := GoalsText.streets(_data.properties_of(id).size())
-		state.text = streets if whole == 0 else GoalsText.neighborhoods(whole)
-		state.tooltip_text = streets
-	line.add_child(state)
-	return row
-
-
-func _refresh_turn() -> void:
-	turn_panel.visible = _winner == MatchData.NOBODY
-	if _winner != MatchData.NOBODY:
-		_show_result()
-		_set_actions("", Callable(), "", Callable())
-		return
-	var pause: Variant = _data.room.get("pause")
-	if pause != null:
-		_announce("Pausa: esperando %s voltar" % _data.player_name(pause["waiting_for"]), false)
-		_set_actions("", Callable(), "", Callable())
-		return
-	var mine := _data.is_my_turn()
-	_announce("Sua vez" if mine else "Vez de %s" % _data.player_name(_data.turn()), mine)
-	if mine and not _was_my_turn:
+	ring.refresh(_data, desk.focus_space())
+	desk.refresh(_data, _paused)
+	people.refresh(_data)
+	tags.refresh(_data, desk.focus_space(), not _paused and _winner == MatchData.NOBODY)
+	var mine := _data.is_my_turn() and _winner == MatchData.NOBODY
+	if mine and not _was_my_turn and not _paused:
 		Sounds.play(&"turn")
 	_was_my_turn = mine
-	if not mine:
-		_set_actions("", Callable(), "", Callable())
-		return
-
-	var phase := _data.phase()
-	match String(phase["kind"]):
-		"awaiting_roll":
-			_set_actions("Lançar dados", _client.roll_dice, "", Callable())
-			main_button.disabled = _data.has_open_window()
-		"awaiting_purchase":
-			var property: int = phase["property"]
-			var price := _data.quote(property)
-			if notice.text.is_empty():
-				notice.text = "%s está à venda." % _data.property_name(property)
-			_set_actions("Comprar por %s" % GameClient.format_money(price), _client.buy_property, "Deixar no banco", _client.decline_purchase)
-			main_button.disabled = _data.my_cash() < price
-		"awaiting_payment":
-			var debt: int = phase["debt"]["amount"]
-			_set_actions("Pagar %s" % GameClient.format_money(debt), _client.pay_debt, "Declarar falência", _client.declare_bankruptcy)
-			main_button.disabled = _data.my_cash() < debt
-			second_button.disabled = not main_button.disabled
-			if main_button.disabled:
-				notice.text = "Seu saldo não cobre a dívida. Negocie uma rua ou declare falência."
-		"awaiting_end_turn":
-			_set_actions("Encerrar turno", _client.end_turn, "", Callable())
 
 
-## One's own turn is a poster. Everything else is a street plate.
-func _announce(text: String, is_poster: bool) -> void:
-	turn_panel.theme_type_variation = &"PosterPanel" if is_poster else &"Plate"
-	turn_text.theme_type_variation = &"Brush" if is_poster else &"Heading"
-	turn_text.text = text
-
-
-func _show_result() -> void:
-	if result.visible:
-		return
-	var face: Node = %WinnerFace
-	for child: Node in face.get_children():
-		child.queue_free()
-	face.add_child(Portrait.create(_data.member(_winner).get("avatar", MatchData.NOBODY), 120.0))
-	%WinnerText.text = "%s venceu!" % _data.player_name(_winner)
-	for balloon: Node in balloons.get_children():
-		balloon.queue_free()
-	result.show()
-
-
-## Only now does everyone see how much the others were worth.
-func _fill_result(event: Dictionary) -> void:
-	%WinnerNote.text = GoalsText.REASONS.get(event["reason"], "")
-	var rows: Node = %Standings
-	for child: Node in rows.get_children():
-		rows.remove_child(child)
-		child.queue_free()
-	for standing: Dictionary in event["standings"]:
-		var id: int = standing["player"]
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", 10)
-		line.add_child(Portrait.create(_data.member(id).get("avatar", MatchData.NOBODY), 30.0))
-		_add_cell(line, _data.player_name(id), &"StrongDark").size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_add_cell(line, "faliu" if standing["bankrupt"] else GoalsText.streets(standing["streets"]), &"MutedDark")
-		var total := _add_cell(line, GameClient.format_money(standing["net_worth"]), &"StrongDark")
-		total.custom_minimum_size.x = 158.0
-		total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		rows.add_child(line)
-
-
-func _add_cell(line: HBoxContainer, text: String, variation: StringName) -> Label:
-	var cell := Label.new()
-	cell.text = text
-	cell.theme_type_variation = variation
-	line.add_child(cell)
-	return cell
-
-
-func _set_actions(main_text: String, main: Callable, second_text: String, second: Callable) -> void:
-	_main_action = main
-	_second_action = second
-	main_button.text = main_text
-	second_button.text = second_text
-	main_button.visible = main.is_valid()
-	second_button.visible = second.is_valid()
-	main_button.disabled = false
-	second_button.disabled = false
-
-
-## Blocks repeated clicks until the server answers.
-func _run(action: Callable) -> void:
-	if action.is_valid():
-		main_button.disabled = true
-		second_button.disabled = true
-		action.call()
-
-
-func _send_offer(context: Dictionary, wanted: Array[int], money: int, offered: Array[int]) -> void:
-	var asked := PackedInt32Array(wanted)
-	var given := PackedInt32Array(offered)
-	if context.is_empty():
-		_client.publish_offer(_data.owner_of(wanted[0]), money, given, asked)
-	elif context["stage"]["stage"] == "open":
-		_client.counter_offer(context["id"], context["offers"][0]["version"], money, given, asked)
-	else:
-		_client.intervene(context["id"], money, given, asked)
+## One shot for each situation. It only cuts when the situation is another one.
+func _aim_camera() -> void:
+	var turn := _data.turn()
+	var hot := _data.hot_negotiation()
+	var shot := "follow %d" % turn
+	var aim := _stage.follow.bind(turn)
+	if _winner != MatchData.NOBODY:
+		shot = "winner"
+		aim = _stage.follow.bind(_winner)
+	elif not hot.is_empty():
+		var ids: Array[int] = [hot["owner"]]
+		for offer: Dictionary in hot["offers"]:
+			ids.append(offer["buyer"])
+		shot = "deal %s %s" % [hot["id"], ids]
+		var cast: Array[Dictionary] = []
+		for id: int in ids:
+			cast.append(_data.person(id))
+		aim = _stage.deal.bind(_data.space_of(hot["subject"][0]), cast)
+	elif _stage.street.is_walking(turn):
+		pass
+	elif desk.selected_space() != MatchData.NOBODY:
+		shot = "lot %d" % desk.selected_space()
+		aim = _stage.look_at_lot.bind(desk.selected_space(), 0.45)
+	elif _data.phase_kind() == "awaiting_purchase":
+		shot = "sale"
+		aim = _stage.look_at_lot.bind(_data.space_of(_data.phase()["property"]), 0.3)
+	if shot != _shot and not _director.is_holding_camera():
+		_shot = shot
+		aim.call()

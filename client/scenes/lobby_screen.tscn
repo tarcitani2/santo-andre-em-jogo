@@ -1,8 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/screens/lobby_screen.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/hud/paper.gd" id="2"]
 
-[node name="LobbyScreen" type="Control"]
+[node name="Lobby" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -10,135 +11,94 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("1")
 
-[node name="Tags" type="Control" parent="."]
+[node name="RoomTitle" type="Label" parent="."]
 unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 0
+offset_left = 34.0
+offset_top = 14.0
+offset_right = 900.0
+offset_bottom = 72.0
+theme_type_variation = &"PaperTitle"
+theme_override_colors/font_outline_color = Color(0.078, 0.086, 0.145, 1)
+theme_override_constants/outline_size = 14
+theme_override_font_sizes/font_size = 46
+
+[node name="LeaveButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -210.0
+offset_top = 20.0
+offset_right = -30.0
+offset_bottom = 60.0
+
+[node name="Cast" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-mouse_filter = 2
+offset_left = 30.0
+offset_top = 82.0
+offset_right = -36.0
+offset_bottom = -262.0
+theme_override_constants/separation = 13
 
-[node name="Margin" type="MarginContainer" parent="."]
-anchors_preset = 15
+[node name="Bottom" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-mouse_filter = 2
-theme_override_constants/margin_left = 44
-theme_override_constants/margin_top = 28
-theme_override_constants/margin_right = 44
-theme_override_constants/margin_bottom = 28
-
-[node name="Columns" type="HBoxContainer" parent="Margin"]
-mouse_filter = 2
+offset_left = 30.0
+offset_top = -236.0
+offset_right = -36.0
+offset_bottom = -26.0
 theme_override_constants/separation = 24
 
-[node name="Left" type="VBoxContainer" parent="Margin/Columns"]
+[node name="Invitation" type="MarginContainer" parent="Bottom"]
+unique_name_in_owner = true
+layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 2
-theme_override_constants/separation = 12
+size_flags_stretch_ratio = 0.8
+script = ExtResource("2")
 
-[node name="Plate" type="PanelContainer" parent="Margin/Columns/Left"]
-size_flags_horizontal = 0
-theme_type_variation = &"Plate"
-
-[node name="RoomTitle" type="Label" parent="Margin/Columns/Left/Plate"]
+[node name="Rules" type="MarginContainer" parent="Bottom"]
 unique_name_in_owner = true
-theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 36
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.15
+script = ExtResource("2")
 
-[node name="AddressRow" type="HBoxContainer" parent="Margin/Columns/Left"]
-unique_name_in_owner = true
-mouse_filter = 2
-theme_override_constants/separation = 12
+[node name="Start" type="PanelContainer" parent="Bottom"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.8
+theme_type_variation = &"InkPanel"
 
-[node name="CopyButton" type="Button" parent="Margin/Columns/Left/AddressRow"]
-unique_name_in_owner = true
-text = "Copiar endereço"
-
-[node name="AddressText" type="Label" parent="Margin/Columns/Left/AddressRow"]
-unique_name_in_owner = true
-theme_type_variation = &"Outdoor"
-theme_override_font_sizes/font_size = 19
-
-[node name="Goals" type="PanelContainer" parent="Margin/Columns/Left"]
-size_flags_horizontal = 0
-
-[node name="Rows" type="VBoxContainer" parent="Margin/Columns/Left/Goals"]
-theme_override_constants/separation = 8
-
-[node name="Heading" type="Label" parent="Margin/Columns/Left/Goals/Rows"]
-theme_type_variation = &"Strong"
-text = "Vence primeiro quem…"
-
-[node name="Choices" type="GridContainer" parent="Margin/Columns/Left/Goals/Rows"]
-unique_name_in_owner = true
-theme_override_constants/h_separation = 14
-theme_override_constants/v_separation = 6
-columns = 2
-
-[node name="TimeGoalLabel" type="Label" parent="Margin/Columns/Left/Goals/Rows/Choices"]
-text = "tiver mais patrimônio em"
-
-[node name="TimeGoal" type="OptionButton" parent="Margin/Columns/Left/Goals/Rows/Choices"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(136, 0)
-
-[node name="WorthGoalLabel" type="Label" parent="Margin/Columns/Left/Goals/Rows/Choices"]
-text = "juntar em patrimônio"
-
-[node name="WorthGoal" type="OptionButton" parent="Margin/Columns/Left/Goals/Rows/Choices"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(136, 0)
-
-[node name="NeighborhoodGoalLabel" type="Label" parent="Margin/Columns/Left/Goals/Rows/Choices"]
-text = "completar"
-
-[node name="NeighborhoodGoal" type="OptionButton" parent="Margin/Columns/Left/Goals/Rows/Choices"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(136, 0)
-
-[node name="GoalLines" type="Label" parent="Margin/Columns/Left/Goals/Rows"]
-unique_name_in_owner = true
-theme_type_variation = &"Muted"
-
-[node name="Panel" type="PanelContainer" parent="Margin/Columns"]
-custom_minimum_size = Vector2(400, 0)
-size_flags_vertical = 4
-
-[node name="Rows" type="VBoxContainer" parent="Margin/Columns/Panel"]
+[node name="Rows" type="VBoxContainer" parent="Bottom/Start"]
+layout_mode = 2
 theme_override_constants/separation = 14
+alignment = 1
 
-[node name="MembersLabel" type="Label" parent="Margin/Columns/Panel/Rows"]
-theme_type_variation = &"Heading"
-text = "Quem vai jogar"
-
-[node name="Members" type="VBoxContainer" parent="Margin/Columns/Panel/Rows"]
+[node name="Status" type="Label" parent="Bottom/Start/Rows"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 300)
-theme_override_constants/separation = 4
-
-[node name="AvatarLabel" type="Label" parent="Margin/Columns/Panel/Rows"]
-theme_type_variation = &"Strong"
-text = "Troque de personagem"
-
-[node name="Avatars" type="HBoxContainer" parent="Margin/Columns/Panel/Rows"]
-unique_name_in_owner = true
-theme_override_constants/separation = 6
-
-[node name="Status" type="Label" parent="Margin/Columns/Panel/Rows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
-theme_type_variation = &"Muted"
+layout_mode = 2
+theme_type_variation = &"PaperStrong"
 autowrap_mode = 3
 
-[node name="ReadyButton" type="Button" parent="Margin/Columns/Panel/Rows"]
+[node name="ReadyButton" type="Button" parent="Bottom/Start/Rows"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
 theme_type_variation = &"ActionButton"
 
-[node name="StartButton" type="Button" parent="Margin/Columns/Panel/Rows"]
+[node name="StartButton" type="Button" parent="Bottom/Start/Rows"]
 unique_name_in_owner = true
-theme_type_variation = &"ActionButton"
-text = "Iniciar partida"
-
-[node name="LeaveButton" type="Button" parent="Margin/Columns/Panel/Rows"]
-unique_name_in_owner = true
-theme_type_variation = &"QuietButton"
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+theme_type_variation = &"ShoutButton"
+text = "Começar!"
