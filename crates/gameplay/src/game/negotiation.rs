@@ -135,7 +135,7 @@ impl Game {
         let terms = &current.opening().ok_or(ContractError::WrongStage)?.terms;
         self.check_titles(owner, buyer, terms)?;
         self.check_own_cash(actor, side_of(actor, owner, terms))?;
-        let closes_at = now.plus(self.rules.intervention_window_ms);
+        let closes_at = now.plus(self.content.rules.intervention_window_ms);
         self.negotiation_mut(id)?
             .accept(actor, version, closes_at)?;
         events.push(GameEvent::WindowOpened {

@@ -135,9 +135,7 @@ impl Room {
     ) -> Result<(), &'static str> {
         self.check_host(me).map_err(RoomError::code)?;
         self.check_lobby().map_err(RoomError::code)?;
-        goals
-            .check(&self.content.rules, &self.content.board)
-            .map_err(RuleError::code)?;
+        goals.check(&self.content).map_err(RuleError::code)?;
         if goals != self.goals {
             self.goals = goals;
             for seat in &mut self.seats {

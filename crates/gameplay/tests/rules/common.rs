@@ -3,18 +3,13 @@ use std::sync::Arc;
 
 use sa_contracts::{Bundle, Terms};
 use sa_domain::{LogicalTime, Money, PlayerId, PropertyId};
-use sa_gameplay::{Board, Game, GameCommand, Goals, Phase, Rules};
+use sa_gameplay::{Content, Game, GameCommand, Goals, Phase};
 
 pub const T0: LogicalTime = LogicalTime(0);
 
-pub fn board() -> Arc<Board> {
-    let json = include_str!("../../../../data/board/prototype.json");
-    Arc::new(Board::from_json(json).unwrap())
-}
-
-pub fn rules() -> Arc<Rules> {
-    let json = include_str!("../../../../data/economy/prototype.json");
-    Arc::new(serde_json::from_str(json).unwrap())
+/// The shipped data. Tests read prices from it and never assume them.
+pub fn content() -> Arc<Content> {
+    Arc::new(Content::embedded().unwrap())
 }
 
 pub fn new_game(players: u8, seed: u64) -> Game {
@@ -23,7 +18,7 @@ pub fn new_game(players: u8, seed: u64) -> Game {
 
 pub fn new_game_with(goals: Goals, players: u8, seed: u64) -> Game {
     let seats: Vec<PlayerId> = (0..players).map(PlayerId).collect();
-    Game::new(board(), rules(), goals, &seats, seed).unwrap()
+    Game::new(content(), goals, &seats, seed).unwrap()
 }
 
 pub fn money(reais: i64) -> Money {

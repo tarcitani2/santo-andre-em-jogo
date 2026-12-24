@@ -63,13 +63,9 @@ impl Room {
             return Err(RoomError::NotReady.code());
         }
         let players: Vec<PlayerId> = self.seats.iter().map(|seat| seat.id).collect();
-        let (board, rules) = (
-            Arc::clone(&self.content.board),
-            Arc::clone(&self.content.rules),
-        );
         let seed = (self.entropy)();
-        let game =
-            Game::new(board, rules, self.goals, &players, seed).map_err(|error| error.code())?;
+        let content = Arc::clone(&self.content);
+        let game = Game::new(content, self.goals, &players, seed).map_err(|error| error.code())?;
         let clock = MatchClock {
             elapsed: 0,
             running_since: Some(now),
@@ -188,7 +184,7 @@ impl Room {
     pub(super) fn match_start(&self, me: PlayerId, now: WallMs) -> Option<MatchStart> {
         let play = self.play.as_ref()?;
         Some(MatchStart {
-            board: self.content.board.as_ref().clone(),
+            board: self.content.board.clone(),
             property_spaces: self
                 .content
                 .board

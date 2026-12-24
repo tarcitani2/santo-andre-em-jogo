@@ -63,10 +63,33 @@ impl Money {
 
     /// Multiplies by a percentage, rounding once, half a cent up.
     pub fn scale(self, rate: BasisPoints) -> Result<Self, MoneyError> {
-        let scaled = i128::from(self.0) * i128::from(rate.0);
-        let rounded = (scaled + BASIS_POINTS_PER_UNIT / 2).div_euclid(BASIS_POINTS_PER_UNIT);
+        self.scale_all(&[rate])
+    }
+
+    /// Multiplies by several percentages and only then rounds, once, half a cent up.
+    pub fn scale_all(self, rates: &[BasisPoints]) -> Result<Self, MoneyError> {
+        let (mut scaled, mut unit) = (i128::from(self.0), 1_i128);
+        for rate in rates {
+            scaled = scaled
+                .checked_mul(i128::from(rate.0))
+                .ok_or(MoneyError::OutOfRange)?;
+            unit = unit
+                .checked_mul(BASIS_POINTS_PER_UNIT)
+                .ok_or(MoneyError::OutOfRange)?;
+        }
+        let rounded = scaled
+            .checked_add(unit / 2)
+            .ok_or(MoneyError::OutOfRange)?
+            .div_euclid(unit);
         i64::try_from(rounded)
             .map_err(|_| MoneyError::OutOfRange)
+            .and_then(Self::from_cents)
+    }
+
+    pub fn times(self, count: u32) -> Result<Self, MoneyError> {
+        self.0
+            .checked_mul(i64::from(count))
+            .ok_or(MoneyError::OutOfRange)
             .and_then(Self::from_cents)
     }
 
@@ -155,6 +178,25 @@ mod tests {
             money(100).scale(BasisPoints(-100)),
             Err(MoneyError::OutOfRange)
         );
+    }
+
+    #[test]
+    fn several_percentages_round_only_at_the_end() {
+        let half = BasisPoints(5_000);
+        // Rounding at each step would give 1 -> 1 -> 1.
+        assert_eq!(money(1).scale_all(&[half, half]), Ok(money(0)));
+        assert_eq!(money(2).scale_all(&[half, half]), Ok(money(1)));
+        assert_eq!(money(7).scale_all(&[]), Ok(money(7)));
+        let absurd = [BasisPoints(i32::MAX); 6];
+        assert_eq!(Money::MAX.scale_all(&absurd), Err(MoneyError::OutOfRange));
+    }
+
+    #[test]
+    fn multiplying_stays_in_range() {
+        assert_eq!(money(5).times(3), Ok(money(15)));
+        assert_eq!(money(5).times(0), Ok(Money::ZERO));
+        assert_eq!(Money::MAX.times(2), Err(MoneyError::OutOfRange));
+        assert_eq!(Money::MAX.times(u32::MAX), Err(MoneyError::OutOfRange));
     }
 
     #[test]

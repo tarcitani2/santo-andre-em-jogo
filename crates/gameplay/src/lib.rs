@@ -5,6 +5,7 @@
 mod autopilot;
 mod board;
 mod command;
+mod content;
 mod error;
 mod event;
 mod game;
@@ -13,8 +14,9 @@ mod rules;
 pub mod simulation;
 mod view;
 
-pub use board::{Board, BoardError, Neighborhood, Property, Space};
+pub use board::{Board, BoardError, Neighborhood, Property, PropertyKind, Sector, Space};
 pub use command::GameCommand;
+pub use content::{Content, ContentError};
 pub use error::{GameError, RuleError};
 pub use event::{CloseReason, GameEvent};
 pub use game::{Debt, Game, Phase};

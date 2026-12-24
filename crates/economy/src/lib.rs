@@ -4,4 +4,4 @@ mod ledger;
 mod valuation;
 
 pub use ledger::{Account, Ledger, Transfer};
-pub use valuation::{quote, rent};
+pub use valuation::{factor, quote, rent};

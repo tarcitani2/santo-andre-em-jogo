@@ -1,7 +1,5 @@
 use std::net::{IpAddr, Ipv4Addr};
-use std::sync::Arc;
 
-use sa_gameplay::{Board, Rules};
 use sa_protocol::{DEFAULT_PORT, clean_name};
 use serde::Deserialize;
 
@@ -54,23 +52,5 @@ impl ServerConfig {
             return Err("password is too long".into());
         }
         Ok(self)
-    }
-}
-
-/// Board and numbers used by the matches. Built into the binary: one file to ship.
-#[derive(Clone, Debug)]
-pub struct Content {
-    pub board: Arc<Board>,
-    pub rules: Arc<Rules>,
-}
-
-impl Content {
-    pub fn embedded() -> Result<Self, String> {
-        let board = include_str!("../../../data/board/prototype.json");
-        let rules = include_str!("../../../data/economy/prototype.json");
-        Ok(Self {
-            board: Arc::new(Board::from_json(board).map_err(|error| error.to_string())?),
-            rules: Arc::new(serde_json::from_str(rules).map_err(|error| error.to_string())?),
-        })
     }
 }

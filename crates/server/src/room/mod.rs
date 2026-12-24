@@ -6,13 +6,14 @@ mod play;
 mod seat;
 
 use std::collections::VecDeque;
+use std::sync::Arc;
 
 use sa_domain::PlayerId;
 use sa_protocol::{Entry, MemberView, RoomCommand, RoomError, RoomStage, RoomView, ServerMessage};
 
-use sa_gameplay::Goals;
+use sa_gameplay::{Content, Goals};
 
-use crate::config::{Content, ServerConfig};
+use crate::config::ServerConfig;
 use play::Play;
 use seat::{Replay, Seat};
 
@@ -37,7 +38,7 @@ pub type Entropy = Box<dyn FnMut() -> u64 + Send>;
 
 pub struct Room {
     config: ServerConfig,
-    content: Content,
+    content: Arc<Content>,
     entropy: Entropy,
     seats: Vec<Seat>,
     host: Option<PlayerId>,
@@ -52,7 +53,7 @@ impl Room {
         Self {
             goals: content.rules.default_goals,
             config,
-            content,
+            content: Arc::new(content),
             entropy,
             seats: Vec::new(),
             host: None,

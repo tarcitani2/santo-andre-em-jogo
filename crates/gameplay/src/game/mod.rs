@@ -1,18 +1,21 @@
 //! Match state. `handle` and `advance` are the only ways to change it.
 
 mod negotiation;
+#[cfg(test)]
+mod tests;
 mod turn;
+mod valuation;
 mod victory;
 
 use std::sync::Arc;
 
 use sa_contracts::Negotiation;
 use sa_domain::{Dice, GameRng, LogicalTime, Money, PlayerId, PropertyId};
-use sa_economy::{Ledger, quote, rent};
+use sa_economy::Ledger;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Board, GameCommand, GameError, GameEvent, Goals, PropertyView, PublicPlayer, RuleError, Rules,
+    Content, GameCommand, GameError, GameEvent, Goals, PropertyView, PublicPlayer, RuleError,
 };
 
 /// An obligation the current player could not pay on the spot. No creditor means the bank.
@@ -43,19 +46,18 @@ struct Player {
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Title {
     owner: Option<PlayerId>,
-    quote: Money,
-    rent: Money,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Game {
-    board: Arc<Board>,
-    rules: Arc<Rules>,
+    content: Arc<Content>,
     goals: Goals,
     rng: GameRng,
     ledger: Ledger,
     players: Vec<Player>,
     titles: Vec<Title>,
+    /// Grows each time the turn comes back around to the first seats.
+    round: u32,
     turn: PlayerId,
     phase: Phase,
     last_dice: Option<Dice>,
@@ -66,8 +68,7 @@ pub struct Game {
 impl Game {
     /// Starts a match. Seats play in the given order.
     pub fn new(
-        board: Arc<Board>,
-        rules: Arc<Rules>,
+        content: Arc<Content>,
         goals: Goals,
         seats: &[PlayerId],
         seed: u64,
@@ -77,21 +78,9 @@ impl Game {
         if !(2..=6).contains(&seats.len()) || unique.len() != seats.len() {
             return Err(RuleError::InvalidSetup.into());
         }
-        goals.check(&rules, &board)?;
-        let titles = board
-            .properties()
-            .iter()
-            .map(|property| {
-                let quote = quote(property.reference_price, &[])?;
-                Ok(Title {
-                    owner: None,
-                    quote,
-                    rent: rent(quote, rules.rent_rate)?,
-                })
-            })
-            .collect::<Result<_, GameError>>()?;
+        goals.check(&content)?;
         Ok(Self {
-            ledger: Ledger::open(seats.iter().copied(), rules.starting_cash)?,
+            ledger: Ledger::open(seats.iter().copied(), content.rules.starting_cash)?,
             players: seats
                 .iter()
                 .map(|&id| Player {
@@ -100,15 +89,15 @@ impl Game {
                     bankrupt: false,
                 })
                 .collect(),
-            titles,
+            titles: vec![Title { owner: None }; content.board.properties().len()],
             rng: GameRng::from_seed(seed),
+            round: 1,
             turn: first,
             phase: Phase::AwaitingRoll,
             last_dice: None,
             negotiations: Vec::new(),
             next_negotiation: 1,
-            board,
-            rules,
+            content,
             goals,
         })
     }
@@ -187,6 +176,11 @@ impl Game {
     }
 
     #[must_use]
+    pub const fn round(&self) -> u32 {
+        self.round
+    }
+
+    #[must_use]
     pub const fn turn(&self) -> PlayerId {
         self.turn
     }
@@ -235,12 +229,12 @@ impl Game {
     }
 
     pub(crate) fn property_views(&self) -> Vec<PropertyView> {
-        self.titles
-            .iter()
-            .map(|title| PropertyView {
+        self.property_ids()
+            .zip(&self.titles)
+            .map(|(id, title)| PropertyView {
                 owner: title.owner,
-                quote: title.quote,
-                rent: title.rent,
+                quote: self.quote(id),
+                rent: self.rent(id),
             })
             .collect()
     }
@@ -280,6 +274,10 @@ impl Game {
             .iter()
             .find(|player| player.id == id)
             .ok_or(RuleError::NotInMatch)
+    }
+
+    fn property_ids(&self) -> impl Iterator<Item = PropertyId> + use<> {
+        (0..).map(PropertyId).take(self.titles.len())
     }
 
     fn title(&self, property: PropertyId) -> Result<&Title, RuleError> {

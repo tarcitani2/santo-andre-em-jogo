@@ -21,7 +21,7 @@ impl Game {
         let dice = self.rng.roll();
         let from = self.player(actor)?.position;
         let walked = from + usize::from(dice[0]) + usize::from(dice[1]);
-        let to = walked % self.board.spaces.len();
+        let to = walked % self.content.board.spaces.len();
         self.move_to(actor, to);
         self.last_dice = Some(dice);
         events.push(GameEvent::DiceRolled {
@@ -30,8 +30,8 @@ impl Game {
             from,
             to,
         });
-        for _ in 0..walked / self.board.spaces.len() {
-            let amount = self.rules.salary;
+        for _ in 0..walked / self.content.board.spaces.len() {
+            let amount = self.content.rules.salary;
             self.pay(Account::Bank, Account::Player(actor), amount)?;
             events.push(GameEvent::SalaryPaid {
                 player: actor,
@@ -43,7 +43,7 @@ impl Game {
 
     pub(super) fn buy_property(&mut self, actor: PlayerId, events: &mut Vec<GameEvent>) -> Outcome {
         let property = self.check_purchase(actor)?;
-        let price = self.title(property)?.quote;
+        let price = self.quote(property);
         self.pay(Account::Player(actor), Account::Bank, price)?;
         self.set_owner(property, Some(actor));
         self.phase = Phase::AwaitingEndTurn;
@@ -130,17 +130,16 @@ impl Game {
         }
     }
 
-    fn resolve_space(
+    pub(super) fn resolve_space(
         &mut self,
         actor: PlayerId,
         space: usize,
         events: &mut Vec<GameEvent>,
     ) -> Outcome {
         self.phase = Phase::AwaitingEndTurn;
-        if let Some(property) = self.board.property_at(space) {
-            let title = self.title(property)?;
-            let amount = title.rent;
-            match title.owner {
+        if let Some(property) = self.content.board.property_at(space) {
+            let amount = self.visit_price(property, self.last_dice);
+            match self.title(property)?.owner {
                 None => self.phase = Phase::AwaitingPurchase { property },
                 Some(owner) if owner == actor => {}
                 Some(owner) => {
@@ -156,7 +155,7 @@ impl Game {
             }
             return Ok(());
         }
-        match self.board.spaces[space] {
+        match self.content.board.spaces[space] {
             Space::Tax { amount, .. } => {
                 self.charge(
                     actor,
@@ -174,7 +173,7 @@ impl Game {
                     amount,
                 });
             }
-            Space::Start { .. } | Space::Rest { .. } | Space::Street { .. } => {}
+            _ => {}
         }
         Ok(())
     }
@@ -194,32 +193,30 @@ impl Game {
     }
 
     fn pass_turn(&mut self, events: &mut Vec<GameEvent>) {
-        let seat = self
+        let seats = self.players.len();
+        let current = self
             .players
             .iter()
             .position(|player| player.id == self.turn)
             .unwrap_or(0);
-        let order = self
-            .players
-            .iter()
-            .cycle()
-            .skip(seat + 1)
-            .take(self.players.len());
-        let active: Vec<PlayerId> = order
-            .filter(|player| !player.bankrupt)
-            .map(|player| player.id)
-            .collect();
-        let Some(&next) = active.first() else { return };
-        self.turn = next;
-        if active.len() == 1 {
-            self.finish(next, FinishReason::LastStanding, events);
-        } else {
-            self.phase = Phase::AwaitingRoll;
-            events.push(GameEvent::TurnStarted { player: next });
+        let next = (1..=seats)
+            .map(|step| (current + step) % seats)
+            .find(|&seat| !self.players[seat].bankrupt);
+        let Some(next) = next else { return };
+        self.turn = self.players[next].id;
+        if self.players.iter().filter(|it| !it.bankrupt).count() == 1 {
+            self.finish(self.turn, FinishReason::LastStanding, events);
+            return;
         }
+        if next <= current {
+            self.round += 1;
+            events.push(GameEvent::RoundStarted { round: self.round });
+        }
+        self.phase = Phase::AwaitingRoll;
+        events.push(GameEvent::TurnStarted { player: self.turn });
     }
 
-    fn move_to(&mut self, actor: PlayerId, position: usize) {
+    pub(super) fn move_to(&mut self, actor: PlayerId, position: usize) {
         if let Some(player) = self.players.iter_mut().find(|player| player.id == actor) {
             player.position = position;
         }

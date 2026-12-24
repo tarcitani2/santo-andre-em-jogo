@@ -18,6 +18,9 @@ pub enum CloseReason {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "event", rename_all = "snake_case")]
 pub enum GameEvent {
+    RoundStarted {
+        round: u32,
+    },
     TurnStarted {
         player: PlayerId,
     },

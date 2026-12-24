@@ -4,7 +4,8 @@ use std::io::{self, BufRead, Write};
 use std::process::ExitCode;
 use std::thread;
 
-use sa_server::config::{Content, ServerConfig};
+use sa_gameplay::Content;
+use sa_server::config::ServerConfig;
 use sa_server::net;
 use sa_server::room::{Entropy, Room};
 use tokio::sync::oneshot;

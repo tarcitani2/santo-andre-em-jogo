@@ -2,7 +2,7 @@
 
 use std::cmp::Reverse;
 
-use sa_domain::{LogicalTime, Money, PlayerId, PropertyId};
+use sa_domain::{LogicalTime, Money, PlayerId};
 
 use super::{Game, Phase};
 use crate::{FinishReason, GameEvent, Standing};
@@ -12,11 +12,11 @@ impl Game {
     #[must_use]
     pub fn net_worth(&self, player: PlayerId) -> Money {
         let assets = self
-            .titles
-            .iter()
-            .filter(|title| title.owner == Some(player))
-            .try_fold(self.balance(player), |total, title| {
-                total.checked_add(title.quote)
+            .property_ids()
+            .zip(&self.titles)
+            .filter(|(_, title)| title.owner == Some(player))
+            .try_fold(self.balance(player), |total, (id, _)| {
+                total.checked_add(self.quote(id))
             })
             .unwrap_or(Money::MAX);
         let due = match self.phase {
@@ -29,18 +29,14 @@ impl Game {
     /// How many neighbourhoods belong entirely to this player. Titles are public, so this is too.
     #[must_use]
     pub fn whole_neighborhoods(&self, player: PlayerId) -> u8 {
-        let owns_all = |id: &str| {
-            let mut streets = self.titles.iter().enumerate().filter(|(index, _)| {
-                u8::try_from(*index)
-                    .is_ok_and(|index| self.board.neighborhood_of(PropertyId(index)) == Some(id))
-            });
-            streets.all(|(_, title)| title.owner == Some(player))
-        };
-        let whole = self
-            .board
-            .neighborhoods
-            .iter()
-            .filter(|it| owns_all(&it.id));
+        let board = &self.content.board;
+        let whole = (0..board.neighborhoods.len()).filter(|&index| {
+            let mut streets = board.streets_of(index);
+            streets.all(|id| {
+                self.title(id)
+                    .is_ok_and(|title| title.owner == Some(player))
+            })
+        });
         u8::try_from(whole.count()).unwrap_or(u8::MAX)
     }
 

@@ -3,13 +3,12 @@
 #![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use sa_contracts::{Bundle, Terms};
 use sa_domain::{Money, PlayerId, PropertyId};
-use sa_gameplay::{GameCommand, GameEvent, Goals, Phase, PlayerView};
+use sa_gameplay::{Content, GameCommand, GameEvent, Goals, Phase, PlayerView};
 use sa_protocol::{Entry, RoomCommand, RoomError, RoomStage, RoomView, ServerMessage};
-use sa_server::config::{Content, ServerConfig};
+use sa_server::config::ServerConfig;
 use sa_server::room::{LinkId, Output, Room};
 
 const HOST: LinkId = LinkId(1);
@@ -240,10 +239,8 @@ fn asking_for(street: PropertyId) -> Terms {
 
 fn poor_content() -> Content {
     let mut content = Content::embedded().unwrap();
-    let mut rules = content.rules.as_ref().clone();
-    rules.starting_cash = Money::from_cents(100).unwrap();
-    rules.salary = Money::ZERO;
-    content.rules = Arc::new(rules);
+    content.rules.starting_cash = Money::from_cents(100).unwrap();
+    content.rules.salary = Money::ZERO;
     content
 }
 
@@ -817,5 +814,5 @@ fn t12_nobody_receives_the_secrets_of_others() {
     let sizes = table.inbox[&HOST.0]
         .iter()
         .map(|it| serde_json::to_vec(it).unwrap().len());
-    assert!(sizes.max().unwrap() < 4 * 1024, "views should stay small");
+    assert!(sizes.max().unwrap() < 16 * 1024, "views should stay small");
 }

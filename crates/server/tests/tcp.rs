@@ -8,12 +8,12 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use sa_domain::PlayerId;
-use sa_gameplay::{GameCommand, Phase, PlayerView};
+use sa_gameplay::{Content, GameCommand, Phase, PlayerView};
 use sa_net_client::{CloseCause, Connection, ConnectionEvent};
 use sa_protocol::{
     Entry, FrameDecoder, MAX_SERVER_FRAME, PROTOCOL_VERSION, RoomCommand, ServerMessage,
 };
-use sa_server::config::{Content, ServerConfig};
+use sa_server::config::ServerConfig;
 use sa_server::net;
 use sa_server::room::Room;
 

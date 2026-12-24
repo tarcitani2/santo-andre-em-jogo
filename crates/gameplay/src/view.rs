@@ -12,6 +12,7 @@ pub struct PlayerView {
     pub my_net_worth: Money,
     /// What is left of the time limit, if there is one.
     pub time_left_ms: Option<u64>,
+    pub round: u32,
     pub turn: PlayerId,
     pub phase: Phase,
     pub last_dice: Option<Dice>,
@@ -33,6 +34,7 @@ pub struct PublicPlayer {
 pub struct PropertyView {
     pub owner: Option<PlayerId>,
     pub quote: Money,
+    /// Of a street, what a visit costs now. Of a company, what each pip of the dice costs.
     pub rent: Money,
 }
 
@@ -70,6 +72,7 @@ impl Game {
             my_cash: self.balance(me),
             my_net_worth: self.net_worth(me),
             time_left_ms: self.goals().deadline().map(|limit| now.millis_until(limit)),
+            round: self.round(),
             turn: self.turn(),
             phase: self.phase(),
             last_dice: self.last_dice(),
