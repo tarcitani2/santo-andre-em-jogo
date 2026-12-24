@@ -108,10 +108,6 @@ func is_company(property: int) -> bool:
 	return deed(property)["kind"] == "company"
 
 
-func property_name(property: int) -> String:
-	return deed(property)["name"]
-
-
 func property_short(property: int) -> String:
 	return deed(property).get("short", deed(property)["name"])
 

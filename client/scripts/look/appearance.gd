@@ -61,10 +61,6 @@ func to_dictionary() -> Dictionary:
 	return values.duplicate()
 
 
-func duplicate_look() -> Appearance:
-	return Appearance.from(values)
-
-
 func step(part: String, by: int) -> void:
 	values[part] = posmod(values[part] + by, OPTIONS[part].size())
 

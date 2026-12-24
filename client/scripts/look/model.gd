@@ -39,10 +39,6 @@ func act(feeling: Acting.Feeling) -> void:
 	_acting = 0.0
 
 
-func is_acting() -> bool:
-	return _acting >= 0.0
-
-
 func _dress() -> void:
 	if look != null:
 		_bust = Bust.create(look, color)

@@ -80,7 +80,3 @@ static func needs_street(code: String) -> bool:
 ## Boosts go on one's own street, sabotage on somebody else's.
 static func wants_own_street(code: String) -> bool:
 	return code == "propaganda"
-
-
-static func is_attack(code: String) -> bool:
-	return face(code).family == Family.ATTACK
