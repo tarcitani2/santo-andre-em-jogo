@@ -26,6 +26,13 @@ func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
+## Another match has other news.
+func clear() -> void:
+	_news_left = 0.0
+	_notice = ""
+	queue_redraw()
+
+
 func refresh(data: MatchData, space: int, running: bool) -> void:
 	var item: Dictionary = data.spaces()[space]
 	_place = item["name"]

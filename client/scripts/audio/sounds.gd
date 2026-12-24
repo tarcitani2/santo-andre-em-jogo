@@ -15,6 +15,10 @@ const EFFECTS: Dictionary[StringName, AudioStream] = {
 	&"turn": preload("res://sounds/turn.wav"),
 	&"bankrupt": preload("res://sounds/bankrupt.wav"),
 	&"victory": preload("res://sounds/victory.wav"),
+	&"hit": preload("res://sounds/hit.wav"),
+	&"card": preload("res://sounds/card.wav"),
+	&"cell": preload("res://sounds/cell.wav"),
+	&"siren": preload("res://sounds/siren.wav"),
 }
 
 static var _instance: Sounds

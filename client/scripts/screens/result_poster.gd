@@ -13,6 +13,7 @@ var _paper := Paper.new()
 ## Drawn over the winner.
 var _letters := Control.new()
 var _name := ""
+var _words := ""
 var _color := Palette.CLOCK
 var _time := 0.0
 var _act := 0
@@ -37,6 +38,7 @@ func show_result(data: MatchData, event: Dictionary) -> void:
 	var winner: int = event["winner"]
 	_name = data.player_name(winner)
 	_color = data.player_color(winner)
+	_words = " ".join(Lines.pick(&"wins", data.look(winner).temper(), Preferences.language, event.hash()))
 	_model.look = data.look(winner)
 	_model.color = _color
 	_paper.clear()
@@ -105,12 +107,12 @@ func _draw_letters() -> void:
 	var enter := 1.0 if Preferences.calm else 1.0 - pow(1.0 - clampf(_time / 0.35, 0.0, 1.0), 3.0)
 	_letters.draw_set_transform(Vector2(size.x * 0.035 - (1.0 - enter) * size.x * 0.6, size.y * 0.8), -0.08)
 	_shout(_name, 0.0, size.y * 0.2, Palette.PAPER)
-	_shout("levou a cidade!", size.y * 0.145, size.y * 0.13, Palette.CLOCK)
+	_shout(_words, size.y * 0.145, size.y * 0.13, Palette.CLOCK)
 
 
 func _shout(text: String, top: float, height: float, color: Color) -> void:
 	var letters := int(height)
-	while letters > 20 and LETTERS.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > size.x * 0.5:
+	while letters > 20 and LETTERS.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > size.x * 0.52:
 		letters -= 2
 	_letters.draw_string_outline(LETTERS, Vector2(5, top + 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, int(letters * 0.24), Palette.INK)
 	_letters.draw_string_outline(LETTERS, Vector2(0, top), text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, int(letters * 0.24), Palette.INK)

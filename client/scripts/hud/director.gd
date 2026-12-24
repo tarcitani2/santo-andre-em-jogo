@@ -12,8 +12,8 @@ const SOUNDS: Dictionary[String, StringName] = {
 	"property_bought": &"cash", "obligation_paid": &"cash", "refund_paid": &"cash", "salary_paid": &"cash", "offer_published": &"poster",
 	"sale_published": &"poster", "offer_countered": &"poster", "rival_offer": &"poster", "window_opened": &"whistle", "deal_closed": &"stamp",
 	"negotiation_closed": &"refused", "player_bankrupt": &"bankrupt", "match_finished": &"victory", "building_raised": &"stamp",
-	"attack_opened": &"whistle", "attack_blocked": &"stamp", "attack_landed": &"refused", "sent_to_jail": &"refused", "released_from_jail": &"cash",
-	"city_event": &"whistle", "loan_signed": &"stamp", "foreclosed": &"refused", "card_drawn": &"poster",
+	"attack_opened": &"whistle", "attack_blocked": &"stamp", "attack_landed": &"refused", "sent_to_jail": &"cell", "released_from_jail": &"cash",
+	"city_event": &"siren", "loan_signed": &"stamp", "foreclosed": &"refused", "card_drawn": &"card",
 }
 
 
@@ -126,10 +126,12 @@ func _beats(event: Dictionary) -> Array[Beat]:
 	match String(event["event"]):
 		"rival_offer":
 			var id: int = event["negotiation"]
-			add.call(event["buyer"], &"covers", true, "cobriu a oferta")
 			var displaced: int = _last_buyers.get(id, MatchData.NOBODY)
+			# Whoever lost the lead sees their own face. The others see who dared, then the loser.
+			if displaced != _data.me:
+				add.call(event["buyer"], &"covers", true, "cobriu a oferta")
 			if displaced != event["buyer"]:
-				add.call(displaced, &"outbid", true, "perdeu a dianteira")
+				add.call(displaced, &"outbid", displaced == _data.me, "perdeu a dianteira")
 			_last_buyers[id] = event["buyer"]
 		"deal_closed":
 			add.call(event["buyer"], &"buys", true, "fechou negócio")
@@ -144,7 +146,10 @@ func _beats(event: Dictionary) -> Array[Beat]:
 			add.call(event["player"], &"buys", false, "comprou do banco")
 		"obligation_paid":
 			var creditor: Variant = event["creditor"]
-			add.call(event["player"], &"pays_rent", false, "pagou" if creditor == null else "pagou aluguel")
+			if creditor != null and int(creditor) == _data.me:
+				add.call(creditor, &"gets_rent", false, "recebeu aluguel")
+			else:
+				add.call(event["player"], &"pays_rent", false, "pagou" if creditor == null else "pagou aluguel")
 		"obligation_pending":
 			add.call(event["player"], &"in_debt", true, "não tem como pagar")
 		"debt_forgiven":
@@ -178,6 +183,7 @@ func _play(beat: Beat, salt: int) -> void:
 	impact.play(cue)
 	if beat.big:
 		stage.punch()
+		Sounds.play(&"hit")
 
 
 ## The heaviest words need a rest between them, or they stop being funny.

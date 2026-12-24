@@ -67,6 +67,7 @@ func start(data: MatchData) -> void:
 	_was_my_turn = false
 	_shot = ""
 	_log.clear()
+	tags.clear()
 	_close_dialogs()
 	result.hide()
 	ring.start(data)

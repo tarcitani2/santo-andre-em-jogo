@@ -22,6 +22,10 @@ func _init() -> void:
 	_turn()
 	_bankrupt()
 	_victory()
+	_hit()
+	_card()
+	_cell()
+	_siren()
 	quit()
 
 
@@ -132,6 +136,48 @@ func _victory() -> void:
 	for beat: float in [0.0, 0.45, 0.9]:
 		_tone(beat, 0.3, 78.0, 0.7, 11.0)
 	_save("victory")
+
+
+## The blow under a large face.
+func _hit() -> void:
+	_start(0.6)
+	_noise(0.0, 0.04, 0.8, 0.6)
+	for index: int in int(0.5 * RATE):
+		var time := float(index) / RATE
+		_mix(time, 0.95 * exp(-8.0 * time) * sin(TAU * (46.0 + 90.0 * exp(-26.0 * time)) * time))
+	_noise(0.03, 0.22, 0.5, 0.1)
+	_save("hit")
+
+
+## A card leaves the pile and turns over.
+func _card() -> void:
+	_start(0.34)
+	_noise(0.0, 0.09, 0.5, 0.75)
+	_noise(0.17, 0.03, 0.9, 0.9)
+	_noise(0.2, 0.09, 0.4, 0.45)
+	_save("card")
+
+
+## Iron door.
+func _cell() -> void:
+	_start(1.1)
+	_noise(0.0, 0.05, 0.7, 0.4)
+	for strike: Vector2 in [Vector2(0.0, 1.0), Vector2(0.16, 0.55)]:
+		for partial: Vector2 in [Vector2(147, 0.5), Vector2(389, 0.3), Vector2(631, 0.24), Vector2(1013, 0.16), Vector2(1687, 0.1)]:
+			_tone(strike.x, 0.9, partial.x, partial.y * strike.y, 5.0)
+	_save("cell")
+
+
+## Something happened to the whole city.
+func _siren() -> void:
+	_start(1.2)
+	var turn := 0.0
+	for index: int in int(1.15 * RATE):
+		var time := float(index) / RATE
+		turn += TAU * (620.0 + 230.0 * sin(TAU * 1.7 * time - PI / 2.0)) / RATE
+		var volume := minf(1.0, time * 9.0) * minf(1.0, (1.15 - time) * 4.0)
+		_mix(time, volume * (0.3 * sin(turn) + 0.12 * sin(turn * 2.0) + 0.06 * sin(turn * 3.0)))
+	_save("siren")
 
 
 func _start(seconds: float) -> void:
