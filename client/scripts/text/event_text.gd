@@ -1,78 +1,137 @@
 class_name EventText
 extends RefCounted
-## One line of Portuguese for each public event of the match.
+## One line of Portuguese for each public event of the match. Empty means nothing to tell.
 
 
 static func describe(event: Dictionary, data: MatchData) -> String:
-	var who: String = data.player_name(event.get("player", MatchData.NOBODY))
+	var who := data.player_name(_id(event.get("player")))
 	match String(event["event"]):
 		"dice_rolled":
 			var dice: Array = event["dice"]
-			var stop: Dictionary = data.spaces()[event["to"]]
-			return "%s tirou %d e %d e parou em %s." % [who, dice[0], dice[1], stop["name"]]
+			var stop := data.space_name(event["to"])
+			if event["from"] == event["to"]:
+				return "%s tirou %d e %d." % [who, dice[0], dice[1]]
+			return "%s tirou %d e %d e parou em %s." % [who, dice[0], dice[1], stop]
+		"player_moved":
+			return "%s foi parar em %s." % [who, data.space_name(event["to"])]
 		"salary_paid":
 			return "%s completou a volta e recebeu %s." % [who, _money(event)]
 		"refund_paid":
 			return "%s recebeu %s de restituição." % [who, _money(event)]
 		"property_bought":
-			var price := GameClient.short_money(event["price"])
-			return "%s comprou %s por %s." % [who, data.property_name(event["property"]), price]
+			return "%s comprou %s por %s." % [who, data.property_short(event["property"]), GameClient.short_money(event["price"])]
 		"purchase_declined":
-			return "%s deixou %s com o banco." % [who, data.property_name(event["property"])]
+			return "%s deixou %s com o banco." % [who, data.property_short(event["property"])]
 		"obligation_paid":
-			return "%s pagou %s para %s." % [who, _money(event), _creditor(event, data)]
+			return "%s pagou %s para %s." % [who, _money(event), data.name_of(event["creditor"])]
 		"obligation_pending":
-			return "%s deve %s para %s e precisa levantar dinheiro." % [
-				who, _money(event), _creditor(event, data)
-			]
+			return "%s deve %s para %s e precisa levantar dinheiro." % [who, _money(event), data.name_of(event["creditor"])]
 		"player_bankrupt":
-			return "%s faliu. As ruas voltaram para o banco." % who
+			return "%s faliu. Os títulos voltaram para o banco." % who
+		"player_removed":
+			return "%s saiu da mesa por votação." % who
 		"match_finished":
 			return "%s venceu a partida!" % data.player_name(event["winner"])
+		"city_event":
+			return "%s! %s" % [Cards.title(event["code"]), Cards.face(event["code"]).rule]
+		"city_event_ended":
+			return "%s acabou." % Cards.title(event["code"])
+	return _describe_deal(event, data) if event.has("negotiation") or event.has("terms") else _describe_rest(event, data, who)
+
+
+static func _describe_deal(event: Dictionary, data: MatchData) -> String:
+	var buyer := data.player_name(_id(event.get("buyer")))
+	var owner := data.player_name(_id(event.get("owner")))
+	match String(event["event"]):
 		"offer_published":
-			return "%s fez uma proposta para %s." % [_buyer(event, data), _owner(event, data)]
+			return "%s fez uma proposta para %s." % [buyer, owner]
 		"offer_countered":
 			return "%s fez uma contraproposta." % data.player_name(event["by"])
 		"window_opened":
-			return "%s aceitou. Alguém paga mais?" % data.player_name(event["by"])
+			return "%s pré-aceitou. Alguém paga mais?" % data.player_name(event["by"])
 		"rival_offer":
-			return "Espera! %s entrou na disputa." % _buyer(event, data)
+			return "%s entrou na disputa." % buyer
 		"offer_expired":
-			return "A oferta de %s perdeu a validade." % _buyer(event, data)
+			return "A oferta de %s perdeu a validade." % buyer
 		"decision_pending":
-			return "Tempo esgotado. %s decide." % _owner(event, data)
+			return "Tempo esgotado. %s escolhe." % owner
 		"deal_closed":
-			var terms: Dictionary = event["terms"]
-			return "Negócio fechado: %s ficou com %s." % [
-				_buyer(event, data), data.property_names(terms["receives"]["properties"])
-			]
+			return "Negócio fechado: %s ficou com %s." % [buyer, data.property_names(event["terms"]["receives"]["properties"])]
+		"sale_published":
+			return "%s anunciou %s." % [owner, data.property_names(event["terms"]["receives"]["properties"])]
 		"negotiation_closed":
-			return _closing(event["reason"])
+			return {
+				"refused": "Proposta recusada.", "withdrawn": "Proposta retirada.", "owner_kept": "O dono desistiu de vender.",
+			}.get(event["reason"], "A negociação caiu: as condições mudaram.")
 	return ""
 
 
-static func _closing(reason: String) -> String:
-	match reason:
-		"refused":
-			return "Proposta recusada."
-		"withdrawn":
-			return "Proposta retirada."
-		"owner_kept":
-			return "O dono desistiu de vender."
-	return "A negociação caiu: as condições mudaram."
+static func _describe_rest(event: Dictionary, data: MatchData, who: String) -> String:
+	var lender := data.name_of(event.get("lender", event.get("creditor")))
+	var borrower := data.player_name(_id(event.get("borrower", event.get("debtor"))))
+	match String(event["event"]):
+		"building_raised":
+			return "%s ergueu obra nível %d em %s." % [who, event["level"], data.property_short(event["property"])]
+		"building_sold":
+			return "%s vendeu um nível da obra em %s." % [who, data.property_short(event["property"])]
+		"permit_requested":
+			return "%s pediu licença para construir em %s." % [data.player_name(event["from"]), data.property_short(event["property"])]
+		"permit_answered":
+			return "%s %s a obra em %s." % [data.player_name(event["by"]), "liberou" if event["accepted"] else "negou", data.property_short(event["property"])]
+		"bank_loan_taken":
+			return "%s pegou dinheiro com o banco." % who
+		"loan_proposed":
+			return "%s e %s estão conversando sobre dinheiro." % [lender, borrower]
+		"loan_refused":
+			return "Empréstimo recusado."
+		"loan_signed":
+			return "%s emprestou dinheiro para %s." % [lender, borrower]
+		"installment_late":
+			return "%s atrasou uma parcela." % who
+		"foreclosed":
+			return "%s perdeu %s, que estava em garantia." % [borrower, data.property_short(event["property"])]
+		"debt_forgiven":
+			return "%s perdoou %s de %s." % [lender, _money(event), borrower]
+		"installments_agreed":
+			return "%s aceitou receber de %s em parcelas." % [lender, borrower]
+		"card_drawn":
+			return "%s guardou uma carta." % who if event.get("code") == null else "%s tirou %s." % [who, Cards.title(event["code"])]
+		"attack_opened":
+			return "%s jogou %s em %s!" % [data.player_name(event["by"]), Cards.title(event["code"]), _target(event, data)]
+		"attack_blocked":
+			return "%s mostrou Tá no papel. Nada aconteceu." % data.player_name(event["by"])
+		"attack_landed":
+			return "%s pegou em %s." % [Cards.title(event["code"]), _target(event, data)]
+		"card_effect":
+			return "%s usou %s." % [who, Cards.title(event["code"])]
+		"sent_to_jail":
+			return "%s foi para a prisão." % who
+		"released_from_jail":
+			return _describe_release(event, data, who)
+	return ""
+
+
+static func _describe_release(event: Dictionary, data: MatchData, who: String) -> String:
+	match String(event["reason"]):
+		"dice":
+			return "%s tirou dupla e saiu da prisão." % who
+		"card":
+			return "%s saiu com habeas corpus." % who
+		"time":
+			return "O prazo acabou: %s sai e deve a fiança." % who
+	var payer := _id(event["paid_by"])
+	return "%s pagou a própria fiança." % who if payer in [_id(event["player"]), MatchData.NOBODY] else "%s pagou a fiança de %s." % [data.player_name(payer), who]
+
+
+static func _target(event: Dictionary, data: MatchData) -> String:
+	if event.get("target_property") != null:
+		return data.property_short(event["target_property"])
+	return data.player_name(_id(event.get("target_player")))
 
 
 static func _money(event: Dictionary) -> String:
 	return GameClient.short_money(event["amount"])
 
 
-static func _creditor(event: Dictionary, data: MatchData) -> String:
-	return "o banco" if event["creditor"] == null else data.player_name(event["creditor"])
-
-
-static func _buyer(event: Dictionary, data: MatchData) -> String:
-	return data.player_name(event["buyer"])
-
-
-static func _owner(event: Dictionary, data: MatchData) -> String:
-	return data.player_name(event["owner"])
+static func _id(who: Variant) -> int:
+	return MatchData.NOBODY if who == null else int(who)

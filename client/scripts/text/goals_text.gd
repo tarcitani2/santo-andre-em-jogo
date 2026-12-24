@@ -39,8 +39,9 @@ static func neighborhoods(count: int) -> String:
 	return "1 bairro" if count == 1 else "%d bairros" % count
 
 
-static func streets(count: int) -> String:
-	return "1 rua" if count == 1 else "%d ruas" % count
+## Streets and companies together.
+static func titles(count: int) -> String:
+	return "1 título" if count == 1 else "%d títulos" % count
 
 
 ## Minutes and seconds, always rounded up so that zero really means the end.
