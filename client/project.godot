@@ -47,3 +47,7 @@ sky_color={
 "type": "color",
 "value": Color(0.36, 0.72, 0.85, 1)
 }
+night={
+"type": "float",
+"value": 0.0
+}

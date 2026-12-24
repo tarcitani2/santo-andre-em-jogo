@@ -3,12 +3,16 @@ extends RefCounted
 ## Typed reading of what the server sent. It never computes a rule or an official value.
 
 const NOBODY := -1
+const BANK := "o banco"
 
 var me: int = NOBODY
 var room: Dictionary = {}
 var board: Dictionary = {}
 var view: Dictionary = {}
+## Board space of each property, in the order the server uses.
 var property_spaces: Array = []
+
+var _looks: Dictionary[int, Appearance] = {}
 
 
 func start(match_start: Dictionary) -> void:
@@ -16,6 +20,13 @@ func start(match_start: Dictionary) -> void:
 	property_spaces = match_start["property_spaces"]
 	view = match_start["view"]
 
+
+func set_room(next: Dictionary) -> void:
+	room = next
+	_looks.clear()
+
+
+# --- People ---
 
 func members() -> Array:
 	return room.get("members", [])
@@ -32,63 +43,152 @@ func player_name(id: int) -> String:
 	return member(id).get("name", "Alguém")
 
 
+## "Você" where the sentence is about whoever is reading.
+func you_or_name(id: int) -> String:
+	return "Você" if id == me else player_name(id)
+
+
 func player_color(id: int) -> Color:
-	return Cast.person(member(id).get("avatar", NOBODY)).coat
+	return Palette.person(member(id).get("color", NOBODY))
+
+
+func look(id: int) -> Appearance:
+	if not _looks.has(id):
+		_looks[id] = Appearance.from(member(id).get("appearance", {}))
+	return _looks[id]
+
+
+## What the acting needs to put somebody on the scene.
+func person(id: int) -> Dictionary:
+	return {"id": id, "name": player_name(id), "look": look(id), "color": player_color(id)}
+
+
+func is_connected_now(id: int) -> bool:
+	return member(id).get("connected", false)
 
 
 func is_host() -> bool:
 	return room.get("host") == me
 
 
+# --- Board ---
+
 func spaces() -> Array:
 	return board["spaces"]
 
 
-func neighborhood_color(id: String) -> Color:
+func space_name(index: int) -> String:
+	return spaces()[index]["name"]
+
+
+func neighborhood(id: String) -> Dictionary:
 	for item: Dictionary in board["neighborhoods"]:
 		if item["id"] == id:
-			return Color(String(item["color"]))
-	return Palette.NEUTRAL
+			return item
+	return {"id": id, "name": id, "color": "#8b8fa6"}
 
 
 func property_count() -> int:
 	return property_spaces.size()
 
 
+func space_of(property: int) -> int:
+	return property_spaces[property]
+
+
+func property_at(space: int) -> int:
+	return property_spaces.find(space)
+
+
+func deed(property: int) -> Dictionary:
+	return spaces()[property_spaces[property]]
+
+
+func is_company(property: int) -> bool:
+	return deed(property)["kind"] == "company"
+
+
 func property_name(property: int) -> String:
-	return spaces()[property_spaces[property]]["name"]
+	return deed(property)["name"]
+
+
+func property_short(property: int) -> String:
+	return deed(property).get("short", deed(property)["name"])
 
 
 func property_names(ids: Array) -> String:
 	var names: Array[String] = []
 	for id: int in ids:
-		names.append(property_name(id))
+		names.append(property_short(id))
 	return ", ".join(names)
 
 
+func property_color(property: int) -> Color:
+	var space := deed(property)
+	return Color(String(neighborhood(space["neighborhood"])["color"])) if space["kind"] == "street" else Palette.TRANSIT
+
+
+func streets_of_neighborhood(id: String) -> Array[int]:
+	var result: Array[int] = []
+	for property: int in property_count():
+		if deed(property).get("neighborhood", "") == id:
+			result.append(property)
+	return result
+
+
+# --- State ---
+
+func title(property: int) -> Dictionary:
+	return view["properties"][property]
+
+
 func owner_of(property: int) -> int:
-	var holder: Variant = view["properties"][property]["owner"]
-	return NOBODY if holder == null else int(holder)
+	return _id(title(property)["owner"])
 
 
 func quote(property: int) -> int:
-	return view["properties"][property]["quote"]
+	return title(property)["quote"]
 
 
 func rent(property: int) -> int:
-	return view["properties"][property]["rent"]
+	return title(property)["rent"]
 
 
-func properties_of(player: int) -> Array[int]:
+## Level of the works, from 0 to 3.
+func level(property: int) -> int:
+	var building: Variant = title(property).get("building")
+	return 0 if building == null else int(building["level"])
+
+
+func properties_of(id: int) -> Array[int]:
 	var result: Array[int] = []
-	for id: int in property_count():
-		if owner_of(id) == player:
-			result.append(id)
+	for property: int in property_count():
+		if owner_of(property) == id:
+			result.append(property)
 	return result
+
+
+func player(id: int) -> Dictionary:
+	for item: Dictionary in view["players"]:
+		if item["id"] == id:
+			return item
+	return {}
 
 
 func my_cash() -> int:
 	return view["my_cash"]
+
+
+func my_worth() -> int:
+	return view.get("my_net_worth", 0)
+
+
+func my_cards() -> Array:
+	return view.get("my_cards", [])
+
+
+func my_loans() -> Array:
+	return view.get("my_loans", [])
 
 
 func turn() -> int:
@@ -103,25 +203,73 @@ func phase() -> Dictionary:
 	return view["phase"]
 
 
+func phase_kind() -> String:
+	return view["phase"]["kind"]
+
+
+func debt() -> Dictionary:
+	return phase().get("debt", {})
+
+
+func debt_creditor() -> int:
+	return _id(debt().get("creditor"))
+
+
 func negotiations() -> Array:
 	return view["negotiations"]
+
+
+func sales() -> Array:
+	return view.get("sales", [])
 
 
 func has_open_window() -> bool:
 	return negotiations().any(func(item: Dictionary) -> bool: return item["stage"]["stage"] == "window")
 
 
-func is_bankrupt(player: int) -> bool:
-	for item: Dictionary in view["players"]:
-		if item["id"] == player:
-			return item["bankrupt"]
-	return false
+## The dispute that deserves the centre of the table: a window first, then a pending choice.
+func hot_negotiation() -> Dictionary:
+	for stage: String in ["window", "deciding"]:
+		for item: Dictionary in negotiations():
+			if item["stage"]["stage"] == stage:
+				return item
+	return {}
 
 
-func describe_side(bundle: Dictionary) -> String:
+func is_bankrupt(id: int) -> bool:
+	return player(id).get("bankrupt", false)
+
+
+func is_jailed(id: int) -> bool:
+	return player(id).get("jailed") != null
+
+
+func city() -> Dictionary:
+	return view.get("city", {"weather": "clear", "events": []})
+
+
+func name_of(who: Variant) -> String:
+	return BANK if _id(who) == NOBODY else player_name(_id(who))
+
+
+## Cash, streets, cards, credits, passes and shares of one side of a deal, one item per line.
+func describe_side(bundle: Dictionary) -> Array[String]:
 	var parts: Array[String] = []
-	if bundle["cash"] > 0:
+	if bundle.get("cash", 0) > 0:
 		parts.append(GameClient.format_money(bundle["cash"]))
-	if not bundle["properties"].is_empty():
-		parts.append(property_names(bundle["properties"]))
-	return " + ".join(parts) if not parts.is_empty() else "nada"
+	for property: int in bundle.get("properties", []):
+		parts.append(property_short(property))
+	var cards: int = bundle.get("cards", []).size()
+	if cards > 0:
+		parts.append("1 carta" if cards == 1 else "%d cartas" % cards)
+	for loan: int in bundle.get("loans", []):
+		parts.append("crédito nº %d" % loan)
+	for item: Dictionary in bundle.get("passes", []):
+		parts.append("%d visitas grátis em %s" % [item["visits"], property_short(item["property"])])
+	for item: Dictionary in bundle.get("shares", []):
+		parts.append("%d%% do aluguel de %s" % [int(item["bps"]) / 100, property_short(item["property"])])
+	return parts
+
+
+func _id(who: Variant) -> int:
+	return NOBODY if who == null else int(who)

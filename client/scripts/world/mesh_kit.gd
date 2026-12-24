@@ -3,7 +3,7 @@ extends RefCounted
 ## Flat shaded low poly shapes joined into one mesh, so a whole building is one draw call.
 
 static var _paint: ShaderMaterial
-static var _glow: StandardMaterial3D
+static var _glass: ShaderMaterial
 
 ## Applied to every shape added while it is set.
 var frame := Transform3D.IDENTITY
@@ -21,16 +21,16 @@ static func paint() -> ShaderMaterial:
 	return _paint
 
 
-## Windows and lamps. Stage raises the emission at night.
-static func glow() -> StandardMaterial3D:
-	if _glow == null:
-		_glow = StandardMaterial3D.new()
-		_glow.albedo_color = Color("5b7387")
-		_glow.emission_enabled = true
-		_glow.emission = Color("ffd98a")
-		_glow.emission_energy_multiplier = 0.0
-		_glow.roughness = 0.4
-	return _glow
+## Windows: sky by day, lamps by night.
+static func glass() -> ShaderMaterial:
+	if _glass == null:
+		_glass = ShaderMaterial.new()
+		_glass.shader = preload("res://shaders/vidro.gdshader")
+	return _glass
+
+
+func is_empty() -> bool:
+	return _points.is_empty()
 
 
 ## `base` is the centre of the bottom face. `taper` scales the top face.
