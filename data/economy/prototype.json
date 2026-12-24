@@ -3,5 +3,6 @@
   "starting_cash": 250000000,
   "salary": 20000000,
   "rent_rate": 3000,
-  "intervention_window_ms": 10000
+  "intervention_window_ms": 10000,
+  "default_goals": { "time_limit_ms": 2700000 }
 }

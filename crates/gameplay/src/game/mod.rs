@@ -2,6 +2,7 @@
 
 mod negotiation;
 mod turn;
+mod victory;
 
 use std::sync::Arc;
 
@@ -11,7 +12,7 @@ use sa_economy::{Ledger, quote, rent};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Board, GameCommand, GameError, GameEvent, PropertyView, PublicPlayer, RuleError, Rules,
+    Board, GameCommand, GameError, GameEvent, Goals, PropertyView, PublicPlayer, RuleError, Rules,
 };
 
 /// An obligation the current player could not pay on the spot. No creditor means the bank.
@@ -50,6 +51,7 @@ struct Title {
 pub struct Game {
     board: Arc<Board>,
     rules: Arc<Rules>,
+    goals: Goals,
     rng: GameRng,
     ledger: Ledger,
     players: Vec<Player>,
@@ -66,6 +68,7 @@ impl Game {
     pub fn new(
         board: Arc<Board>,
         rules: Arc<Rules>,
+        goals: Goals,
         seats: &[PlayerId],
         seed: u64,
     ) -> Result<Self, GameError> {
@@ -74,6 +77,7 @@ impl Game {
         if !(2..=6).contains(&seats.len()) || unique.len() != seats.len() {
             return Err(RuleError::InvalidSetup.into());
         }
+        goals.check(&rules, &board)?;
         let titles = board
             .properties()
             .iter()
@@ -105,6 +109,7 @@ impl Game {
             next_negotiation: 1,
             board,
             rules,
+            goals,
         })
     }
 
@@ -120,7 +125,8 @@ impl Game {
     ) -> Result<Vec<GameEvent>, GameError> {
         // The state is a few hundred bytes. Working on a copy makes every command atomic.
         let mut next = self.clone();
-        let events = next.execute(actor, command, now)?;
+        let mut events = next.execute(actor, command, now)?;
+        next.settle_goals(&mut events);
         *self = next;
         Ok(events)
     }
@@ -176,6 +182,11 @@ impl Game {
     }
 
     #[must_use]
+    pub const fn goals(&self) -> Goals {
+        self.goals
+    }
+
+    #[must_use]
     pub const fn turn(&self) -> PlayerId {
         self.turn
     }
@@ -218,6 +229,7 @@ impl Game {
                 id: player.id,
                 position: player.position,
                 bankrupt: player.bankrupt,
+                neighborhoods: self.whole_neighborhoods(player.id),
             })
             .collect()
     }

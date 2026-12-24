@@ -15,9 +15,22 @@ const MAX_OPEN_OFFERS_PER_BUYER: usize = 3;
 type Outcome = Result<(), GameError>;
 
 impl Game {
-    /// Resolves windows that expired by `now`. Safe to call at any time, any number of times.
+    /// Resolves windows that expired by `now` and then the time limit of the match.
+    /// Safe to call at any time, any number of times.
     pub fn advance(&mut self, now: LogicalTime) -> Vec<GameEvent> {
         let mut events = Vec::new();
+        if self.is_finished() {
+            return events;
+        }
+        // A window that would close after the end of the match never closes.
+        let limit = self.goals.deadline();
+        self.close_windows(limit.map_or(now, |limit| now.min(limit)), &mut events);
+        self.settle_goals(&mut events);
+        self.settle_time(now, &mut events);
+        events
+    }
+
+    fn close_windows(&mut self, now: LogicalTime, events: &mut Vec<GameEvent>) {
         for index in 0..self.negotiations.len() {
             // At most one window exists, so stopping after the first expiry is enough.
             let negotiation = &mut self.negotiations[index];
@@ -32,12 +45,11 @@ impl Game {
                     break;
                 }
                 WindowOutcome::Execute(offer) => {
-                    self.settle(id, owner, &offer, &mut events);
+                    self.settle(id, owner, &offer, events);
                     break;
                 }
             }
         }
-        events
     }
 
     /// When [`Game::advance`] will next have something to do.
@@ -49,6 +61,7 @@ impl Game {
                 Stage::Window { closes_at } => Some(closes_at),
                 Stage::Open { .. } | Stage::Deciding => None,
             })
+            .chain(self.goals.deadline())
             .min()
     }
 

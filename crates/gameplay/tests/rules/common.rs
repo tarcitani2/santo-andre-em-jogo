@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use sa_contracts::{Bundle, Terms};
 use sa_domain::{LogicalTime, Money, PlayerId, PropertyId};
-use sa_gameplay::{Board, Game, GameCommand, Phase, Rules};
+use sa_gameplay::{Board, Game, GameCommand, Goals, Phase, Rules};
 
 pub const T0: LogicalTime = LogicalTime(0);
 
@@ -18,8 +18,12 @@ pub fn rules() -> Arc<Rules> {
 }
 
 pub fn new_game(players: u8, seed: u64) -> Game {
+    new_game_with(Goals::default(), players, seed)
+}
+
+pub fn new_game_with(goals: Goals, players: u8, seed: u64) -> Game {
     let seats: Vec<PlayerId> = (0..players).map(PlayerId).collect();
-    Game::new(board(), rules(), &seats, seed).unwrap()
+    Game::new(board(), rules(), goals, &seats, seed).unwrap()
 }
 
 pub fn money(reais: i64) -> Money {
@@ -46,7 +50,7 @@ pub fn play_until(game: &mut Game, done: impl Fn(&Game) -> bool) {
     );
 }
 
-pub fn try_play_until(game: &mut Game, done: impl Fn(&Game) -> bool) -> bool {
+pub fn try_play_until(game: &mut Game, mut done: impl FnMut(&Game) -> bool) -> bool {
     for _ in 0..2_000 {
         if done(game) {
             return true;

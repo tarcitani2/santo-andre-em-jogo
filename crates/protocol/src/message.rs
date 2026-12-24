@@ -1,5 +1,5 @@
 use sa_domain::PlayerId;
-use sa_gameplay::{Board, GameCommand, GameEvent, PlayerView};
+use sa_gameplay::{Board, GameCommand, GameEvent, Goals, PlayerView};
 use serde::{Deserialize, Serialize};
 
 /// How a connection asks for a seat.
@@ -36,12 +36,22 @@ pub enum ClientMessage {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum RoomCommand {
-    SetReady { ready: bool },
-    SetAvatar { avatar: u8 },
+    SetReady {
+        ready: bool,
+    },
+    SetAvatar {
+        avatar: u8,
+    },
+    /// The host chooses how the next match can be won.
+    SetGoals {
+        goals: Goals,
+    },
     StartMatch,
     CloseRoom,
     Leave,
-    Play { command: GameCommand },
+    Play {
+        command: GameCommand,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -93,6 +103,7 @@ pub struct RoomView {
     pub name: String,
     pub max_players: u8,
     pub has_password: bool,
+    pub goals: Goals,
     pub stage: RoomStage,
     pub host: Option<PlayerId>,
     pub members: Vec<MemberView>,

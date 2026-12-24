@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use godot::prelude::*;
 use sa_net_client::{Connection, ConnectionEvent};
 use sa_protocol::{
-    Bundle, Entry, GameCommand, Money, NegotiationId, OfferId, PlayerId, PropertyId, RoomCommand,
-    ServerMessage, Terms,
+    Bundle, Entry, GameCommand, Goals, Money, NegotiationId, OfferId, PlayerId, PropertyId,
+    RoomCommand, ServerMessage, Terms,
 };
 
 use crate::convert::{to_array, to_dictionary};
@@ -206,6 +206,22 @@ impl GameClient {
         self.send(RoomCommand::SetAvatar {
             avatar: u8::try_from(avatar).unwrap_or(u8::MAX),
         });
+    }
+
+    /// Zero turns a goal off.
+    #[func]
+    fn set_goals(&mut self, minutes: i64, net_worth_cents: i64, neighborhoods: i64) {
+        let goals = Goals {
+            time_limit_ms: u64::try_from(minutes)
+                .ok()
+                .filter(|&it| it > 0)
+                .map(|it| it.saturating_mul(60_000)),
+            net_worth: Money::from_cents(net_worth_cents)
+                .ok()
+                .filter(|it| !it.is_zero()),
+            neighborhoods: u8::try_from(neighborhoods).ok().filter(|&it| it > 0),
+        };
+        self.send(RoomCommand::SetGoals { goals });
     }
 
     #[func]

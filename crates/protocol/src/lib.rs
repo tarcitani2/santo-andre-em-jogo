@@ -17,9 +17,9 @@ pub use name::clean_name;
 // Vocabulary of the messages, so clients depend on this crate and never on the rules.
 pub use sa_contracts::{Bundle, Terms};
 pub use sa_domain::{Money, NegotiationId, OfferId, PlayerId, PropertyId};
-pub use sa_gameplay::{GameCommand, GameEvent, PlayerView};
+pub use sa_gameplay::{GameCommand, GameEvent, Goals, PlayerView};
 
-pub const PROTOCOL_VERSION: u32 = 1;
+pub const PROTOCOL_VERSION: u32 = 2;
 pub const DEFAULT_PORT: u16 = 40_240;
 
 /// Largest payload a client may send. Real commands stay below 1 KiB.

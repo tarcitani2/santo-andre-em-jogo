@@ -7,6 +7,7 @@ extends Node
 
 const TIMEOUT_SECONDS := 25.0
 const TURNS_AFTER_RETURN := 6
+const MINUTES := 30
 
 var _role: String = ""
 var _folder: String = ""
@@ -68,6 +69,11 @@ func _enter_room() -> void:
 
 func _start_match() -> void:
 	var lobby: LobbyScreen = main.get("lobby")
+	if _role == "host":
+		lobby.time_goal.select(lobby.time_goal.get_item_index(MINUTES))
+		lobby.time_goal.item_selected.emit(lobby.time_goal.selected)
+	# A new goal asks everyone to confirm again, so nobody confirms before it arrives.
+	await _until(func() -> bool: return _data().room["goals"]["time_limit_ms"] == MINUTES * GoalsText.MINUTE_MS, "goals")
 	if _role == "host":
 		await _until(func() -> bool:
 			return _data().members().size() == _clients and not lobby.start_button.disabled, "everyone ready")

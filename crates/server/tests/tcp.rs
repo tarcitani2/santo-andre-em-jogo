@@ -10,7 +10,9 @@ use std::time::{Duration, Instant};
 use sa_domain::PlayerId;
 use sa_gameplay::{GameCommand, Phase, PlayerView};
 use sa_net_client::{CloseCause, Connection, ConnectionEvent};
-use sa_protocol::{Entry, FrameDecoder, MAX_SERVER_FRAME, RoomCommand, ServerMessage};
+use sa_protocol::{
+    Entry, FrameDecoder, MAX_SERVER_FRAME, PROTOCOL_VERSION, RoomCommand, ServerMessage,
+};
 use sa_server::config::{Content, ServerConfig};
 use sa_server::net;
 use sa_server::room::Room;
@@ -189,7 +191,9 @@ fn a_dropped_client_takes_its_seat_back() {
 #[test]
 fn hostile_connections_are_refused_and_the_server_survives() {
     let address = start_server(any_port());
-    let hello = r#"{"type":"hello","protocol":1,"entry":{"kind":"join","name":"Eva","password":null,"host_token":null}}"#;
+    let hello = &format!(
+        r#"{{"type":"hello","protocol":{PROTOCOL_VERSION},"entry":{{"kind":"join","name":"Eva","password":null,"host_token":null}}}}"#
+    );
     let malformed = Some("malformed_message".to_string());
 
     let attacks: Vec<(Vec<u8>, Option<String>)> = vec![
@@ -201,7 +205,7 @@ fn hostile_connections_are_refused_and_the_server_survives() {
         (frame("{}"), malformed.clone()),
         (frame(r#"{"type":"ping"}"#), malformed.clone()),
         (
-            frame(&hello.replace(":1,", ":999,")),
+            frame(&hello.replace(&format!(":{PROTOCOL_VERSION},"), ":999,")),
             Some("incompatible_protocol".into()),
         ),
         ([frame(hello), frame(hello)].concat(), malformed.clone()),

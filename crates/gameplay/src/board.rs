@@ -103,6 +103,15 @@ impl Board {
         u8::try_from(index).ok().map(PropertyId)
     }
 
+    #[must_use]
+    pub fn neighborhood_of(&self, property: PropertyId) -> Option<&str> {
+        let space = self.properties.get(property.index())?.space;
+        match self.spaces.get(space)? {
+            Space::Street { neighborhood, .. } => Some(neighborhood),
+            _ => None,
+        }
+    }
+
     fn validate(&self) -> Result<(), String> {
         if !(2..=MAX_SPACES).contains(&self.spaces.len()) {
             return Err(format!(

@@ -430,19 +430,24 @@ fn t09_an_unpaid_obligation_can_be_rescued_or_ends_in_bankruptcy() {
 #[test]
 fn t12_a_view_contains_no_private_data_of_others() {
     let (game, _, _) = match_with_owner();
-    let balances: Vec<_> = (0..4)
-        .map(|id| game.balance(PlayerId(id)).cents())
+    let secrets: Vec<_> = (0..4)
+        .map(PlayerId)
+        .flat_map(|id| [game.balance(id), game.net_worth(id)])
+        .map(|amount| amount.cents().to_string())
         .collect();
     for me in 0..4u8 {
-        let json = serde_json::to_string(&game.view_for(PlayerId(me), T0)).unwrap();
-        assert_eq!(json.matches("cash").count(), 1, "only my_cash may appear");
-        for (other, cents) in balances.iter().enumerate() {
-            if *cents != balances[usize::from(me)] {
-                assert!(
-                    !json.contains(&cents.to_string()),
-                    "seat {me} can read seat {other}"
-                );
-            }
+        let view = game.view_for(PlayerId(me), T0);
+        let mut json = serde_json::to_value(view).unwrap();
+        let fields = json.as_object_mut().unwrap();
+        assert!(fields.remove("my_cash").is_some() && fields.remove("my_net_worth").is_some());
+        // Without one's own two fields, no balance or net worth is left, not even one's own.
+        let rest = json.to_string();
+        assert_eq!(rest.matches("cash").count(), 0);
+        for secret in &secrets {
+            assert!(
+                !rest.contains(secret.as_str()),
+                "seat {me} can read {secret}"
+            );
         }
     }
 }

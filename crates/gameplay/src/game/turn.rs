@@ -4,7 +4,7 @@ use sa_domain::{Money, PlayerId, PropertyId};
 use sa_economy::{Account, Transfer};
 
 use super::{Debt, Game, Phase};
-use crate::{GameError, GameEvent, RuleError, Space};
+use crate::{FinishReason, GameError, GameEvent, RuleError, Space};
 
 type Outcome = Result<(), GameError>;
 
@@ -212,9 +212,7 @@ impl Game {
         let Some(&next) = active.first() else { return };
         self.turn = next;
         if active.len() == 1 {
-            self.phase = Phase::Finished { winner: next };
-            self.negotiations.clear();
-            events.push(GameEvent::MatchFinished { winner: next });
+            self.finish(next, FinishReason::LastStanding, events);
         } else {
             self.phase = Phase::AwaitingRoll;
             events.push(GameEvent::TurnStarted { player: next });

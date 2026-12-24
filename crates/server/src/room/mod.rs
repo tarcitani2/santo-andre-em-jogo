@@ -10,6 +10,8 @@ use std::collections::VecDeque;
 use sa_domain::PlayerId;
 use sa_protocol::{Entry, MemberView, RoomCommand, RoomError, RoomStage, RoomView, ServerMessage};
 
+use sa_gameplay::Goals;
+
 use crate::config::{Content, ServerConfig};
 use play::Play;
 use seat::{Replay, Seat};
@@ -39,6 +41,7 @@ pub struct Room {
     entropy: Entropy,
     seats: Vec<Seat>,
     host: Option<PlayerId>,
+    goals: Goals,
     play: Option<Play>,
     output: VecDeque<Output>,
 }
@@ -47,6 +50,7 @@ impl Room {
     #[must_use]
     pub fn new(config: ServerConfig, content: Content, entropy: Entropy) -> Self {
         Self {
+            goals: content.rules.default_goals,
             config,
             content,
             entropy,
@@ -134,6 +138,7 @@ impl Room {
             RoomCommand::Play { command } => self.play_command(me, command, now),
             RoomCommand::SetReady { ready } => self.set_ready(me, ready, now).map_err(code),
             RoomCommand::SetAvatar { avatar } => self.set_avatar(me, avatar, now).map_err(code),
+            RoomCommand::SetGoals { goals } => self.set_goals(me, goals, now),
             RoomCommand::StartMatch => self.start_match(me, now),
             RoomCommand::CloseRoom => self.close_room(me).map_err(code),
             RoomCommand::Leave => {
@@ -148,6 +153,7 @@ impl Room {
             name: self.config.room_name.clone(),
             max_players: self.config.max_players,
             has_password: self.config.password.is_some(),
+            goals: self.goals,
             stage: if self.play.is_some() {
                 RoomStage::Match
             } else {

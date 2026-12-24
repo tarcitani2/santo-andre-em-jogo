@@ -1,6 +1,7 @@
 //! Seats, passwords and readiness.
 
 use sa_domain::PlayerId;
+use sa_gameplay::{Goals, RuleError};
 use sa_protocol::{AVATAR_COUNT, RoomError, clean_name};
 
 use super::seat::{CommandLog, PAUSE_BUDGET_MS, Seat};
@@ -120,6 +121,28 @@ impl Room {
         }
         if let Some(seat) = self.seat_mut(me) {
             seat.avatar = avatar;
+        }
+        self.announce_room(now);
+        Ok(())
+    }
+
+    /// Everyone agreed to play for the previous goals, so changing them asks again.
+    pub(super) fn set_goals(
+        &mut self,
+        me: PlayerId,
+        goals: Goals,
+        now: WallMs,
+    ) -> Result<(), &'static str> {
+        self.check_host(me).map_err(RoomError::code)?;
+        self.check_lobby().map_err(RoomError::code)?;
+        goals
+            .check(&self.content.rules, &self.content.board)
+            .map_err(RuleError::code)?;
+        if goals != self.goals {
+            self.goals = goals;
+            for seat in &mut self.seats {
+                seat.ready = false;
+            }
         }
         self.announce_room(now);
         Ok(())

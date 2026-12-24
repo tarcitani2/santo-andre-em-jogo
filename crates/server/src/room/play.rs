@@ -68,7 +68,8 @@ impl Room {
             Arc::clone(&self.content.rules),
         );
         let seed = (self.entropy)();
-        let game = Game::new(board, rules, &players, seed).map_err(|error| error.code())?;
+        let game =
+            Game::new(board, rules, self.goals, &players, seed).map_err(|error| error.code())?;
         let clock = MatchClock {
             elapsed: 0,
             running_since: Some(now),

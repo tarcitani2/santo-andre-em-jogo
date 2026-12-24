@@ -16,6 +16,7 @@ sa_domain::error_codes! {
         TooManyOffers => "too_many_offers",
         UnknownNegotiation => "unknown_negotiation",
         InvalidSetup => "invalid_setup",
+        InvalidGoals => "invalid_goals",
     }
 }
 

@@ -3,3 +3,4 @@
 mod common;
 mod invariants;
 mod scenarios;
+mod victory;

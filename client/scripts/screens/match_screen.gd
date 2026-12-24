@@ -6,8 +6,9 @@ extends Control
 signal leave_requested
 signal settings_requested
 
-const LOG_LINES := 4
+const LOG_LINES := 3
 const CASH_CHANGE_SECONDS := 3.0
+const LAST_MINUTE_MS := 60_000
 ## How close the camera gets to a walk and to a dispute.
 const CLOSE_ON_TURN := 0.18
 const CLOSE_ON_WALK := 0.3
@@ -29,12 +30,17 @@ var _second_action: Callable
 var _winner: int = MatchData.NOBODY
 var _last_cash: int = 0
 var _was_my_turn := false
+## Local reading of the time limit. The official one belongs to the server.
+var _time_left_ms := -1.0
 ## Who received each offer seen so far. Closing events do not repeat it.
 var _offer_owners: Dictionary[int, int] = {}
 
 @onready var cash: Label = %Cash
 @onready var cash_change: Label = %CashChange
+@onready var worth: Label = %Worth
 @onready var players: VBoxContainer = %Players
+@onready var clock: Label = %Clock
+@onready var goals_text: Label = %Goals
 @onready var log_panel: PanelContainer = %LogPanel
 @onready var log_lines: VBoxContainer = %Log
 @onready var turn_panel: PanelContainer = %TurnPanel
@@ -63,10 +69,11 @@ func _ready() -> void:
 	negotiations.last_seconds.connect(func(second: int) -> void: Sounds.play(&"tick", 1.0 + (3 - second) * 0.12))
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not visible or _data == null or _data.view.is_empty():
 		return
 	_aim_camera()
+	_run_clock(delta)
 	var area := middle.get_global_rect()
 	for balloon: Balloon in balloons.get_children():
 		balloon.follow(_stage.camera.unproject_position(_board.head_of(balloon.speaker)), area)
@@ -124,6 +131,7 @@ func update_match(events: Array, data: MatchData) -> void:
 		if not line.is_empty():
 			_log.append(line)
 		if event["event"] == "dice_rolled":
+			_hush(event["player"])
 			var faces: Array = event["dice"]
 			dice.roll(faces[0], faces[1])
 			Sounds.play(&"dice")
@@ -154,6 +162,7 @@ func close_result() -> void:
 func _perform(event: Dictionary, delay: float) -> void:
 	if event["event"] == "match_finished":
 		_winner = event["winner"]
+		_fill_result(event)
 	var closed: int = _offer_owners.get(event.get("negotiation", -1), MatchData.NOBODY)
 	var lines := Banter.react(event, closed)
 	delay = maxf(delay, _board.seconds_until_arrival())
@@ -172,11 +181,16 @@ func _perform(event: Dictionary, delay: float) -> void:
 
 ## One balloon per person. The newest line wins.
 func _say(player: int, text: String) -> void:
+	_hush(player)
+	if not Preferences.calm:
+		balloons.add_child(Balloon.create(player, text))
+
+
+## A line about one place makes no sense at the next one.
+func _hush(player: int) -> void:
 	for balloon: Balloon in balloons.get_children():
 		if balloon.speaker == player:
 			balloon.free()
-	if not Preferences.calm:
-		balloons.add_child(Balloon.create(player, text))
 
 
 func _aim_camera() -> void:
@@ -201,15 +215,36 @@ func _refresh() -> void:
 	_board.refresh(_data)
 	negotiations.show_view(_data)
 	offer_button.disabled = _winner != MatchData.NOBODY or not _can_make_offer()
+	_refresh_goals()
 	_refresh_cash()
 	_refresh_log()
 	_refresh_players()
 	_refresh_turn()
 
 
+func _refresh_goals() -> void:
+	var left: Variant = _data.view["time_left_ms"]
+	_time_left_ms = -1.0 if left == null else float(left)
+	clock.visible = left != null
+	goals_text.text = GoalsText.reminder(_data.room["goals"])
+	goals_text.visible = not goals_text.text.is_empty()
+	_run_clock(0.0)
+
+
+## Runs between updates and stops with the table during a pause.
+func _run_clock(delta: float) -> void:
+	if _time_left_ms < 0.0:
+		return
+	if _data.room.get("pause") == null and _winner == MatchData.NOBODY:
+		_time_left_ms = maxf(0.0, _time_left_ms - delta * 1000.0)
+	clock.text = "Acaba em %s" % GoalsText.clock(int(_time_left_ms))
+	clock.modulate = Palette.POSTER if _time_left_ms <= LAST_MINUTE_MS else Color.WHITE
+
+
 func _refresh_cash() -> void:
 	var now := _data.my_cash()
 	cash.text = GameClient.format_money(now)
+	worth.text = "Patrimônio %s" % GameClient.format_money(_data.view["my_net_worth"])
 	if now == _last_cash:
 		return
 	var gained := now > _last_cash
@@ -273,13 +308,15 @@ func _draw_player(player: Dictionary) -> PanelContainer:
 	line.add_child(who)
 	var state := Label.new()
 	state.theme_type_variation = &"MutedDark" if in_turn else &"Muted"
-	var count := _data.properties_of(id).size()
+	var whole: int = player["neighborhoods"]
 	if player["bankrupt"]:
 		state.text = "faliu"
 	elif not is_connected:
 		state.text = "sem conexão"
 	else:
-		state.text = "1 rua" if count == 1 else "%d ruas" % count
+		var streets := GoalsText.streets(_data.properties_of(id).size())
+		state.text = streets if whole == 0 else GoalsText.neighborhoods(whole)
+		state.tooltip_text = streets
 	line.add_child(state)
 	return row
 
@@ -342,11 +379,37 @@ func _show_result() -> void:
 		child.queue_free()
 	face.add_child(Portrait.create(_data.member(_winner).get("avatar", MatchData.NOBODY), 120.0))
 	%WinnerText.text = "%s venceu!" % _data.player_name(_winner)
-	var streets := _data.properties_of(_winner).size()
 	for balloon: Node in balloons.get_children():
 		balloon.queue_free()
-	%WinnerNote.text = "Terminou com %s e sem dever nada a ninguém." % ("1 rua" if streets == 1 else "%d ruas" % streets)
 	result.show()
+
+
+## Only now does everyone see how much the others were worth.
+func _fill_result(event: Dictionary) -> void:
+	%WinnerNote.text = GoalsText.REASONS.get(event["reason"], "")
+	var rows: Node = %Standings
+	for child: Node in rows.get_children():
+		rows.remove_child(child)
+		child.queue_free()
+	for standing: Dictionary in event["standings"]:
+		var id: int = standing["player"]
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 10)
+		line.add_child(Portrait.create(_data.member(id).get("avatar", MatchData.NOBODY), 30.0))
+		_add_cell(line, _data.player_name(id), &"StrongDark").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_add_cell(line, "faliu" if standing["bankrupt"] else GoalsText.streets(standing["streets"]), &"MutedDark")
+		var total := _add_cell(line, GameClient.format_money(standing["net_worth"]), &"StrongDark")
+		total.custom_minimum_size.x = 158.0
+		total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		rows.add_child(line)
+
+
+func _add_cell(line: HBoxContainer, text: String, variation: StringName) -> Label:
+	var cell := Label.new()
+	cell.text = text
+	cell.theme_type_variation = variation
+	line.add_child(cell)
+	return cell
 
 
 func _set_actions(main_text: String, main: Callable, second_text: String, second: Callable) -> void:

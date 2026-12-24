@@ -6,12 +6,13 @@ use std::sync::Arc;
 use sa_contracts::{Bundle, Stage, Terms};
 use sa_domain::{BasisPoints, GameRng, LogicalTime, Money, PlayerId, PropertyId};
 
-use crate::{Board, Game, GameCommand, GameError, GameEvent, Phase, Rules};
+use crate::{Board, FinishReason, Game, GameCommand, GameError, GameEvent, Goals, Phase, Rules};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MatchReport {
     /// Absent when the turn limit came first.
     pub winner: Option<PlayerId>,
+    pub reason: Option<FinishReason>,
     pub turns: u32,
     pub deals: u32,
     pub refused_commands: u32,
@@ -21,12 +22,14 @@ pub struct MatchReport {
 pub fn play_match(
     board: Arc<Board>,
     rules: Arc<Rules>,
+    goals: Goals,
     players: u8,
     seed: u64,
     max_turns: u32,
 ) -> Result<MatchReport, String> {
     let seats: Vec<PlayerId> = (0..players).map(PlayerId).collect();
-    let mut game = Game::new(board, rules, &seats, seed).map_err(|error| error.to_string())?;
+    let mut game =
+        Game::new(board, rules, goals, &seats, seed).map_err(|error| error.to_string())?;
     let mut bots = GameRng::from_seed(!seed);
     let mut now = LogicalTime::default();
     let mut report = MatchReport::default();
@@ -54,7 +57,10 @@ pub fn play_match(
             match event {
                 GameEvent::TurnStarted { .. } => report.turns += 1,
                 GameEvent::DealClosed { .. } => report.deals += 1,
-                GameEvent::MatchFinished { winner } => report.winner = Some(winner),
+                GameEvent::MatchFinished { winner, reason, .. } => {
+                    report.winner = Some(winner);
+                    report.reason = Some(reason);
+                }
                 _ => {}
             }
         }

@@ -41,6 +41,7 @@ const BY_CODE: Dictionary[String, String] = {
 	"title_unavailable": "Uma das ruas mudou de dono.",
 	"too_many_offers": "Você já tem 3 propostas abertas.",
 	"unknown_negotiation": "Essa negociação já acabou.",
+	"invalid_goals": "Essas condições de vitória não servem para este tabuleiro.",
 	"invalid_setup": "Não foi possível montar a partida.",
 	"money_out_of_range": "Valor fora do limite.",
 	"insufficient_funds": "Seu saldo não cobre esse valor.",

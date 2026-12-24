@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use sa_contracts::{Bundle, Terms};
 use sa_domain::{Money, PlayerId, PropertyId};
-use sa_gameplay::{GameCommand, GameEvent, Phase, PlayerView};
+use sa_gameplay::{GameCommand, GameEvent, Goals, Phase, PlayerView};
 use sa_protocol::{Entry, RoomCommand, RoomError, RoomStage, RoomView, ServerMessage};
 use sa_server::config::{Content, ServerConfig};
 use sa_server::room::{LinkId, Output, Room};
@@ -527,6 +527,67 @@ fn a_drop_pauses_for_60_seconds_in_total_and_then_the_autopilot_plays() {
 }
 
 #[test]
+fn the_host_chooses_the_goals_and_everyone_confirms_again() {
+    let mut table = Table::open();
+    table.join(HOST, "Ana").unwrap();
+    table.join(GUEST, "Bia").unwrap();
+    let ready = RoomCommand::SetReady { ready: true };
+    table.send(GUEST, ready.clone(), 0).unwrap();
+    let goals = Goals {
+        time_limit_ms: Some(5 * 60_000),
+        ..Goals::default()
+    };
+    let choose = |goals| RoomCommand::SetGoals { goals };
+    assert_eq!(
+        table.send(GUEST, choose(goals), 0),
+        Err("host_only".to_string())
+    );
+    let impossible = Goals {
+        neighborhoods: Some(9),
+        ..goals
+    };
+    assert_eq!(
+        table.send(HOST, choose(impossible), 0),
+        Err("invalid_goals".to_string())
+    );
+    assert!(
+        table.room_view(GUEST).members[1].ready,
+        "a refusal changes nothing"
+    );
+    table.send(HOST, choose(goals), 0).unwrap();
+    assert_eq!(table.room_view(GUEST).goals, goals);
+    assert!(!table.room_view(GUEST).members[1].ready);
+
+    table.send(GUEST, ready, 0).unwrap();
+    table.send(HOST, RoomCommand::StartMatch, 0).unwrap();
+    assert_eq!(
+        table.send(HOST, choose(Goals::default()), 0),
+        Err("match_in_progress".to_string())
+    );
+    // A pause of 30 seconds postpones the end by 30 seconds.
+    let (_, token, _, _) = table.welcome(GUEST);
+    table.drop_link(GUEST, 100_000);
+    table.run_until(100_000, 130_000);
+    table.resume(LinkId(9), &token, 130_000).unwrap();
+    let finished = |table: &Table| {
+        let events = table.events(HOST);
+        events.iter().any(|event| {
+            matches!(event, GameEvent::MatchFinished { standings, .. } if standings.len() == 2)
+        })
+    };
+    table.run_until(130_000, 329_999);
+    assert!(!finished(&table));
+    table.run_until(329_999, 330_000);
+    assert!(finished(&table));
+    assert_eq!(table.room_view(HOST).stage, RoomStage::Lobby);
+    assert_eq!(
+        table.room_view(HOST).goals,
+        goals,
+        "kept for the next match"
+    );
+}
+
+#[test]
 fn time_with_nobody_connected_does_not_count_against_anyone() {
     let mut table = managed_table(Content::embedded().unwrap());
     table.send(HOST, RoomCommand::StartMatch, 0).unwrap();
@@ -748,7 +809,8 @@ fn t12_nobody_receives_the_secrets_of_others() {
             if let ServerMessage::MatchUpdated { view, .. } = message {
                 let json = serde_json::to_value(view).unwrap();
                 assert_eq!(json["me"], u64::from(table.welcome(mine).0.0));
-                assert!(json["players"][0].get("cash").is_none());
+                let public: Vec<_> = json["players"][0].as_object().unwrap().keys().collect();
+                assert_eq!(public, ["bankrupt", "id", "neighborhoods", "position"]);
             }
         }
     }

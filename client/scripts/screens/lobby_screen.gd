@@ -5,6 +5,10 @@ extends Control
 signal leave_requested
 
 const FACE_SIDE := 54.0
+const MINUTES: Array[int] = [0, 15, 30, 45, 60, 90]
+const WORTH_MILLIONS: Array[int] = [0, 5, 10, 15, 20]
+const NEIGHBORHOODS: Array[int] = [0, 1, 2, 3]
+const CENTS_PER_MILLION := 100_000_000
 
 var _client: GameClient
 var _stage: Stage
@@ -23,6 +27,11 @@ var _tags: Dictionary[int, Label] = {}
 @onready var leave_button: Button = %LeaveButton
 @onready var status: Label = %Status
 @onready var _tag_layer: Control = %Tags
+@onready var _goal_choices: GridContainer = %Choices
+@onready var _goal_lines: Label = %GoalLines
+@onready var time_goal: OptionButton = %TimeGoal
+@onready var _worth_goal: OptionButton = %WorthGoal
+@onready var _neighborhood_goal: OptionButton = %NeighborhoodGoal
 
 
 func _ready() -> void:
@@ -37,6 +46,9 @@ func _ready() -> void:
 		portrait.set_anchors_preset(PRESET_FULL_RECT)
 		face.add_child(portrait)
 		avatars.add_child(face)
+	_fill(time_goal, MINUTES, "sem limite", func(value: int) -> String: return "%d min" % value)
+	_fill(_worth_goal, WORTH_MILLIONS, "sem meta", func(value: int) -> String: return "R$ %d mi" % value)
+	_fill(_neighborhood_goal, NEIGHBORHOODS, "sem meta", GoalsText.neighborhoods)
 
 
 func _process(_delta: float) -> void:
@@ -57,6 +69,32 @@ func setup(client: GameClient, stage: Stage) -> void:
 		(avatars.get_child(index) as Button).pressed.connect(client.set_avatar.bind(index))
 
 
+func _fill(choice: OptionButton, values: Array[int], none: String, describe: Callable) -> void:
+	for value: int in values:
+		choice.add_item(none if value == 0 else str(describe.call(value)), value)
+	choice.item_selected.connect(_send_goals.unbind(1))
+
+
+func _send_goals() -> void:
+	_client.set_goals(
+		time_goal.get_selected_id(), _worth_goal.get_selected_id() * CENTS_PER_MILLION, _neighborhood_goal.get_selected_id())
+
+
+## The host sees choices and everyone else reads the result of them.
+func _show_goals(goals: Dictionary, can_choose: bool) -> void:
+	_goal_choices.visible = can_choose
+	var lines := GoalsText.lines(goals)
+	_goal_lines.text = "Quem ficar sozinho na mesa sempre vence." if can_choose else "\n".join(lines)
+	_goal_lines.theme_type_variation = &"Muted" if can_choose else &"Label"
+	_select(time_goal, goals["time_limit_ms"], GoalsText.MINUTE_MS)
+	_select(_worth_goal, goals["net_worth"], CENTS_PER_MILLION)
+	_select(_neighborhood_goal, goals["neighborhoods"], 1)
+
+
+func _select(choice: OptionButton, value: Variant, unit: int) -> void:
+	choice.select(choice.get_item_index(0 if value == null else int(value) / unit))
+
+
 func set_address(address: String) -> void:
 	_address = address
 
@@ -70,6 +108,7 @@ func show_room(data: MatchData) -> void:
 	room_title.text = room["name"]
 	address_row.visible = _client.is_hosting()
 	address_text.text = _address
+	_show_goals(room["goals"], data.is_host())
 	for child: Node in members.get_children():
 		members.remove_child(child)
 		child.queue_free()

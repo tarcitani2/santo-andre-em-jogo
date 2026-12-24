@@ -2,6 +2,8 @@ use sa_contracts::Terms;
 use sa_domain::{Dice, Money, NegotiationId, OfferId, PlayerId, PropertyId};
 use serde::{Deserialize, Serialize};
 
+use crate::{FinishReason, Standing};
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CloseReason {
@@ -56,8 +58,11 @@ pub enum GameEvent {
     PlayerBankrupt {
         player: PlayerId,
     },
+    /// The only event that reveals how much everyone is worth.
     MatchFinished {
         winner: PlayerId,
+        reason: FinishReason,
+        standings: Vec<Standing>,
     },
     OfferPublished {
         negotiation: NegotiationId,

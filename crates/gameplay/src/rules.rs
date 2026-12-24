@@ -1,6 +1,8 @@
 use sa_domain::{BasisPoints, Money};
 use serde::{Deserialize, Serialize};
 
+use crate::Goals;
+
 /// Tunable numbers. Loaded from `data/economy/`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -11,4 +13,6 @@ pub struct Rules {
     pub salary: Money,
     pub rent_rate: BasisPoints,
     pub intervention_window_ms: u64,
+    /// Goals of a new room, until the host chooses others.
+    pub default_goals: Goals,
 }

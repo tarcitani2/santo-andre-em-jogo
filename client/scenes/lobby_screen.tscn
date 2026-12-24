@@ -59,6 +59,47 @@ unique_name_in_owner = true
 theme_type_variation = &"Outdoor"
 theme_override_font_sizes/font_size = 19
 
+[node name="Goals" type="PanelContainer" parent="Margin/Columns/Left"]
+size_flags_horizontal = 0
+
+[node name="Rows" type="VBoxContainer" parent="Margin/Columns/Left/Goals"]
+theme_override_constants/separation = 8
+
+[node name="Heading" type="Label" parent="Margin/Columns/Left/Goals/Rows"]
+theme_type_variation = &"Strong"
+text = "Vence primeiro quem…"
+
+[node name="Choices" type="GridContainer" parent="Margin/Columns/Left/Goals/Rows"]
+unique_name_in_owner = true
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="TimeGoalLabel" type="Label" parent="Margin/Columns/Left/Goals/Rows/Choices"]
+text = "tiver mais patrimônio em"
+
+[node name="TimeGoal" type="OptionButton" parent="Margin/Columns/Left/Goals/Rows/Choices"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(136, 0)
+
+[node name="WorthGoalLabel" type="Label" parent="Margin/Columns/Left/Goals/Rows/Choices"]
+text = "juntar em patrimônio"
+
+[node name="WorthGoal" type="OptionButton" parent="Margin/Columns/Left/Goals/Rows/Choices"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(136, 0)
+
+[node name="NeighborhoodGoalLabel" type="Label" parent="Margin/Columns/Left/Goals/Rows/Choices"]
+text = "completar"
+
+[node name="NeighborhoodGoal" type="OptionButton" parent="Margin/Columns/Left/Goals/Rows/Choices"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(136, 0)
+
+[node name="GoalLines" type="Label" parent="Margin/Columns/Left/Goals/Rows"]
+unique_name_in_owner = true
+theme_type_variation = &"Muted"
+
 [node name="Panel" type="PanelContainer" parent="Margin/Columns"]
 custom_minimum_size = Vector2(400, 0)
 size_flags_vertical = 4

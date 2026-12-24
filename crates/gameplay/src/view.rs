@@ -4,11 +4,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::{Game, Phase};
 
-/// Everything one player is allowed to know. `my_cash` is the only balance in it.
+/// Everything one player is allowed to know. Only the fields that start with `my_` are private.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlayerView {
     pub me: PlayerId,
     pub my_cash: Money,
+    pub my_net_worth: Money,
+    /// What is left of the time limit, if there is one.
+    pub time_left_ms: Option<u64>,
     pub turn: PlayerId,
     pub phase: Phase,
     pub last_dice: Option<Dice>,
@@ -23,6 +26,7 @@ pub struct PublicPlayer {
     pub id: PlayerId,
     pub position: usize,
     pub bankrupt: bool,
+    pub neighborhoods: u8,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -64,6 +68,8 @@ impl Game {
         PlayerView {
             me,
             my_cash: self.balance(me),
+            my_net_worth: self.net_worth(me),
+            time_left_ms: self.goals().deadline().map(|limit| now.millis_until(limit)),
             turn: self.turn(),
             phase: self.phase(),
             last_dice: self.last_dice(),
