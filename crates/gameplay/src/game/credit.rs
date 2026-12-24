@@ -133,8 +133,6 @@ impl Game {
             collateral: terms.collateral,
         });
         events.push(GameEvent::LoanSigned { lender, borrower });
-        // The collateral can no longer be sold or promised again.
-        self.drop_broken_offers(events);
         Ok(())
     }
 
@@ -260,7 +258,7 @@ impl Game {
             return Err(RuleError::Mortgaged);
         }
         // Otherwise someone could escape from a sale by mortgaging the street.
-        if self.is_in_dispute(collateral) {
+        if self.is_in_dispute(|terms| terms.mentions(collateral)) {
             return Err(RuleError::WindowOpen);
         }
         Ok(())

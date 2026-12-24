@@ -149,6 +149,7 @@ fn two_clients_play_and_stay_in_sync() {
             },
             Phase::AwaitingPayment { .. } | Phase::Finished { .. } => break,
         };
+        let command = Box::new(command);
         [&mut ana, &mut bia][active].send(RoomCommand::Play { command });
         views = [wait_for(&mut ana, view_in), wait_for(&mut bia, view_in)];
     }

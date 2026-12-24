@@ -74,11 +74,11 @@ pub fn cash_offer(reais: i64, property: PropertyId) -> Terms {
     Terms {
         gives: Bundle {
             cash: money(reais),
-            properties: BTreeSet::new(),
+            ..Bundle::default()
         },
         receives: Bundle {
-            cash: Money::ZERO,
             properties: BTreeSet::from([property]),
+            ..Bundle::default()
         },
     }
 }

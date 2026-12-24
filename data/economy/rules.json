@@ -22,6 +22,7 @@
     "max_installments": 6
   },
   "jail": { "bail": 10000000, "turns": 3 },
+  "max_shares": 9000,
   "hand_limit": 3,
   "intervention_window_ms": 10000,
   "reaction_window_ms": 10000,

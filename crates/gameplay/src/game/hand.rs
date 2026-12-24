@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use sa_contracts::Terms;
 use sa_domain::{CardId, LogicalTime, PlayerId, PropertyId};
 use sa_economy::Account;
 
@@ -162,6 +163,12 @@ impl Game {
             let known = content.chance.get(card);
             known.ok_or(RuleError::UnknownCard)
         })?;
+        let is_promised = |terms: &Terms| {
+            terms.gives.cards.contains(&card) || terms.receives.cards.contains(&card)
+        };
+        if self.is_in_dispute(is_promised) {
+            return Err(RuleError::WindowOpen.into());
+        }
         let target = || target_property.ok_or(RuleError::InvalidTarget);
         match definition.kind {
             CardKind::Immediate(_) => return Err(RuleError::UnknownCard.into()),

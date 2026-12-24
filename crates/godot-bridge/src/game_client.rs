@@ -433,7 +433,9 @@ impl GameClient {
     }
 
     fn play(&mut self, command: GameCommand) {
-        self.send(RoomCommand::Play { command });
+        self.send(RoomCommand::Play {
+            command: Box::new(command),
+        });
     }
 
     fn send(&mut self, command: RoomCommand) {
@@ -463,10 +465,11 @@ impl GameClient {
                 gives: Bundle {
                     cash,
                     properties: offered,
+                    ..Bundle::default()
                 },
                 receives: Bundle {
-                    cash: Money::ZERO,
                     properties: wanted,
+                    ..Bundle::default()
                 },
             });
         if terms.is_none() {

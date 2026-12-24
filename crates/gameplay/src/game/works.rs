@@ -58,7 +58,7 @@ impl Game {
             .title(property)?
             .building
             .ok_or(RuleError::NoBuilding)?;
-        if self.is_in_dispute(property) {
+        if self.is_in_dispute(|terms| terms.mentions(property)) {
             return Err(RuleError::WindowOpen.into());
         }
         let refund = self.level_refund(property);
@@ -141,7 +141,6 @@ impl Game {
             property: request.property,
             accepted: accept,
         });
-        self.drop_broken_requests(events);
         Ok(())
     }
 

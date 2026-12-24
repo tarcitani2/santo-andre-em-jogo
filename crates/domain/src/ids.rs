@@ -40,6 +40,10 @@ id!(
     RequestId(u32)
 );
 id!(
+    /// A public notice of sale.
+    ListingId(u32)
+);
+id!(
     /// One physical card. Whoever knows it knows which card it is.
     CardId(u32)
 );

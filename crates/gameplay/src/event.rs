@@ -1,5 +1,7 @@
 use sa_contracts::Terms;
-use sa_domain::{Dice, Money, NegotiationId, OfferId, PlayerId, PropertyId, ProposalId, RequestId};
+use sa_domain::{
+    Dice, ListingId, Money, NegotiationId, OfferId, PlayerId, PropertyId, ProposalId, RequestId,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::{FinishReason, Standing, Weather, WorksKind};
@@ -122,6 +124,21 @@ pub enum GameEvent {
         paid_by: Option<PlayerId>,
         reason: ReleaseReason,
     },
+    SalePublished {
+        listing: ListingId,
+        owner: PlayerId,
+    },
+    /// By the owner, or because it can no longer happen.
+    SaleWithdrawn {
+        listing: ListingId,
+    },
+    /// What a partner received from a rent that was just paid to the owner.
+    SharePaid {
+        owner: PlayerId,
+        partner: PlayerId,
+        property: PropertyId,
+        amount: Money,
+    },
     /// `level` is what stands now.
     BuildingRaised {
         player: PlayerId,
@@ -237,7 +254,7 @@ pub enum GameEvent {
         negotiation: NegotiationId,
         owner: PlayerId,
         buyer: PlayerId,
-        terms: Terms,
+        terms: Box<Terms>,
     },
     NegotiationClosed {
         negotiation: NegotiationId,

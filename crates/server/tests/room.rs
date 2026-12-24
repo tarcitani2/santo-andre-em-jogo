@@ -114,6 +114,7 @@ impl Table {
     }
 
     fn play(&mut self, link: LinkId, command: GameCommand, now: u64) -> Result<(), String> {
+        let command = Box::new(command);
         self.send(link, RoomCommand::Play { command }, now)
     }
 
@@ -240,8 +241,8 @@ fn asking_for(street: PropertyId) -> Terms {
     Terms {
         gives: Bundle::default(),
         receives: Bundle {
-            cash: Money::ZERO,
             properties: [street].into_iter().collect(),
+            ..Bundle::default()
         },
     }
 }
@@ -422,7 +423,7 @@ fn avatars_are_unique() {
 fn t06_a_repeated_command_runs_once_and_gets_the_same_answer() {
     let mut table = Table::in_match(Content::embedded().unwrap());
     let roll = RoomCommand::Play {
-        command: GameCommand::RollDice,
+        command: Box::new(GameCommand::RollDice),
     };
     table.send_as(HOST, 50, roll.clone(), 10).unwrap();
     let rolls = |table: &Table| {

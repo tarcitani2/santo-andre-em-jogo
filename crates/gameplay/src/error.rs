@@ -39,6 +39,11 @@ sa_domain::error_codes! {
         NotADefense => "not_a_defense",
         NoAttack => "no_attack",
         WorksHalted => "works_halted",
+        HiddenItem => "hidden_item",
+        ItemUnavailable => "item_unavailable",
+        TooManyShares => "too_many_shares",
+        HandFull => "hand_full",
+        UnknownSale => "unknown_sale",
         InvalidSetup => "invalid_setup",
         InvalidGoals => "invalid_goals",
     }

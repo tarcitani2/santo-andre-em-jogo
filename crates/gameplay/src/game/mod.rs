@@ -7,14 +7,16 @@ mod dues;
 mod hand;
 mod jail;
 mod negotiation;
+mod sales;
 #[cfg(test)]
 mod tests;
+mod trade;
 mod turn;
 mod valuation;
 mod victory;
 mod works;
 
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
 
 use sa_contracts::Negotiation;
@@ -25,8 +27,8 @@ use sa_economy::{Ledger, Loan};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Content, GameCommand, GameError, GameEvent, Goals, LoanProposal, PermitRequest, PropertyView,
-    PublicPlayer, RuleError,
+    Content, GameCommand, GameError, GameEvent, Goals, LoanProposal, PassView, PermitRequest,
+    PropertyView, PublicPlayer, RuleError, ShareView,
 };
 
 use city::ActiveEvent;
@@ -34,6 +36,7 @@ use deck::Deck;
 use dues::Claim;
 pub use dues::Debt;
 use hand::{Attack, Mark};
+use sales::Listing;
 pub use works::Building;
 
 /// Open proposals of each kind that one player may have at the same time.
@@ -82,6 +85,10 @@ struct Title {
     /// Neighbouring streets whose owners allowed works here. Never revoked.
     permits: BTreeSet<PropertyId>,
     marks: Vec<Mark>,
+    /// Partners and their part of the rent, in basis points.
+    shares: BTreeMap<PlayerId, u16>,
+    /// Visits that cost nothing.
+    passes: BTreeMap<PlayerId, u8>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -106,6 +113,7 @@ pub struct Game {
     claims: VecDeque<Claim>,
     last_dice: Option<Dice>,
     negotiations: Vec<Negotiation>,
+    listings: Vec<Listing>,
     built_this_turn: BTreeSet<PropertyId>,
     permit_requests: Vec<PermitRequest>,
     loans: Vec<Loan>,
@@ -161,6 +169,7 @@ impl Game {
             claims: VecDeque::new(),
             last_dice: None,
             negotiations: Vec::new(),
+            listings: Vec::new(),
             built_this_turn: BTreeSet::new(),
             permit_requests: Vec::new(),
             loans: Vec::new(),
@@ -184,6 +193,7 @@ impl Game {
         // The state is a few hundred bytes. Working on a copy makes every command atomic.
         let mut next = self.clone();
         let mut events = next.execute(actor, command, now)?;
+        next.drop_broken_offers(&mut events);
         next.settle_goals(&mut events);
         *self = next;
         Ok(events)
@@ -234,6 +244,13 @@ impl Game {
             } => self.choose_offer(actor, negotiation, offer, version, &mut events),
             GameCommand::KeepProperty { negotiation } => {
                 self.keep_property(actor, negotiation, &mut events)
+            }
+            GameCommand::PublishSale { terms } => self.publish_sale(actor, terms, &mut events),
+            GameCommand::AcceptSale { listing } => {
+                self.accept_sale(actor, listing, now, &mut events)
+            }
+            GameCommand::WithdrawSale { listing } => {
+                self.withdraw_sale(actor, listing, &mut events)
             }
             GameCommand::Build { property, kind } => self.build(actor, property, kind, &mut events),
             GameCommand::SellBuilding { property } => {
@@ -405,6 +422,16 @@ impl Game {
                         .filter(|_| is_mine && !is_full)
                         .collect(),
                     mortgaged: self.is_mortgaged(id),
+                    shares: title
+                        .shares
+                        .iter()
+                        .map(|(&player, &bps)| ShareView { player, bps })
+                        .collect(),
+                    passes: title
+                        .passes
+                        .iter()
+                        .map(|(&player, &visits)| PassView { player, visits })
+                        .collect(),
                     effects: title
                         .marks
                         .iter()
@@ -423,6 +450,15 @@ impl Game {
         for (id, title) in self.property_ids().zip(&self.titles) {
             if title.owner.is_some_and(|owner| !self.is_active(owner)) {
                 return Err("a title belongs to someone out of the match".into());
+            }
+            let promised: u32 = title.shares.values().map(|&bps| u32::from(bps)).sum();
+            let partners = title.shares.keys().chain(title.passes.keys());
+            if i64::from(promised) > i64::from(self.content.rules.max_shares.0)
+                || partners.clone().any(|&id| !self.is_active(id))
+                || partners.clone().any(|&id| title.owner == Some(id))
+                || (title.owner.is_none() && partners.count() > 0)
+            {
+                return Err(format!("{id:?} has wrong partners: {title:?}"));
             }
             let levels = 1..=self.content.rules.works.max_level;
             if title.building.is_some_and(|it| {
@@ -482,18 +518,11 @@ impl Game {
             if self.loans.iter().filter(same).count() > 1 {
                 return Err(format!("{collateral:?} secures two loans"));
             }
-            let is_offered = |offer: &sa_contracts::Offer| {
-                let terms = &offer.terms;
-                [&terms.gives, &terms.receives]
-                    .iter()
-                    .any(|side| side.properties.contains(&collateral))
-            };
-            if self
-                .negotiations
-                .iter()
-                .flat_map(|it| it.offers())
-                .any(is_offered)
-            {
+            let offers = self.negotiations.iter().flat_map(|it| it.offers());
+            let mut terms = offers
+                .map(|offer| &offer.terms)
+                .chain(self.listings.iter().map(|listing| &listing.terms));
+            if terms.any(|terms| terms.mentions(collateral)) {
                 return Err(format!(
                     "{collateral:?} is collateral and is being negotiated"
                 ));

@@ -50,7 +50,7 @@ pub enum RoomCommand {
     CloseRoom,
     Leave,
     Play {
-        command: GameCommand,
+        command: Box<GameCommand>,
     },
 }
 

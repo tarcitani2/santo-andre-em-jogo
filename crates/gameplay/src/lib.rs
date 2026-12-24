@@ -31,6 +31,6 @@ pub use goals::{FinishReason, Goals, Standing};
 pub use rules::{CreditRules, JailRules, Rules, WorksEffect, WorksKind, WorksRules};
 pub use view::{
     AttackView, BuildOption, CardView, CityEventView, CityView, CreditOffer, CreditView,
-    EffectView, LoanProposal, LoanView, NegotiationView, OfferView, PermitRequest, PlayerView,
-    PropertyView, PublicPlayer, StageView,
+    EffectView, LoanProposal, LoanView, NegotiationView, OfferView, PassView, PermitRequest,
+    PlayerView, PropertyView, PublicPlayer, SaleView, ShareView, ShownItems, StageView,
 };

@@ -1,7 +1,7 @@
 use sa_contracts::{Stage, Terms};
 use sa_domain::{
-    BasisPoints, CardId, Dice, LoanId, LogicalTime, Money, NegotiationId, OfferId, PlayerId,
-    PropertyId, ProposalId, RequestId,
+    BasisPoints, CardId, Dice, ListingId, LoanId, LogicalTime, Money, NegotiationId, OfferId,
+    PlayerId, PropertyId, ProposalId, RequestId,
 };
 use sa_economy::Loan;
 use serde::{Deserialize, Serialize};
@@ -27,6 +27,7 @@ pub struct PlayerView {
     /// Indexed by `PropertyId`.
     pub properties: Vec<PropertyView>,
     pub negotiations: Vec<NegotiationView>,
+    pub sales: Vec<SaleView>,
     pub permit_requests: Vec<PermitRequest>,
     pub loan_proposals: Vec<LoanProposal>,
     /// Sabotage that can still be blocked.
@@ -42,6 +43,18 @@ pub struct PlayerView {
 pub struct CardView {
     pub id: CardId,
     pub code: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ShareView {
+    pub player: PlayerId,
+    pub bps: u16,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PassView {
+    pub player: PlayerId,
+    pub visits: u8,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -184,6 +197,10 @@ pub struct PropertyView {
     pub missing_permits: Vec<PropertyId>,
     /// Collateral of a loan.
     pub mortgaged: bool,
+    /// Partners in the rent.
+    pub shares: Vec<ShareView>,
+    /// Who still has free visits.
+    pub passes: Vec<PassView>,
     /// Cards that still act on this street.
     pub effects: Vec<EffectView>,
 }
@@ -212,6 +229,23 @@ pub struct OfferView {
     pub version: u32,
     pub buyer: PlayerId,
     pub terms: Terms,
+    pub shown: ShownItems,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SaleView {
+    pub id: ListingId,
+    pub owner: PlayerId,
+    pub terms: Terms,
+    pub shown: ShownItems,
+}
+
+/// The secret items that their holders put on the table with these terms. Nobody could
+/// judge the offer without knowing them.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ShownItems {
+    pub cards: Vec<CardView>,
+    pub loans: Vec<LoanView>,
 }
 
 impl Game {
@@ -231,6 +265,7 @@ impl Game {
             last_dice: self.last_dice(),
             players: self.public_players(),
             properties: self.property_views(me),
+            sales: self.sale_views(),
             permit_requests: self.permit_requests().to_vec(),
             loan_proposals: self.loan_proposals().to_vec(),
             attack: self.attack_view(now),
@@ -243,7 +278,7 @@ impl Game {
                 .map(|item| NegotiationView {
                     id: item.id(),
                     owner: item.owner(),
-                    subject: item.subject().iter().copied().collect(),
+                    subject: item.subject().properties.iter().copied().collect(),
                     stage: match item.stage() {
                         Stage::Open { awaiting } => StageView::Open { awaiting },
                         Stage::Window { closes_at } => StageView::Window {
@@ -258,6 +293,7 @@ impl Game {
                             version: offer.version,
                             buyer: offer.buyer,
                             terms: offer.terms.clone(),
+                            shown: self.shown_items(&offer.terms),
                         })
                         .collect(),
                 })

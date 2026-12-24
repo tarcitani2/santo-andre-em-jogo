@@ -104,7 +104,7 @@ fn bot_trade(game: &Game, actor: PlayerId, bots: &mut GameRng) -> Option<GameCom
                     1 => GameCommand::CounterOffer {
                         negotiation: id,
                         version,
-                        terms: random_terms(game, actor, item.subject(), bots),
+                        terms: random_terms(game, actor, &item.subject().properties, bots),
                     },
                     _ => GameCommand::AcceptOffer {
                         negotiation: id,
@@ -113,7 +113,7 @@ fn bot_trade(game: &Game, actor: PlayerId, bots: &mut GameRng) -> Option<GameCom
                 });
             }
             Stage::Window { .. } if actor != item.owner() && bots.below(6) == 0 => {
-                let terms = random_terms(game, actor, item.subject(), bots);
+                let terms = random_terms(game, actor, &item.subject().properties, bots);
                 return Some(GameCommand::Intervene {
                     negotiation: id,
                     terms,
@@ -156,11 +156,11 @@ fn random_terms(
     Terms {
         gives: Bundle {
             cash,
-            properties: BTreeSet::new(),
+            ..Bundle::default()
         },
         receives: Bundle {
-            cash: Money::ZERO,
             properties: subject.clone(),
+            ..Bundle::default()
         },
     }
 }

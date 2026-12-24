@@ -3,8 +3,8 @@
 //! Obligations wait in a queue and are settled one at a time, only while their debtor is in
 //! turn. `next_phase` remembers what the turn was about to do.
 
-use sa_domain::{LoanId, Money, PlayerId, PropertyId};
-use sa_economy::{Account, Loan};
+use sa_domain::{BasisPoints, LoanId, Money, PlayerId, PropertyId};
+use sa_economy::{Account, Loan, Transfer};
 use serde::{Deserialize, Serialize};
 
 use super::{Game, Outcome, Phase};
@@ -59,8 +59,8 @@ impl Game {
         if debtor == self.turn || debt.amount.is_zero() {
             self.charge(debtor, debt);
         } else if self.balance(debtor) >= debt.amount {
-            self.collect(debtor, debt)?;
             events.push(paid(debtor, debt));
+            self.collect(debtor, debt, events)?;
         } else {
             self.charge(debtor, debt);
             events.push(pending(debtor, debt));
@@ -83,14 +83,15 @@ impl Game {
                 }
                 return Ok(());
             }
-            self.collect(debtor, debt)?;
-            events.push(match debt.loan {
+            let shown = match debt.loan {
                 Some(_) => GameEvent::InstallmentPaid {
                     player: debtor,
                     creditor: debt.creditor,
                 },
                 None => paid(debtor, debt),
-            });
+            };
+            events.push(shown);
+            self.collect(debtor, debt, events)?;
         }
         self.phase = if self.hand_is_over_limit(debtor) {
             Phase::AwaitingDiscard
@@ -120,9 +121,9 @@ impl Game {
 
     pub(super) fn pay_debt(&mut self, actor: PlayerId, events: &mut Vec<GameEvent>) -> Outcome {
         let debt = self.check_debt(actor)?;
-        self.collect(actor, debt)?;
         // The table already knew this amount, even if it is an installment.
         events.push(paid(actor, debt));
+        self.collect(actor, debt, events)?;
         self.proceed(self.next_phase, events)
     }
 
@@ -179,15 +180,21 @@ impl Game {
         }
         let debtor = self.turn;
         self.reduce_loan(debt.loan, debt.amount);
-        let id = LoanId(self.new_id());
-        self.loans.push(Loan {
-            id,
-            lender: Some(creditor),
-            borrower: debtor,
-            installment: debt.amount.split(count),
-            balance: debt.amount,
-            collateral: None,
-        });
+        // Partners also wait for their part, each with a credit of their own.
+        for (lender, part) in self.split_rent(creditor, debt) {
+            if lender == debtor || part.is_zero() {
+                continue;
+            }
+            let id = LoanId(self.new_id());
+            self.loans.push(Loan {
+                id,
+                lender: Some(lender),
+                borrower: debtor,
+                installment: part.split(count),
+                balance: part,
+                collateral: None,
+            });
+        }
         events.push(GameEvent::InstallmentsAgreed { creditor, debtor });
         self.proceed(self.next_phase, events)
     }
@@ -215,11 +222,14 @@ impl Game {
         if let Some((loan, collateral)) = self.collateral_of(debt) {
             return self.seize(loan, collateral, events);
         }
-        self.pay(Account::Player(actor), account_of(debt.creditor), remaining)?;
         self.player_mut(actor)?.bankrupt = true;
         events.push(GameEvent::PlayerBankrupt { player: actor });
+        let last = Debt {
+            amount: remaining,
+            ..debt
+        };
+        self.collect(actor, last, events)?;
         self.clear_estate(actor);
-        self.drop_broken_offers(events);
         self.pass_turn(events)
     }
 
@@ -240,6 +250,10 @@ impl Game {
                 self.deck.discard(card);
             }
         }
+        for title in &mut self.titles {
+            title.shares.remove(&player);
+            title.passes.remove(&player);
+        }
         self.loans.retain(|loan| loan.borrower != player);
         for loan in &mut self.loans {
             if loan.lender == Some(player) {
@@ -254,14 +268,70 @@ impl Game {
         }
     }
 
-    fn collect(&mut self, debtor: PlayerId, debt: Debt) -> Outcome {
-        self.pay(
-            Account::Player(debtor),
-            account_of(debt.creditor),
-            debt.amount,
-        )?;
+    /// The debtor pays the creditor, who passes on what belongs to the partners.
+    fn collect(&mut self, debtor: PlayerId, debt: Debt, events: &mut Vec<GameEvent>) -> Outcome {
+        let mut transfers = vec![Transfer {
+            from: Account::Player(debtor),
+            to: account_of(debt.creditor),
+            amount: debt.amount,
+        }];
+        if let (Some(owner), Some(property)) = (debt.creditor, debt.property) {
+            let parts = self.split_rent(owner, debt);
+            for (partner, amount) in parts.into_iter().filter(|&(id, _)| id != owner) {
+                transfers.push(Transfer {
+                    from: Account::Player(owner),
+                    to: Account::Player(partner),
+                    amount,
+                });
+                events.push(GameEvent::SharePaid {
+                    owner,
+                    partner,
+                    property,
+                    amount,
+                });
+            }
+        }
+        self.ledger.apply(&transfers)?;
         self.reduce_loan(debt.loan, debt.amount);
         Ok(())
+    }
+
+    /// How much of a rent stays with the creditor and how much goes to each partner.
+    pub(super) fn split_rent(&self, creditor: PlayerId, debt: Debt) -> Vec<(PlayerId, Money)> {
+        let title = debt.property.and_then(|id| self.title(id).ok());
+        let shares = title.into_iter().flat_map(|title| &title.shares);
+        let mut left = debt.amount;
+        let mut parts = Vec::new();
+        for (&partner, &bps) in shares.filter(|&(&partner, _)| partner != creditor) {
+            let rate = BasisPoints(i32::from(bps));
+            let part = debt.amount.scale(rate).unwrap_or_default().min(left);
+            left = left.checked_sub(part).unwrap_or_default();
+            parts.push((partner, part));
+        }
+        parts.push((creditor, left));
+        parts
+    }
+
+    /// The pending obligation may have changed hands, or be over, after a deal.
+    pub(super) fn review_turn(&mut self, events: &mut Vec<GameEvent>) -> Outcome {
+        match self.phase {
+            Phase::AwaitingPayment { mut debt } if debt.loan.is_some() => {
+                let loan = self.loans.iter().find(|loan| Some(loan.id) == debt.loan);
+                let Some(lender) = loan.map(|loan| loan.lender) else {
+                    return self.proceed(self.next_phase, events);
+                };
+                if debt.creditor != lender {
+                    debt.creditor = lender;
+                    debt.proposed_installments = None;
+                    self.phase = Phase::AwaitingPayment { debt };
+                }
+                Ok(())
+            }
+            Phase::AwaitingDiscard if !self.hand_is_over_limit(self.turn) => {
+                self.proceed(self.next_phase, events)
+            }
+            _ => Ok(()),
+        }
     }
 
     /// Next obligation of this player. Loans are read again, because the credit may have been
@@ -309,7 +379,6 @@ impl Game {
             debtor,
             property,
         });
-        self.drop_broken_offers(events);
         self.proceed(self.next_phase, events)
     }
 

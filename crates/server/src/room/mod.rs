@@ -136,7 +136,7 @@ impl Room {
         now: WallMs,
     ) -> Result<(), &'static str> {
         match command {
-            RoomCommand::Play { command } => self.play_command(me, command, now),
+            RoomCommand::Play { command } => self.play_command(me, *command, now),
             RoomCommand::SetReady { ready } => self.set_ready(me, ready, now).map_err(code),
             RoomCommand::SetAvatar { avatar } => self.set_avatar(me, avatar, now).map_err(code),
             RoomCommand::SetGoals { goals } => self.set_goals(me, goals, now),

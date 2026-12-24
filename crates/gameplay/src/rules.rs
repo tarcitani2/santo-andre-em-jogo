@@ -96,6 +96,8 @@ pub struct Rules {
     pub works: WorksRules,
     pub credit: CreditRules,
     pub jail: JailRules,
+    /// Most of the rent of a property that its owner may promise to others.
+    pub max_shares: BasisPoints,
     /// Cards a player may keep. One more has to be discarded at once.
     pub hand_limit: u8,
     pub intervention_window_ms: u64,

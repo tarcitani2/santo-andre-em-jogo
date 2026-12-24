@@ -90,6 +90,7 @@ impl Game {
         let standings = self.ranking();
         self.phase = Phase::Finished { winner };
         self.negotiations.clear();
+        self.listings.clear();
         self.loan_proposals.clear();
         self.permit_requests.clear();
         self.attack = None;

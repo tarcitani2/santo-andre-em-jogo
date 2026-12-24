@@ -51,9 +51,18 @@ impl Game {
         debt: Debt,
         events: &mut Vec<GameEvent>,
     ) -> Outcome {
+        if debt.amount.is_zero() {
+            return Ok(());
+        }
+        // A contract over this property goes first. The card is worth the same anywhere.
+        let passes = &mut self.title_mut(property)?.passes;
+        let has_pass = passes.contains_key(&visitor);
+        passes.entry(visitor).and_modify(|visits| *visits -= 1);
+        passes.retain(|_, visits| *visits > 0);
         let player = self.player_mut(visitor)?;
-        if player.free_rents > 0 && !debt.amount.is_zero() {
-            player.free_rents -= 1;
+        let has_card = !has_pass && player.free_rents > 0;
+        player.free_rents -= u8::from(has_card);
+        if has_pass || has_card {
             events.push(GameEvent::RentWaived {
                 player: visitor,
                 property,
@@ -128,12 +137,21 @@ impl Game {
         Ok(self.ledger.apply(&[Transfer { from, to, amount }])?)
     }
 
-    /// Works follow the street to a new owner. The bank demolishes them.
+    /// Works, partners and passes follow the property to a new owner. The bank keeps none.
     pub(super) fn set_owner(&mut self, property: PropertyId, owner: Option<PlayerId>) {
         if let Some(title) = self.titles.get_mut(property.index()) {
             title.owner = owner;
-            if owner.is_none() {
-                title.building = None;
+            match owner {
+                // Nobody is a partner or a guest at home.
+                Some(owner) => {
+                    title.shares.remove(&owner);
+                    title.passes.remove(&owner);
+                }
+                None => {
+                    title.building = None;
+                    title.shares.clear();
+                    title.passes.clear();
+                }
             }
         }
     }

@@ -1,6 +1,6 @@
 use sa_contracts::Terms;
 use sa_domain::{
-    CardId, Money, NegotiationId, OfferId, PlayerId, PropertyId, ProposalId, RequestId,
+    CardId, ListingId, Money, NegotiationId, OfferId, PlayerId, PropertyId, ProposalId, RequestId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -48,6 +48,17 @@ pub enum GameCommand {
     /// The owner gives up selling after a disputed window.
     KeepProperty {
         negotiation: NegotiationId,
+    },
+    /// The owner announces a sale to everybody. `terms` are those of whoever accepts.
+    PublishSale {
+        terms: Terms,
+    },
+    /// The first to accept opens the intervention window.
+    AcceptSale {
+        listing: ListingId,
+    },
+    WithdrawSale {
+        listing: ListingId,
     },
     /// Adds one level. The kind is chosen at the first level.
     Build {
