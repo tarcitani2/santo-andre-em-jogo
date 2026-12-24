@@ -18,6 +18,8 @@ VIAddVersionKey "FileDescription" "Instalador de ${NAME}"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "Licença MIT"
 
+!define MUI_ICON "..\client\icon.ico"
+!define MUI_UNICON "..\client\icon.ico"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${SOURCE}\LICENSE.txt"
 !insertmacro MUI_PAGE_DIRECTORY

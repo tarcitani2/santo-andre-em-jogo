@@ -20,6 +20,7 @@ $commands = [ordered]@{
     'e2e'        = 'partida real com processos separados (-Clients 2|3, -Windowed)'
     'check'      = 'lint + docs + test + e2e: rode antes de concluir uma tarefa'
     'simulate'   = 'partidas sem interface: [partidas] [jogadores] [turnos]'
+    'art'        = 'redesenha letra, icone e sons a partir de tools\'
     'dist'       = 'exporta o jogo otimizado para dist\ e gera o instalador'
     'clean'      = 'remove artefatos de compilacao'
 }
@@ -38,18 +39,6 @@ function Invoke-Build {
     Write-Step 'Compilando servidor e extensao'
     Invoke-Checked 'cargo' @('build', '--locked', '-p', 'sa-server', '-p', 'sa-godot-bridge')
     Copy-Binaries 'debug'
-}
-
-# The import step also registers global classes, so it must run before the first launch.
-function Invoke-Import {
-    Register-GodotExtension
-    $log = Join-Path $RepoRoot 'target\godot-import.log'
-    $errors = Join-Path $RepoRoot 'target\godot-import.err'
-    $godot = Start-Process (Get-GodotExe) @('--headless', '--path', "`"$ClientDir`"", '--import') -Wait -PassThru `
-        -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError $errors
-    $problems = @(Get-Content $log, $errors -Encoding UTF8 | Where-Object { $_ -match 'SCRIPT ERROR|^ERROR|Parse Error|Failed to load' })
-    if ($problems) { $problems | ForEach-Object { Write-Host $_ }; throw 'O projeto Godot tem erros. Veja target\godot-import.err' }
-    if ($godot.ExitCode -ne 0) { throw "Godot terminou com codigo $($godot.ExitCode)" }
 }
 
 function Invoke-Lint {
@@ -94,28 +83,33 @@ try {
     switch ($Command) {
         'setup' { & (Join-Path $PSScriptRoot 'setup.ps1') -SkipDistribution:($Rest -contains '-SkipDistribution') }
         'doctor' { Show-Doctor }
-        'build' { Invoke-Build; Invoke-Import }
-        'client' { Invoke-Build; Invoke-Import; Invoke-Checked (Get-GodotExe) @('--path', $ClientDir) }
+        'build' { Invoke-Build; Import-GodotProject }
+        'client' { Invoke-Build; Import-GodotProject; Invoke-Checked (Get-GodotExe) @('--path', $ClientDir) }
         'editor' { Invoke-Build; Register-GodotExtension; Invoke-Checked (Get-GodotExe) @('--path', $ClientDir, '--editor') }
         'server' { Invoke-Checked 'cargo' (@('run', '--locked', '-p', 'sa-server', '--') + $Rest) }
         'multi' {
-            Invoke-Build; Invoke-Import
+            Invoke-Build; Import-GodotProject
             $count = if ($Rest) { [int]$Rest[0] } else { 2 }
             foreach ($index in 0..($count - 1)) {
                 Start-Process (Get-GodotExe) @('--path', "`"$ClientDir`"", '--position', "$(40 + 80 * $index),$(40 + 50 * $index)")
             }
         }
         'test' { Invoke-Test }
-        'lint' { Invoke-Lint; Invoke-Build; Invoke-Import }
+        'lint' { Invoke-Lint; Invoke-Build; Import-GodotProject }
         'docs' { & (Join-Path $PSScriptRoot 'check-docs.ps1') -Update:($Rest -contains '-Update') }
-        'e2e' { Invoke-Build; Invoke-Import; Invoke-E2e $Rest }
+        'e2e' { Invoke-Build; Import-GodotProject; Invoke-E2e $Rest }
         'check' {
             $Rest = @()
             & (Join-Path $PSScriptRoot 'check-docs.ps1')
-            Invoke-Lint; Invoke-Test; Invoke-Build; Invoke-Import; Invoke-E2e
+            Invoke-Lint; Invoke-Test; Invoke-Build; Import-GodotProject; Invoke-E2e
             Write-Host 'Tudo certo.' -ForegroundColor Green
         }
         'simulate' { Invoke-Checked 'cargo' (@('run', '--locked', '--release', '--quiet', '-p', 'sa-gameplay', '--example', 'simulate', '--') + $Rest) }
+        'art' {
+            foreach ($tool in 'build_font', 'build_sounds') {
+                Invoke-Checked (Get-GodotExe) @('--headless', '--path', $ClientDir, '--script', (Join-Path $RepoRoot "tools\$tool.gd"))
+            }
+        }
         'dist' { & (Join-Path $PSScriptRoot 'dist.ps1') }
         'clean' { Invoke-Checked 'cargo' @('clean') }
         default {

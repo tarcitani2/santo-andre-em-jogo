@@ -1,0 +1,8 @@
+[gd_resource type="FontVariation" load_steps=2 format=3]
+
+[sub_resource type="SystemFont" id="1"]
+font_names = PackedStringArray("Bahnschrift", "Segoe UI")
+
+[resource]
+base_font = SubResource("1")
+variation_opentype = { "wdth": 84.0, "wght": 700.0 }
