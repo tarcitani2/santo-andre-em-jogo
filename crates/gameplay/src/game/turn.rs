@@ -205,10 +205,10 @@ impl Game {
             .unwrap_or(0);
         let next = (1..=seats)
             .map(|step| (current + step) % seats)
-            .find(|&seat| !self.players[seat].bankrupt);
+            .find(|&seat| !self.players[seat].is_out);
         let Some(next) = next else { return Ok(()) };
         self.turn = self.players[next].id;
-        if self.players.iter().filter(|it| !it.bankrupt).count() == 1 {
+        if self.active_count() == 1 {
             self.finish(self.turn, FinishReason::LastStanding, events);
             return Ok(());
         }

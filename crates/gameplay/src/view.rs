@@ -168,7 +168,10 @@ pub struct LoanProposal {
 pub struct PublicPlayer {
     pub id: PlayerId,
     pub position: usize,
+    /// Left the match, by bankruptcy or by vote.
     pub bankrupt: bool,
+    /// Left by vote. Always false for who went bankrupt.
+    pub removed: bool,
     /// Attempts to leave prison before the bail is charged.
     pub jailed: Option<u8>,
     /// How many cards, never which.

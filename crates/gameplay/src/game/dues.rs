@@ -222,7 +222,7 @@ impl Game {
         if let Some((loan, collateral)) = self.collateral_of(debt) {
             return self.seize(loan, collateral, events);
         }
-        self.player_mut(actor)?.bankrupt = true;
+        self.player_mut(actor)?.is_out = true;
         events.push(GameEvent::PlayerBankrupt { player: actor });
         let last = Debt {
             amount: remaining,
@@ -265,6 +265,12 @@ impl Game {
             if claim.debt.creditor == Some(player) {
                 claim.debt.creditor = None;
             }
+        }
+        if let Phase::AwaitingPayment { debt } = &mut self.phase
+            && debt.creditor == Some(player)
+        {
+            debt.creditor = None;
+            debt.proposed_installments = None;
         }
     }
 

@@ -4,18 +4,23 @@
 mod lobby;
 mod play;
 mod seat;
+mod votes;
 
 use std::collections::VecDeque;
 use std::sync::Arc;
 
 use sa_domain::PlayerId;
-use sa_protocol::{Entry, MemberView, RoomCommand, RoomError, RoomStage, RoomView, ServerMessage};
+use sa_protocol::{
+    Entry, MemberView, RoomAnnouncement, RoomCommand, RoomError, RoomStage, RoomView, ServerMessage,
+};
 
 use sa_gameplay::{Content, Goals};
 
 use crate::config::ServerConfig;
+use lobby::Newcomer;
 use play::Play;
 use seat::{Replay, Seat};
+use votes::RemovalVotes;
 
 /// Identifies one TCP connection. A returning player gets a new one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -44,6 +49,7 @@ pub struct Room {
     host: Option<PlayerId>,
     goals: Goals,
     play: Option<Play>,
+    votes: RemovalVotes,
     output: VecDeque<Output>,
 }
 
@@ -58,6 +64,7 @@ impl Room {
             seats: Vec::new(),
             host: None,
             play: None,
+            votes: RemovalVotes::new(),
             output: VecDeque::new(),
         }
     }
@@ -79,7 +86,18 @@ impl Room {
                 name,
                 password,
                 host_token,
-            } => self.join(link, &name, password.as_deref(), host_token.as_deref())?,
+                appearance,
+                color,
+            } => {
+                let newcomer = Newcomer {
+                    name,
+                    password,
+                    host_token,
+                    appearance,
+                    color,
+                };
+                self.join(link, &newcomer)?
+            }
             Entry::Resume { session_token } => self.resume(link, &session_token, now)?,
         };
         self.refresh_pause(now);
@@ -138,7 +156,13 @@ impl Room {
         match command {
             RoomCommand::Play { command } => self.play_command(me, *command, now),
             RoomCommand::SetReady { ready } => self.set_ready(me, ready, now).map_err(code),
-            RoomCommand::SetAvatar { avatar } => self.set_avatar(me, avatar, now).map_err(code),
+            RoomCommand::SetColor { color } => self.set_color(me, color, now).map_err(code),
+            RoomCommand::SetAppearance { appearance } => {
+                self.set_appearance(me, appearance, now).map_err(code)
+            }
+            RoomCommand::VoteRemoval { player, remove } => {
+                self.vote_removal(me, player, remove, now).map_err(code)
+            }
             RoomCommand::SetGoals { goals } => self.set_goals(me, goals, now),
             RoomCommand::StartMatch => self.start_match(me, now),
             RoomCommand::CloseRoom => self.close_room(me).map_err(code),
@@ -167,13 +191,27 @@ impl Room {
                 .map(|seat| MemberView {
                     id: seat.id,
                     name: seat.name.clone(),
-                    avatar: seat.avatar,
+                    color: seat.color,
+                    appearance: seat.appearance,
                     ready: seat.ready,
                     connected: seat.link.is_some(),
+                    absent_ms: seat.absent_since.map(|since| now.saturating_sub(since)),
                 })
                 .collect(),
             pause: self.pause_view(now),
+            removal_votes: self.vote_views(now),
         }
+    }
+
+    /// What people looking for rooms may know.
+    #[must_use]
+    pub fn announcement(&self, port: u16) -> RoomAnnouncement {
+        let players = u8::try_from(self.seats.len()).unwrap_or(u8::MAX);
+        let (name, max_players) = (self.config.room_name.clone(), self.config.max_players);
+        let mut announcement = RoomAnnouncement::new(name, players, max_players, port);
+        announcement.has_password = self.config.password.is_some();
+        announcement.in_match = self.play.is_some();
+        announcement
     }
 
     fn announce_room(&mut self, now: WallMs) {
@@ -186,7 +224,7 @@ impl Room {
 
     fn welcome(&mut self, me: PlayerId, now: WallMs) {
         let room = self.view(now);
-        let current_match = self.match_start(me, now);
+        let current_match = self.match_start(me, now).map(Box::new);
         let Some(seat) = self.seats.iter().find(|seat| seat.id == me) else {
             return;
         };

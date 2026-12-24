@@ -2,19 +2,27 @@
 
 use sa_domain::PlayerId;
 use sa_gameplay::{Goals, RuleError};
-use sa_protocol::{AVATAR_COUNT, RoomError, clean_name};
+use sa_protocol::{Appearance, COLOR_COUNT, RoomError, clean_name};
 
 use super::seat::{CommandLog, PAUSE_BUDGET_MS, Seat};
 use super::{LinkId, Output, Room, WallMs};
+
+/// What a person asks for when joining.
+pub(super) struct Newcomer {
+    pub name: String,
+    pub password: Option<String>,
+    pub host_token: Option<String>,
+    pub appearance: Option<Appearance>,
+    pub color: Option<u8>,
+}
 
 impl Room {
     pub(super) fn join(
         &mut self,
         link: LinkId,
-        name: &str,
-        password: Option<&str>,
-        host_token: Option<&str>,
+        newcomer: &Newcomer,
     ) -> Result<PlayerId, RoomError> {
+        let host_token = newcomer.host_token.as_deref();
         // The host typed the password moments ago, so the token already proves enough.
         let has_token = self.is_managed() && self.config.host_token.as_deref() == host_token;
         // Without a token, whoever arrives first hosts, but still needs the password.
@@ -24,11 +32,15 @@ impl Room {
                 .config
                 .password
                 .as_deref()
-                .is_some_and(|it| password != Some(it))
+                .is_some_and(|it| newcomer.password.as_deref() != Some(it))
         {
             return Err(RoomError::WrongPassword);
         }
-        let name = clean_name(name)?;
+        let name = clean_name(&newcomer.name)?;
+        let appearance = newcomer.appearance.unwrap_or_default();
+        if !appearance.is_valid() {
+            return Err(RoomError::InvalidAppearance);
+        }
         if self.play.is_some() {
             return Err(RoomError::MatchInProgress);
         }
@@ -46,14 +58,18 @@ impl Room {
             .map(PlayerId)
             .find(|&id| self.seats.iter().all(|seat| seat.id != id))
             .ok_or(RoomError::RoomFull)?;
-        let avatar = (0..AVATAR_COUNT)
-            .find(|avatar| self.seats.iter().all(|seat| seat.avatar != *avatar))
+        let color = newcomer
+            .color
+            .into_iter()
+            .chain(0..COLOR_COUNT)
+            .find(|&color| self.is_color_free(color))
             .ok_or(RoomError::RoomFull)?;
         let token = format!("{:016x}{:016x}", (self.entropy)(), (self.entropy)());
         self.seats.push(Seat {
             id,
             name,
-            avatar,
+            color,
+            appearance,
             ready: false,
             token,
             link: Some(link),
@@ -84,6 +100,7 @@ impl Room {
         let previous = seat.link;
         seat.mark_present(link, now);
         let id = seat.id;
+        self.votes.remove(&id);
         if let Some(previous) = previous {
             self.output
                 .push_back(Output::Hangup(previous, Some(RoomError::SessionReplaced)));
@@ -105,25 +122,43 @@ impl Room {
         Ok(())
     }
 
-    pub(super) fn set_avatar(
+    pub(super) fn set_color(
         &mut self,
         me: PlayerId,
-        avatar: u8,
+        color: u8,
         now: WallMs,
     ) -> Result<(), RoomError> {
         self.check_lobby()?;
-        let taken = self
-            .seats
-            .iter()
-            .any(|seat| seat.id != me && seat.avatar == avatar);
-        if avatar >= AVATAR_COUNT || taken {
-            return Err(RoomError::AvatarUnavailable);
+        let is_mine = self.seats.iter().any(|it| it.id == me && it.color == color);
+        if !is_mine && !self.is_color_free(color) {
+            return Err(RoomError::ColorUnavailable);
         }
         if let Some(seat) = self.seat_mut(me) {
-            seat.avatar = avatar;
+            seat.color = color;
         }
         self.announce_room(now);
         Ok(())
+    }
+
+    pub(super) fn set_appearance(
+        &mut self,
+        me: PlayerId,
+        appearance: Appearance,
+        now: WallMs,
+    ) -> Result<(), RoomError> {
+        self.check_lobby()?;
+        if !appearance.is_valid() {
+            return Err(RoomError::InvalidAppearance);
+        }
+        if let Some(seat) = self.seat_mut(me) {
+            seat.appearance = appearance;
+        }
+        self.announce_room(now);
+        Ok(())
+    }
+
+    fn is_color_free(&self, color: u8) -> bool {
+        color < COLOR_COUNT && self.seats.iter().all(|seat| seat.color != color)
     }
 
     /// Everyone agreed to play for the previous goals, so changing them asks again.
@@ -186,6 +221,8 @@ impl Room {
             seat.mark_absent(now);
         }
         self.refresh_pause(now);
+        // With fewer people here, the votes already given may be enough.
+        self.settle_votes(now);
         self.announce_room(now);
     }
 

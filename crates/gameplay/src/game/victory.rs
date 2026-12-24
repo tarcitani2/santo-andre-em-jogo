@@ -102,7 +102,7 @@ impl Game {
         });
     }
 
-    /// Wealthiest first, bankrupt players last. Provisional tie-break: more streets, and then
+    /// Wealthiest first, players who left last. Provisional tie-break: more streets, and then
     /// whoever plays later, because they had fewer turns.
     fn ranking(&self) -> Vec<Standing> {
         let mut ranking: Vec<Standing> = self
@@ -118,7 +118,7 @@ impl Game {
                     player: player.id,
                     net_worth: self.net_worth(player.id),
                     streets: u8::try_from(streets.count()).unwrap_or(u8::MAX),
-                    bankrupt: player.bankrupt,
+                    bankrupt: player.is_out,
                 }
             })
             .collect();

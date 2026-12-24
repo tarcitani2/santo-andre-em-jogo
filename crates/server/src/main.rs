@@ -5,7 +5,9 @@ use std::process::ExitCode;
 use std::thread;
 
 use sa_gameplay::Content;
+use sa_protocol::DISCOVERY_PORT;
 use sa_server::config::ServerConfig;
+use sa_server::discovery::Beacon;
 use sa_server::net;
 use sa_server::room::{Entropy, Room};
 use tokio::sync::oneshot;
@@ -59,7 +61,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .block_on(async {
             let listener = net::bind(&config).await?;
             announce(&listener.local_addr()?.to_string())?;
-            net::serve(listener, room, stop_signal(parent)).await;
+            let beacon = Beacon::bind(config.bind, DISCOVERY_PORT).await;
+            net::serve(listener, beacon, room, stop_signal(parent)).await;
             Ok(())
         })
 }

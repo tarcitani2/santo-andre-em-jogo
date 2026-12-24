@@ -58,5 +58,6 @@ pub struct Standing {
     pub player: PlayerId,
     pub net_worth: Money,
     pub streets: u8,
+    /// Left before the end, by bankruptcy or by vote.
     pub bankrupt: bool,
 }

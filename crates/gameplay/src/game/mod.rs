@@ -7,6 +7,7 @@ mod dues;
 mod hand;
 mod jail;
 mod negotiation;
+mod removal;
 mod sales;
 #[cfg(test)]
 mod tests;
@@ -67,7 +68,10 @@ pub enum Phase {
 struct Player {
     id: PlayerId,
     position: usize,
-    bankrupt: bool,
+    /// Left the match, for any reason.
+    is_out: bool,
+    /// Left by the vote of the table and not by bankruptcy.
+    was_removed: bool,
     /// Turns left in prison.
     jailed: Option<u8>,
     /// Secret, in order of arrival.
@@ -149,7 +153,8 @@ impl Game {
                 .map(|&id| Player {
                     id,
                     position: 0,
-                    bankrupt: false,
+                    is_out: false,
+                    was_removed: false,
                     jailed: None,
                     hand: Vec::new(),
                     free_rents: 0,
@@ -208,7 +213,7 @@ impl Game {
         if self.is_finished() {
             return Err(RuleError::MatchFinished.into());
         }
-        if self.player(actor)?.bankrupt {
+        if self.player(actor)?.is_out {
             return Err(RuleError::OutOfMatch.into());
         }
         let mut events = Vec::new();
@@ -381,7 +386,11 @@ impl Game {
 
     #[must_use]
     pub fn is_active(&self, player: PlayerId) -> bool {
-        self.player(player).is_ok_and(|player| !player.bankrupt)
+        self.player(player).is_ok_and(|player| !player.is_out)
+    }
+
+    fn active_count(&self) -> usize {
+        self.players.iter().filter(|player| !player.is_out).count()
     }
 
     pub(crate) fn public_players(&self) -> Vec<PublicPlayer> {
@@ -390,7 +399,8 @@ impl Game {
             .map(|player| PublicPlayer {
                 id: player.id,
                 position: player.position,
-                bankrupt: player.bankrupt,
+                bankrupt: player.is_out,
+                removed: player.was_removed,
                 jailed: player.jailed,
                 cards: u8::try_from(player.hand.len()).unwrap_or(u8::MAX),
                 next_rent_free: player.free_rents > 0,
@@ -471,16 +481,16 @@ impl Game {
         }
         self.check_loan_invariants()?;
         self.check_card_invariants()?;
-        for player in self.players.iter().filter(|player| player.bankrupt) {
+        for player in self.players.iter().filter(|player| player.is_out) {
             if !self.balance(player.id).is_zero() {
-                return Err(format!("{:?} is bankrupt and still has cash", player.id));
+                return Err(format!("{:?} left and still has cash", player.id));
             }
         }
         let jail = self.content.board.jail();
         if let Some(player) = self
             .players
             .iter()
-            .find(|it| it.jailed.is_some() && (it.bankrupt || it.position != jail))
+            .find(|it| it.jailed.is_some() && (it.is_out || it.position != jail))
         {
             return Err(format!("{player:?} cannot be in prison"));
         }
@@ -551,7 +561,7 @@ impl Game {
             if player.hand.len() > limit + usize::from(is_discarding) {
                 return Err(format!("{:?} has too many cards", player.id));
             }
-            if player.bankrupt && !player.hand.is_empty() {
+            if player.is_out && !player.hand.is_empty() {
                 return Err(format!("{:?} left and still has cards", player.id));
             }
         }

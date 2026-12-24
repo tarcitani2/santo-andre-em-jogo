@@ -7,13 +7,11 @@ use sa_gameplay::{Game, GameCommand, GameEvent, Phase};
 use sa_protocol::{MatchStart, PauseView, RoomError, ServerMessage};
 
 use super::seat::PAUSE_BUDGET_MS;
+use super::votes::LONG_ABSENCE_MS;
 use super::{Output, Room, WallMs};
 
 /// Leaves the table time to see each automatic move.
 const AUTOPILOT_PACE_MS: u64 = 1_200;
-/// Provisional: how long an absent player may stay insolvent before giving up.
-/// The design document has not decided this yet.
-const ABSENT_INSOLVENCY_MS: u64 = 5 * 60_000;
 /// With nobody connected, a standalone server ends after this long. A managed room waits
 /// for as long as the host's game stays open.
 const ABANDONED_AFTER_MS: u64 = 10 * 60_000;
@@ -76,12 +74,14 @@ impl Room {
             revision: 1,
             last_step: now,
         });
+        self.votes.clear();
         for seat in &mut self.seats {
             seat.pause_left = PAUSE_BUDGET_MS;
         }
         self.announce_room(now);
         for (id, link) in self.linked_seats() {
             if let Some(start) = self.match_start(id, now) {
+                let start = Box::new(start);
                 let message = ServerMessage::MatchStarted { start };
                 self.output.push_back(Output::Send(link, Box::new(message)));
             }
@@ -219,7 +219,7 @@ impl Room {
         // Stuck on a debt: the only move left is to give up, much later.
         play.game
             .autopilot(true)
-            .map(|_| pace.max(absent_since + ABSENT_INSOLVENCY_MS))
+            .map(|_| pace.max(absent_since + LONG_ABSENCE_MS))
     }
 
     fn run_autopilot(&mut self, now: WallMs) {
@@ -241,6 +241,25 @@ impl Room {
         }
     }
 
+    pub(super) fn is_playing(&self, id: PlayerId) -> bool {
+        self.play.as_ref().is_some_and(|it| it.game.is_active(id))
+    }
+
+    pub(super) fn remove_from_match(&mut self, target: PlayerId, now: WallMs) {
+        let Some(play) = self.play.as_mut() else {
+            return;
+        };
+        match play.game.remove_player(target) {
+            Ok(events) => {
+                play.last_step = now;
+                tracing::info!(player = target.0, "voted out");
+                self.refresh_pause(now);
+                self.publish(events, now);
+            }
+            Err(error) => tracing::warn!(%error, player = target.0, "removal refused"),
+        }
+    }
+
     /// Sends the news and a fresh private view to everyone, then closes a finished match.
     fn publish(&mut self, events: Vec<GameEvent>, now: WallMs) {
         let links = self.linked_seats();
@@ -253,7 +272,7 @@ impl Room {
             let message = ServerMessage::MatchUpdated {
                 revision: play.revision,
                 events: events.clone(),
-                view: play.game.view_for(id, time),
+                view: Box::new(play.game.view_for(id, time)),
             };
             self.output.push_back(Output::Send(link, Box::new(message)));
         }
@@ -286,7 +305,7 @@ impl Room {
             .collect()
     }
 
-    fn absent_since(&self, id: PlayerId) -> Option<WallMs> {
+    pub(super) fn absent_since(&self, id: PlayerId) -> Option<WallMs> {
         self.seats.iter().find(|seat| seat.id == id)?.absent_since
     }
 

@@ -31,7 +31,7 @@ fn start_server(config: ServerConfig) -> SocketAddr {
         runtime.block_on(async {
             let listener = net::bind(&config).await.unwrap();
             report.send(listener.local_addr().unwrap()).unwrap();
-            net::serve(listener, room, std::future::pending()).await;
+            net::serve(listener, None, room, std::future::pending()).await;
         });
     });
     address.recv_timeout(PATIENCE).unwrap()
@@ -49,6 +49,8 @@ fn join(address: SocketAddr, name: &str) -> Connection {
         name: name.into(),
         password: None,
         host_token: None,
+        appearance: None,
+        color: None,
     };
     Connection::open(address.to_string(), entry)
 }
@@ -72,7 +74,7 @@ fn wait_for<T>(client: &mut Connection, pick: impl Fn(&ServerMessage) -> Option<
 fn view_in(message: &ServerMessage) -> Option<PlayerView> {
     match message {
         ServerMessage::MatchStarted { start } => Some(start.view.clone()),
-        ServerMessage::MatchUpdated { view, .. } => Some(view.clone()),
+        ServerMessage::MatchUpdated { view, .. } => Some(view.as_ref().clone()),
         _ => None,
     }
 }

@@ -215,6 +215,10 @@ pub enum GameEvent {
     PlayerBankrupt {
         player: PlayerId,
     },
+    /// Voted out after a long absence.
+    PlayerRemoved {
+        player: PlayerId,
+    },
     /// The only event that reveals how much everyone is worth.
     MatchFinished {
         winner: PlayerId,

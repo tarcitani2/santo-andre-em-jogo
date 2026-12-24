@@ -41,7 +41,7 @@ fn a_round_ends_when_the_turn_comes_back_and_raises_every_quote() {
 
     // The first seat is gone, so the round now ends with the second one.
     game.set_cash(ANA, 0);
-    game.players[0].bankrupt = true;
+    game.players[0].is_out = true;
     game.turn = CAIO;
     game.phase = Phase::AwaitingEndTurn;
     game.run(CAIO, GameCommand::EndTurn).unwrap();
