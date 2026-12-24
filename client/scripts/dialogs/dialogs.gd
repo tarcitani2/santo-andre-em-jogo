@@ -121,7 +121,7 @@ static func inbox(on: Node, data: MatchData, orders: Orders, wants: Callable) ->
 		some = true
 		var offer: Dictionary = item["offers"][0]
 		modal.paper.row(data.property_names(item["subject"]), "%s para %s" % [data.you_or_name(offer["buyer"]), data.you_or_name(item["owner"])], true)
-		modal.paper.write(", ".join(data.describe_side(offer["terms"]["gives"])), &"Small")
+		modal.paper.write(", ".join(data.describe_side(offer["terms"]["gives"], offer.get("shown", {}))), &"Small")
 		var mine: bool = item["stage"]["stage"] == "open"
 		if mine and int(item["stage"]["awaiting"]) == data.me:
 			modal.keys([["Recusar", _then(modal, orders.close_offer.bind(item))], ["Contrapor", _then(modal, wants.bind(&"counter", item))], ["Aceitar", _then(modal, orders.accept_offer.bind(item)), &"ActionButton"]])
@@ -130,7 +130,7 @@ static func inbox(on: Node, data: MatchData, orders: Orders, wants: Callable) ->
 		modal.paper.dash()
 	for sale: Dictionary in data.sales():
 		some = true
-		modal.paper.row("%s vende %s" % [data.you_or_name(sale["owner"]), data.property_names(sale["terms"]["receives"]["properties"])], ", ".join(data.describe_side(sale["terms"]["gives"])), true)
+		modal.paper.row("%s vende %s" % [data.you_or_name(sale["owner"]), data.property_names(sale["terms"]["receives"]["properties"])], ", ".join(data.describe_side(sale["terms"]["gives"], sale.get("shown", {}))), true)
 		if int(sale["owner"]) == data.me:
 			modal.keys([["Retirar anúncio", _then(modal, orders.withdraw_sale.bind(int(sale["id"])))]])
 		else:

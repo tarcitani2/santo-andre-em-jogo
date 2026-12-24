@@ -34,7 +34,10 @@ func _ready() -> void:
 
 func play(cue: Cue) -> void:
 	cue.asked_at_ms = Time.get_ticks_msec()
-	if _now == null:
+	# A turning point does not wait for small talk.
+	if cue.big:
+		_queue = _queue.filter(func(waiting: Cue) -> bool: return waiting.big)
+	if _now == null or (cue.big and not _now.big):
 		_begin(cue)
 	elif _queue.size() < QUEUE:
 		_queue.append(cue)

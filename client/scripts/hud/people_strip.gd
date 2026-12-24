@@ -66,7 +66,7 @@ class Chip:
 		_jailed = player.get("jailed") != null
 		_cards = 0
 		if player["bankrupt"]:
-			_note = "Faliu"
+			_note = "Saiu" if player.get("removed", false) else "Faliu"
 		elif is_away:
 			_note = "Sem conexão"
 		elif _jailed:

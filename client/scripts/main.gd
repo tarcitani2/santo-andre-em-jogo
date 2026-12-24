@@ -123,6 +123,8 @@ func _on_welcomed(me: int, room: Dictionary) -> void:
 	overlay.hide()
 	data.me = me
 	_on_room_changed(room)
+	# The favourite colour may already belong to somebody here.
+	Preferences.color = data.member(me)["color"]
 
 
 func _on_room_changed(room: Dictionary) -> void:

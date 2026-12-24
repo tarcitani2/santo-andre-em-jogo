@@ -36,7 +36,7 @@ static func describe(event: Dictionary, data: MatchData) -> String:
 			return "%s! %s" % [Cards.title(event["code"]), Cards.face(event["code"]).rule]
 		"city_event_ended":
 			return "%s acabou." % Cards.title(event["code"])
-	return _describe_deal(event, data) if event.has("negotiation") or event.has("terms") else _describe_rest(event, data, who)
+	return _describe_deal(event, data) if event.has("negotiation") else _describe_rest(event, data, who)
 
 
 static func _describe_deal(event: Dictionary, data: MatchData) -> String:
@@ -57,8 +57,6 @@ static func _describe_deal(event: Dictionary, data: MatchData) -> String:
 			return "Tempo esgotado. %s escolhe." % owner
 		"deal_closed":
 			return "Negócio fechado: %s ficou com %s." % [buyer, data.property_names(event["terms"]["receives"]["properties"])]
-		"sale_published":
-			return "%s anunciou %s." % [owner, data.property_names(event["terms"]["receives"]["properties"])]
 		"negotiation_closed":
 			return {
 				"refused": "Proposta recusada.", "withdrawn": "Proposta retirada.", "owner_kept": "O dono desistiu de vender.",
@@ -70,6 +68,14 @@ static func _describe_rest(event: Dictionary, data: MatchData, who: String) -> S
 	var lender := data.name_of(event.get("lender", event.get("creditor")))
 	var borrower := data.player_name(_id(event.get("borrower", event.get("debtor"))))
 	match String(event["event"]):
+		"sale_published":
+			for sale: Dictionary in data.sales():
+				if sale["id"] == event["listing"]:
+					return "%s anunciou %s." % [data.player_name(event["owner"]), data.property_names(sale["terms"]["receives"]["properties"])]
+		"rent_waived":
+			return "%s passou de graça por %s." % [who, data.property_short(event["property"])]
+		"share_paid":
+			return "%s recebeu %s como sócio de %s." % [data.player_name(event["partner"]), _money(event), data.property_short(event["property"])]
 		"building_raised":
 			return "%s ergueu obra nível %d em %s." % [who, event["level"], data.property_short(event["property"])]
 		"building_sold":

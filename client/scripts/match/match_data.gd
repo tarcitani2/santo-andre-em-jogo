@@ -249,22 +249,31 @@ func name_of(who: Variant) -> String:
 
 
 ## Cash, streets, cards, credits, passes and shares of one side of a deal, one item per line.
-func describe_side(bundle: Dictionary) -> Array[String]:
+## `shown` are the cards and credits that this deal reveals. One's own are always known.
+func describe_side(bundle: Dictionary, shown := {}) -> Array[String]:
 	var parts: Array[String] = []
 	if bundle.get("cash", 0) > 0:
 		parts.append(GameClient.format_money(bundle["cash"]))
 	for property: int in bundle.get("properties", []):
 		parts.append(property_short(property))
-	var cards: int = bundle.get("cards", []).size()
-	if cards > 0:
-		parts.append("1 carta" if cards == 1 else "%d cartas" % cards)
-	for loan: int in bundle.get("loans", []):
-		parts.append("crédito nº %d" % loan)
+	for id: int in bundle.get("cards", []):
+		var card := _with_id(shown.get("cards", []) + my_cards(), id)
+		parts.append("uma carta" if card.is_empty() else "carta %s" % Cards.title(card["code"]))
+	for id: int in bundle.get("loans", []):
+		var loan := _with_id(shown.get("loans", []) + my_loans(), id)
+		parts.append("um crédito" if loan.is_empty() else "crédito de %d × %s com %s" % [int(loan["remaining"]), GameClient.short_money(loan["installment"]), player_name(loan["borrower"])])
 	for item: Dictionary in bundle.get("passes", []):
 		parts.append("%d visitas grátis em %s" % [item["visits"], property_short(item["property"])])
 	for item: Dictionary in bundle.get("shares", []):
 		parts.append("%d%% do aluguel de %s" % [int(item["bps"]) / 100, property_short(item["property"])])
 	return parts
+
+
+func _with_id(items: Array, id: int) -> Dictionary:
+	for item: Dictionary in items:
+		if int(item["id"]) == id:
+			return item
+	return {}
 
 
 func _id(who: Variant) -> int:

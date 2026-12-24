@@ -12,7 +12,7 @@ static func create(offer: Dictionary, data: MatchData) -> Bid:
 	lines.add_theme_constant_override("separation", -2)
 	bid.add_child(lines)
 	bid._write(lines, "%s oferece" % data.you_or_name(offer["buyer"]) if int(offer["buyer"]) != data.me else "Você oferece", &"Small")
-	var gives := data.describe_side(offer["terms"]["gives"])
+	var gives := data.describe_side(offer["terms"]["gives"], offer.get("shown", {}))
 	if gives.is_empty():
 		gives.append("Nada")
 	for index: int in gives.size():
@@ -20,7 +20,7 @@ static func create(offer: Dictionary, data: MatchData) -> Bid:
 		bid._write(lines, gives[index] if index == 0 else "+ " + gives[index], &"Money" if is_money else &"Strong")
 	var extra: Dictionary = (offer["terms"]["receives"] as Dictionary).duplicate()
 	extra["properties"] = []
-	var wants := data.describe_side(extra)
+	var wants := data.describe_side(extra, offer.get("shown", {}))
 	if not wants.is_empty():
 		bid._write(lines, "e quer de volta: " + ", ".join(wants), &"Small")
 	return bid

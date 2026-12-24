@@ -242,7 +242,7 @@ func _write_deed(property: int) -> void:
 	if is_street:
 		paper.row("Aluguel por visita", GameClient.format_money(title["rent"]))
 	else:
-		paper.row("Tarifa por ponto dos dados", GameClient.format_money(title["rent"]))
+		paper.row("Tarifa por ponto", GameClient.format_money(title["rent"]))
 	var building: Variant = title.get("building")
 	if building != null:
 		paper.row("Obra %s" % KIND_NAMES[building["kind"]].to_lower(), "nível %d de 3" % int(building["level"]))
@@ -265,7 +265,7 @@ func _write_deed_actions(property: int, holder: int, title: Dictionary) -> void:
 	if holder != _data.me:
 		for sale: Dictionary in _data.sales():
 			if property in sale["terms"]["receives"]["properties"]:
-				paper.write("Anunciada por %s." % ", ".join(_data.describe_side(sale["terms"]["gives"])))
+				paper.write("Anunciada por %s." % ", ".join(_data.describe_side(sale["terms"]["gives"], sale.get("shown", {}))))
 				paper.button("Aceitar o anúncio", orders.accept_sale.bind(int(sale["id"])), &"ActionButton", not _paused)
 		paper.button("Propor negócio", wants.emit.bind(&"trade", {"owner": holder, "property": property}), &"LineButton", not _paused)
 		return
