@@ -108,8 +108,10 @@ func _trade() -> void:
 		return _data().negotiations()[0]["offers"].size() == 2, "rival offer")
 	await _shot("dispute")
 	var before := _data().my_cash()
+	# The host may decide before this client draws another frame, so "already over" also counts.
 	await _until(func() -> bool:
-		return _data().negotiations()[0]["stage"]["stage"] == "deciding", "deadline")
+		var open := _data().negotiations()
+		return open.is_empty() or open[0]["stage"]["stage"] == "deciding", "deadline")
 	if _role == "host":
 		var rival: int = _data().negotiations()[0]["offers"][1]["buyer"]
 		await _press_in_panel("Fechar com %s" % _data().player_name(rival))
@@ -121,6 +123,8 @@ func _trade() -> void:
 
 ## The buyer's connection fails on purpose. Everyone sees the pause and then the return.
 func _drop_and_return() -> void:
+	# Nobody plays until the return, so here every client still counts the same turns.
+	var target := _turns + TURNS_AFTER_RETURN
 	if _role == "buyer":
 		await get_tree().create_timer(0.5).timeout
 		client.simulate_drop()
@@ -130,7 +134,6 @@ func _drop_and_return() -> void:
 	await _until(func() -> bool:
 		return not (main.get("overlay") as CanvasLayer).visible and _data().room["pause"] == null, "return")
 	_say("BACK")
-	var target := _turns + TURNS_AFTER_RETURN
 	await _play_until(func() -> bool: return _turns >= target, "more turns")
 
 
@@ -152,7 +155,7 @@ func _finish() -> void:
 		await _until(func() -> bool: return (main.get("menu") as MenuScreen).visible, "room closed")
 		_say("CLOSED " + (main.get("menu") as MenuScreen).status.text)
 	_say("OK")
-	get_tree().quit(0)
+	main.call("quit_game")
 
 
 func _report_performance() -> void:

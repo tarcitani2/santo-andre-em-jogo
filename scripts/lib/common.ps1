@@ -41,6 +41,23 @@ function Register-GodotExtension {
     [IO.File]::WriteAllText($list, "res://santo_andre.gdextension`n")
 }
 
+# The import step also registers global classes, so it must run before the first launch.
+# New images and fonts only exist after one pass, and the theme needs them: the last pass counts.
+function Import-GodotProject {
+    Register-GodotExtension
+    $target = Join-Path $RepoRoot 'target'
+    New-Item -ItemType Directory -Force $target | Out-Null
+    foreach ($pass in 1..2) {
+        $godot = Start-Process (Get-GodotExe) @('--headless', '--path', "`"$ClientDir`"", '--import') -Wait -PassThru `
+            -NoNewWindow -RedirectStandardOutput "$target\godot-import.log" -RedirectStandardError "$target\godot-import.err"
+        $problems = @(Get-Content "$target\godot-import.log", "$target\godot-import.err" -Encoding UTF8 |
+            Where-Object { $_ -match 'SCRIPT ERROR|^ERROR|Parse Error|Failed to load' })
+        if (-not $problems -and $godot.ExitCode -eq 0) { return }
+    }
+    $problems | ForEach-Object { Write-Host $_ }
+    throw "O projeto Godot tem erros (codigo $($godot.ExitCode)). Veja target\godot-import.err"
+}
+
 # Runs a program and stops if it fails. Never redirect stderr here: PS 5.1 turns it into errors.
 function Invoke-Checked {
     param([Parameter(Mandatory)][string]$File, [string[]]$Arguments = @())

@@ -10,7 +10,7 @@ param(
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
 
 $TimeoutSeconds = 90
-$folder = Join-Path $RepoRoot ("target\e2e\{0}clients-{1}" -f $Clients, (Get-Date -Format 'HHmmss-fff'))
+$folder = Join-Path $RepoRoot ("target\e2e\{0}clients-{1}-{2}" -f $Clients, (Get-Date -Format 'HHmmss'), $PID)
 New-Item -ItemType Directory -Force $folder | Out-Null
 
 $roles = @('host', 'buyer', 'rival')[0..($Clients - 1)]

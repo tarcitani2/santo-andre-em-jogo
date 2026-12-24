@@ -44,7 +44,7 @@ Invoke-Checked 'cargo' @('build', '--locked', '--release', '-p', 'sa-server', '-
 Copy-Item (Join-Path $RepoRoot "target\release\$BridgeDllName"), (Join-Path $RepoRoot "target\release\$ServerExeName") $ClientBin -Force
 
 Write-Step 'Exportando o jogo'
-Register-GodotExtension
+Import-GodotProject
 Invoke-Godot @('--headless', '--path', "`"$ClientDir`"", '--export-release', 'Windows', "`"$game\SantoAndreEmJogo.exe`"") 'export'
 Copy-Item (Join-Path $ClientBin $ServerExeName) $game
 Copy-Item (Join-Path $RepoRoot 'LICENSE') (Join-Path $game 'LICENSE.txt')
