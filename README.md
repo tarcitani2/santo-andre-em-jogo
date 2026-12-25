@@ -1,69 +1,84 @@
 # Santo André em Jogo
 
+![Arte promocional de Santo André em Jogo: os seis personagens disputam a cidade](docs/design/capa-promocional.png)
+
 <p align="center"><strong>Todo mundo quer ser dono da cidade.</strong></p>
-<p align="center">2 a 6 jogadores • Windows • Gratuito • Multiplayer entre amigos</p>
+<p align="center">2 a 6 jogadores · Windows · Multiplayer entre amigos · Gratuito e open source</p>
 
-![Santo André em Jogo — prévia do menu](docs/design/menu.jpg)
+<p align="center"><a href="https://github.com/tarcitani2/santo-andre-em-jogo/releases">Lançamentos</a> · <a href="#como-funciona">Como funciona</a> · <a href="#as-figuras-do-abc">Personagens</a> · <a href="#jogue-com-os-amigos">Como jogar</a></p>
 
-**Santo André em Jogo** é um jogo de tabuleiro digital sobre comprar imóveis, negociar com os amigos e tentar sair da partida com o maior patrimônio. A cidade de Santo André, no ABC Paulista, é o cenário dessa disputa.
+**Imagine reunir os amigos para disputar quem vai dominar Santo André.** Comprar a Oliveira Lima, cobrar aluguel na Avenida Portugal, negociar uma rua da Figueiras e ver aquele amigo atravessar a negociação com uma oferta melhor.
 
-Jogue os dados, percorra ruas conhecidas, compre propriedades e cobre aluguel. Faça alianças, proponha trocas e tente convencer aquele amigo que acabou de comprar a rua que você precisava. Uma boa negociação pode mudar o rumo de toda a partida.
+Santo André em Jogo é um jogo digital de tabuleiro e negociação imobiliária, ambientado no ABC Paulista. A sorte ajuda, mas a capacidade de negociar, provocar, improvisar e fechar bons acordos é o que torna cada partida diferente.
 
-## A melhor oferta nem sempre é a última
+## Como funciona
 
-> “Espera, eu pago mais!”
+![Tabuleiro durante uma partida real em teste](docs/design/print-partida.png)
 
-As negociações são o coração do jogo. As propostas são públicas e os outros jogadores podem entrar na disputa com contrapropostas. O proprietário decide qual negócio aceita. Isso abre espaço para acordos improváveis, blefes, provocações e reviravoltas.
+- **Compre, venda e negocie propriedades.** Forme grupos de ruas, cobre aluguéis, faça obras e administre seu patrimônio.
+- **Interfira nas negociações.** As propostas são públicas: qualquer jogador pode cobrir uma oferta e disputar o negócio. O proprietário decide com quem fechar.
+- **Faça alianças — ou desfaça todas elas.** Empréstimos, cartas, eventos e até a prisão criam oportunidades de ajudar ou atrapalhar os amigos.
+- **Jogue do seu jeito.** O anfitrião pode configurar condições de vitória e duração da partida.
 
-![Prévia de uma disputa entre jogadores](docs/design/disputa.jpg)
+## "Espera aí, eu pago mais!"
 
-Na evolução do jogo, a ideia é ampliar essa liberdade com obras, empréstimos, cartas de sabotagem e oportunidades inesperadas. Até um adversário em dificuldades pode virar um aliado conveniente.
+![Um jogador reage ao ter sua oferta superada em uma disputa real](docs/design/print-disputa.png)
 
-## Uma cidade que você conhece
+Uma oferta pela Avenida das Nações acaba de ser coberta. Você aceita a derrota ou aumenta o lance?
 
-O tabuleiro completo foi concebido com 40 casas, incluindo 24 ruas reais de Santo André. A Avenida Portugal, a Oliveira Lima e a Rua das Figueiras são algumas das referências que inspiram essa versão da cidade.
+A graça do jogo está nessas situações. Negociações abertas, reações exageradas, deboche, provocações e reviravoltas transformam uma simples compra de imóvel em um espetáculo. A ideia é que até quem não está jogando naquele momento tenha motivo para prestar atenção.
 
-A direção artística mistura tabuleiro tridimensional, ilustrações de quadrinhos, cores intensas e reações exageradas. Paranapiacaba, a Prefeitura, o Shopping ABC e o centro comercial ajudam a construir uma identidade visual própria.
+## Santo André é o tabuleiro
+
+São 40 casas, incluindo 24 ruas reais da cidade. O visual mistura tabuleiro tridimensional, ilustração de quadrinhos e cenários inspirados em lugares que os andreenses reconhecem de longe.
+
+| Paranapiacaba | Paço Municipal | Shopping ABC |
+| :---: | :---: | :---: |
+| ![Relógio ferroviário de Paranapiacaba](docs/design/paranapiacaba.webp) | ![Paço Municipal de Santo André](docs/design/paco-municipal.webp) | ![Shopping ABC](docs/design/shopping-abc.webp) |
+
+Da cobertura da Oliveira Lima ao relógio ferroviário de Paranapiacaba, a cidade aparece reinterpretada na linguagem artística do jogo: cores intensas, formas angulares e uma atmosfera urbana de quadrinhos.
+
+![Menu principal do jogo com Paranapiacaba ao fundo](docs/design/print-menu.png)
 
 ## As figuras do ABC
 
-Seis personagens inspirados no imaginário e nas figuras do cotidiano andreense dão personalidade à disputa.
+Seis personagens fictícios, inspirados no cotidiano de Santo André. Cada um tem sua personalidade, suas provocações e um jeito próprio de reagir ao caos da partida.
 
 | Personagem | Quem é |
 | --- | --- |
-| **Zé do Pastel** | O ambulante carismático que sempre tem um negócio para oferecer. |
-| **Operário do ABC** | A força da fábrica, direto ao ponto e pronto para negociar. |
-| **O Barão** | O aristocrata que parece estar sempre um passo à frente. |
-| **Doidinho do Centro** | O lendário prefeito da Oliveira Lima, que jura conhecer o dono de tudo. |
-| **Rei do Rolê** | O playboy da Portugal, confiante de que o pai faz o Pix. |
+| **Zé do Pastel** | O ambulante oficial do ABC. Sempre tem um negócio para oferecer. |
+| **Operário do ABC** | Direto ao ponto, pragmático e pronto para negociar. |
+| **O Barão** | O aristocrata que está sempre um passo à frente. |
+| **Doidinho do Centro** | O autoproclamado prefeito da Oliveira Lima. Conhece o dono de tudo. |
+| **Rei do Rolê** | O playboy da Portugal. Seu pai faz o Pix. |
 | **Madame da Figueiras** | Elegante, ambiciosa e pronta para comprar a rua inteira. |
 
-O humor aparece nas falas, nas expressões e nas reações às vitórias e aos desastres. Prepare-se para a zoeira quando alguém cobrir sua oferta ou mandar você para a prisão.
+## Jogue com os amigos
 
-## Reúna os amigos
+![Sala multiplayer em uma sessão de teste com três jogadores](docs/design/print-sala.png)
 
-- Uma pessoa abre a sala e os demais entram pelo endereço compartilhado.
-- O grupo escolhe as condições de vitória e joga com 2 a 6 pessoas.
-- Amigos em casas diferentes podem se conectar por uma rede virtual comum.
-- A meta é oferecer partidas de 45 a 90 minutos, com bastante interação entre as jogadas.
+Uma pessoa abre a sala, compartilha o endereço, e o restante da turma entra. É possível jogar em rede local ou pela internet com uma rede virtual compartilhada. Escolham seus personagens, acertem as condições da partida e comecem a disputa.
 
-[Guia para jogar com amigos](docs/networking/guia-do-anfitriao.md)
+**[Guia para jogar com amigos](docs/networking/guia-do-anfitriao.md)**
 
 ## Desenvolvimento e acesso
 
-O jogo está em desenvolvimento ativo. A versão pública atual é um protótipo, e a próxima etapa está ampliando o tabuleiro, as mecânicas econômicas, o elenco e a apresentação visual. As imagens representam a direção visual do projeto e podem diferir da versão jogável. Ainda não há lançamento público do instalador no GitHub.
+O jogo está em desenvolvimento ativo, caminhando para a versão 0.3. As capturas acima foram registradas em uma sessão multiplayer de testes da versão de desenvolvimento; a capa e os cenários são artes ilustrativas. A interface, as regras e os valores do jogo ainda podem mudar.
 
-[Acompanhar os lançamentos](https://github.com/tarcitani2/santo-andre-em-jogo/releases) · [Enviar sugestões e reportar problemas](https://github.com/tarcitani2/santo-andre-em-jogo/issues)
+O projeto é gratuito, independente e de código aberto. O instalador para Windows ainda não tem lançamento público no GitHub.
+
+**[Acompanhe os lançamentos](https://github.com/tarcitani2/santo-andre-em-jogo/releases)** · **[Sugira melhorias ou reporte problemas](https://github.com/tarcitani2/santo-andre-em-jogo/issues)**
 
 <details>
 <summary>Para quem quer contribuir</summary>
 
-Projeto gratuito e de código aberto, criado com apoio de inteligência artificial. Consulte o [guia de contribuição](CONTRIBUTING.md), o [documento de design](docs/game-design/gdd.md) e o [estado do desenvolvimento](memory/CURRENT.md).
+- [Como contribuir](CONTRIBUTING.md)
+- [Documento de design do jogo](docs/game-design/gdd.md)
+- [Estado do desenvolvimento](memory/CURRENT.md)
 
 </details>
 
 ---
 
 <p align="center"><strong>Feito para quem conhece Santo André e para quem vai conhecê-la jogando.</strong></p>
-
 <p align="center">Projeto independente, sem vínculo com a Prefeitura de Santo André ou fabricantes de jogos de tabuleiro. Licença <a href="LICENSE">MIT</a>.</p>
