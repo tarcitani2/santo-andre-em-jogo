@@ -1,49 +1,98 @@
-# Santo André em jogo
+# Santo André em Jogo
 
-Jogo de negociação imobiliária para 2 a 6 amigos, ambientado em Santo André. Gratuito, de código aberto, para Windows x64.
+![Arte promocional de Santo André em Jogo: os seis personagens disputam a cidade](docs/design/capa-promocional.png)
 
-![Alguém cobriu a oferta pela Rua Direita](docs/design/disputa.jpg)
+<p align="center"><strong>Todo mundo quer ser dono da cidade.</strong></p>
+<p align="center">2 a 6 jogadores · Windows · Multiplayer entre amigos · Gratuito e open source</p>
 
-> “Espera, eu pago mais!”
+<p align="center"><a href="https://github.com/tarcitani2/santo-andre-em-jogo/releases/latest"><strong>Baixar para Windows</strong></a> · <a href="#como-funciona">Como funciona</a> · <a href="#as-figuras-do-abc">Personagens</a> · <a href="#jogue-com-os-amigos">Como jogar</a></p>
 
-**Estado:** em desenvolvimento rumo à 0.3. Tabuleiro com 24 ruas reais de Santo André, seis personagens, disputa pública, obras, cartas, prisão, banco e empréstimos entre amigos. Os valores ainda são provisórios.
+**Imagine reunir os amigos para disputar quem vai dominar Santo André.** Comprar a Oliveira Lima, cobrar aluguel na Avenida Portugal, negociar uma rua da Figueiras e ver aquele amigo atravessar a negociação com uma oferta melhor.
 
-## Rodar a partir do código
+Santo André em Jogo é um jogo digital de tabuleiro e negociação imobiliária, ambientado no ABC Paulista. A sorte ajuda, mas a capacidade de negociar, provocar, improvisar e fechar bons acordos é o que torna cada partida diferente.
+
+## Como funciona
+
+![Tabuleiro durante uma partida real em teste](docs/design/print-partida.png)
+
+- **Compre, venda e negocie propriedades.** Forme grupos de ruas, cobre aluguéis, faça obras e administre seu patrimônio.
+- **Interfira nas negociações.** As propostas são públicas: qualquer jogador pode cobrir uma oferta e disputar o negócio. O proprietário decide com quem fechar.
+- **Faça alianças — ou desfaça todas elas.** Empréstimos, cartas, eventos e até a prisão criam oportunidades de ajudar ou atrapalhar os amigos.
+- **Jogue do seu jeito.** O anfitrião pode configurar condições de vitória e duração da partida.
+
+## "Espera aí, eu pago mais!"
+
+![Um jogador reage ao ter sua oferta superada em uma disputa real](docs/design/print-disputa.png)
+
+Uma oferta acaba de ser coberta. Você aceita a derrota ou aumenta o lance?
+
+A graça do jogo está nessas situações. Negociações abertas, reações exageradas, deboche, provocações e reviravoltas transformam uma simples compra de imóvel em um espetáculo. A ideia é que até quem não está jogando naquele momento tenha motivo para prestar atenção.
+
+## Santo André é o tabuleiro
+
+São 40 casas, incluindo 24 ruas reais da cidade. O visual mistura tabuleiro tridimensional, ilustração de quadrinhos e cenários inspirados em lugares que os andreenses reconhecem de longe.
+
+| Paranapiacaba | Paço Municipal | Shopping ABC |
+| :---: | :---: | :---: |
+| ![Relógio ferroviário de Paranapiacaba](docs/design/paranapiacaba.webp) | ![Paço Municipal de Santo André](docs/design/paco-municipal.webp) | ![Shopping ABC](docs/design/shopping-abc.webp) |
+
+Da cobertura da Oliveira Lima ao relógio ferroviário de Paranapiacaba, a cidade aparece reinterpretada na linguagem artística do jogo: cores intensas, formas angulares e uma atmosfera urbana de quadrinhos.
+
+![Menu principal do jogo com Paranapiacaba ao fundo](docs/design/print-menu.png)
+
+## As figuras do ABC
+
+Seis personagens fictícios, inspirados no cotidiano de Santo André. Cada um tem sua personalidade, suas provocações e um jeito próprio de reagir ao caos da partida.
+
+| Personagem | Quem é |
+| --- | --- |
+| **Zé do Pastel** | O ambulante oficial do ABC. Sempre tem um negócio para oferecer. |
+| **Operário do ABC** | Direto ao ponto, pragmático e pronto para negociar. |
+| **O Barão** | O aristocrata que está sempre um passo à frente. |
+| **Doidinho do Centro** | O autoproclamado prefeito da Oliveira Lima. Conhece o dono de tudo. |
+| **Rei do Rolê** | O playboy da Portugal. Seu pai faz o Pix. |
+| **Madame da Figueiras** | Elegante, ambiciosa e pronta para comprar a rua inteira. |
+
+## Jogue com os amigos
+
+![Sala multiplayer em uma sessão de teste com três jogadores](docs/design/print-sala.png)
+
+Uma pessoa abre a sala, compartilha o endereço, e o restante da turma entra. É possível jogar em rede local ou pela internet com uma rede virtual compartilhada. Escolham seus personagens, acertem as condições da partida e comecem a disputa.
+
+**[Guia para jogar com amigos](docs/networking/guia-do-anfitriao.md)**
+
+## Desenvolvimento e acesso
+
+O jogo está em desenvolvimento ativo, na versão 0.3. As capturas acima foram registradas em uma sessão multiplayer de testes; a capa e os cenários são artes ilustrativas. A interface, as regras e os valores do jogo ainda podem mudar.
+
+O projeto é gratuito, independente e de código aberto. O instalador não pede senha de administrador. Como ele não tem assinatura digital, o Windows pode mostrar um aviso na primeira vez.
+
+**[Baixe a versão mais recente](https://github.com/tarcitani2/santo-andre-em-jogo/releases/latest)** · **[Sugira melhorias ou reporte problemas](https://github.com/tarcitani2/santo-andre-em-jogo/issues)**
+
+<details>
+<summary>Para quem quer contribuir</summary>
 
 Precisa de Windows 10 ou 11 e do Visual Studio (ou Build Tools) com **Desenvolvimento para desktop com C++**. O resto vai para a pasta `.tools`, sem alterar o sistema.
 
-```powershell
-.\dev.cmd setup
-```
-
-```powershell
-.\dev.cmd client
-```
-
 | Comando | Faz |
 |---|---|
-| `.\dev.cmd dev` | [Modo desenvolvedor](docs/development/modo-desenvolvedor.md): monta qualquer situação e testa animações sem jogar |
+| `.\dev.cmd setup` | Baixa as ferramentas, na primeira vez |
+| `.\dev.cmd client` | Abre o jogo |
 | `.\dev.cmd multi 3` | Abre três janelas para jogar sozinho |
-| `.\dev.cmd test` | Testes de regras, sala, rede e processo |
-| `.\dev.cmd e2e` | Partida real entre processos separados |
+| `.\dev.cmd dev` | [Modo desenvolvedor](docs/development/modo-desenvolvedor.md): monta qualquer situação sem jogar |
 | `.\dev.cmd check` | Tudo o que precisa passar antes de concluir |
-| `.\dev.cmd art` | Redesenha fonte, ícone e sons |
-| `.\dev.cmd dist` | Jogo otimizado e instalador em `dist\` |
 
 `.\dev.cmd` sozinho lista todos.
 
-## Jogar com amigos
-
-Veja o [guia do anfitrião](docs/networking/guia-do-anfitriao.md).
-
-## Conhecer o projeto
-
-- [Documento de design](docs/game-design/gdd.md)
-- [Direção visual](docs/design/direcao-visual.md)
-- [Arquitetura](docs/architecture/overview.md) e [versões](docs/architecture/stack.md)
-- [Roadmap](memory/ROADMAP.md)
 - [Como contribuir](CONTRIBUTING.md)
+- [Documento de design do jogo](docs/game-design/gdd.md)
+- [Direção visual](docs/design/direcao-visual.md)
+- [Arquitetura](docs/architecture/overview.md)
+- [Estado do desenvolvimento](memory/CURRENT.md)
 
-O desenvolvimento é feito por agentes de IA. Para continuar com qualquer um deles: “Leia o AGENTS.md e continue o desenvolvimento a partir da memória atual.”
+</details>
 
-Licença [MIT](LICENSE). Projeto independente, sem relação com fabricantes de jogos de tabuleiro.
+---
+
+<p align="center"><strong>Feito para quem conhece Santo André e para quem vai conhecê-la jogando.</strong></p>
+<p align="center">Projeto independente, sem vínculo com a Prefeitura de Santo André ou fabricantes de jogos de tabuleiro. Licença <a href="LICENSE">MIT</a>.</p>
