@@ -14,7 +14,7 @@ const SHEETS_HD := "res://art/fichas_hd/%s/%s.png"
 ## The large scene of the choice: the scenery and, apart, the person with nothing behind.
 const STAGE := "res://art/stage/%s/%s.webp"
 const CALM := &"calm"
-const REACTIONS: Array[StringName] = [CALM, &"wary", &"rage", &"shock", &"smug", &"loss"]
+const REACTIONS: Array[StringName] = [CALM, &"wary", &"rage", &"shock", &"smug", &"loss", &"bored", &"laugh", &"sweat", &"cheer"]
 const PEOPLE: Array[Dictionary] = [
 	{"slug": "operario", "name": "Operário do ABC", "short": "Operário", "color": Color("5266b8"), "temper": Temper.HOT,
 		"tag": "Força industrial", "note": "Pragmático, esperto e sempre disposto a negociar (ou peitar) quando preciso.", "says": "Aqui é raiz!",
