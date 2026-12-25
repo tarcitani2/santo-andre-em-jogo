@@ -1,51 +1,54 @@
 class_name ToolKey
 extends Button
-## A square key with a drawing, a word and sometimes a number that asks for attention.
+## A leaning key with a drawing, a word and sometimes a number that asks for attention. Gold
+## while there is nothing more important to press, cream when there is.
 
-const STRONG: Font = preload("res://fonts/sinalizacao_negrito.tres")
+const TALL := 50.0
+const LETTERS := 21
+const SLANT := 12.0
 
+var word := ""
 var icon_title := ""
 var badge := 0:
 	set(value):
 		badge = value
 		queue_redraw()
+var is_lit := true:
+	set(value):
+		is_lit = value
+		queue_redraw()
 
 
-static func create(icon_name: String, word: String, action: Callable) -> ToolKey:
+static func create(icon_name: String, word_: String, action: Callable) -> ToolKey:
 	var key := ToolKey.new()
 	key.icon_title = icon_name
-	key.text = word
-	key.theme_type_variation = &"ToolButton"
-	key.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	key.custom_minimum_size = Vector2(0, 56)
-	key.size_flags_horizontal = SIZE_EXPAND_FILL
+	key.word = word_.to_upper()
+	key.theme_type_variation = &"BareButton"
+	key.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
+	key.custom_minimum_size = Vector2(Kit.wide(Kit.UPRIGHT, key.word, LETTERS) + 76.0, TALL + 7.0)
+	key.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	key.pressed.connect(action)
+	for change: Signal in [key.mouse_entered, key.mouse_exited, key.focus_entered, key.focus_exited, key.button_down, key.button_up]:
+		change.connect(key.queue_redraw)
 	return key
 
 
-func _ready() -> void:
-	# The word sits on the floor of the key and the drawing above it.
-	add_theme_stylebox_override(&"normal", _lowered(&"normal"))
-	add_theme_stylebox_override(&"hover", _lowered(&"hover"))
-	add_theme_stylebox_override(&"pressed", _lowered(&"pressed"))
-	add_theme_stylebox_override(&"disabled", _lowered(&"disabled"))
-	mouse_entered.connect(queue_redraw)
-	mouse_exited.connect(queue_redraw)
-
-
-func _lowered(state: StringName) -> StyleBox:
-	var box := get_theme_stylebox(state).duplicate() as StyleBox
-	box.content_margin_top = 36
-	box.content_margin_bottom = 3
-	return box
-
-
 func _draw() -> void:
-	var lit := is_hovered() and not disabled
-	var color := Palette.INK if lit else (Palette.PAPER if not disabled else Palette.NEUTRAL)
-	add_theme_color_override(&"font_hover_color", Palette.INK)
-	Icons.draw(self, icon_title, Rect2(size.x / 2.0 - 13, 7, 26, 26), color, 2.8)
+	var down := Vector2(3, 4) if is_pressed() and is_hovered() else Vector2.ZERO
+	var slab := Kit.slab(Rect2(0, 0, size.x - 5.0, TALL), SLANT)
+	draw_colored_polygon(Kit.moved(slab, Vector2(5, 6)), Palette.INK)
+	slab = Kit.moved(slab, down)
+	var ground := Palette.CLOCK if is_lit else Kit.CREAM
+	if disabled:
+		ground = Color("b9a988")
+	elif is_hovered():
+		ground = Kit.GOLD_LIGHT
+	draw_colored_polygon(slab, ground)
+	Kit.edge(self, Kit.inside(slab, 4.0), ground.lightened(0.45), 1.5)
+	Kit.edge(self, slab, Palette.SIGNED if has_focus(true) else Palette.INK, 3.0)
+	Icons.draw_solid(self, icon_title, Rect2(Vector2(21, 12) + down, Vector2(26, 26)), Palette.INK, ground)
+	draw_string(Kit.UPRIGHT, Vector2(54, TALL / 2.0 + LETTERS * 0.36) + down, word, HORIZONTAL_ALIGNMENT_LEFT, -1, LETTERS, Palette.INK)
 	if badge > 0:
-		var at := Vector2(size.x - 13, 11)
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-8, -10), at + Vector2(13, -10), at + Vector2(9, 10), at + Vector2(-12, 10)]), Palette.STRIKE)
-		draw_string(STRONG, at + Vector2(-10, 6), str(badge), HORIZONTAL_ALIGNMENT_CENTER, 20, 15, Palette.INK)
+		var tag := Kit.slab(Rect2(size.x - 31.0, -8, 28, 24), 5.0)
+		Kit.plate(self, tag, Palette.STRIKE, 2.5, Vector2(2, 3))
+		draw_string(Kit.UPRIGHT, Vector2(size.x - 31.0, 10), str(mini(badge, 99)), HORIZONTAL_ALIGNMENT_CENTER, 28, 17, Kit.CREAM)

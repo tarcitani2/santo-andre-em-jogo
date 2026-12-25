@@ -2,8 +2,10 @@
 
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, ToSocketAddrs, UdpSocket};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
-use std::thread;
+use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use sa_protocol::{DISCOVERY_PORT, FoundRoom, MAX_DATAGRAM, RoomAnnouncement, RoomQuery};
@@ -16,10 +18,13 @@ const MAX_ROOMS: usize = 32;
 /// Asks from the first address, which chooses the network, to the second.
 pub type Route = (Ipv4Addr, SocketAddr);
 
-/// A search on a background thread.
+/// A search on a background thread. Dropping it stops the thread and waits for it: the game
+/// unloads this code when it closes, and nothing may still be running it.
 #[derive(Debug)]
 pub struct Search {
     result: Receiver<Vec<FoundRoom>>,
+    cancelled: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
 }
 
 impl Search {
@@ -33,11 +38,17 @@ impl Search {
     #[must_use]
     pub fn along(routes: impl FnOnce() -> Vec<Route> + Send + 'static, time: Duration) -> Self {
         let (report, result) = mpsc::channel();
-        thread::spawn(move || {
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let flag = Arc::clone(&cancelled);
+        let thread = thread::spawn(move || {
             // The owner may already be gone, which is fine.
-            let _ = report.send(search(&routes(), time));
+            let _ = report.send(search(&routes(), time, &flag));
         });
-        Self { result }
+        Self {
+            result,
+            cancelled,
+            thread: Some(thread),
+        }
     }
 
     /// The rooms found, once, when the search ends.
@@ -49,6 +60,15 @@ impl Search {
     #[must_use]
     pub fn wait(self) -> Vec<FoundRoom> {
         self.result.recv().unwrap_or_default()
+    }
+}
+
+impl Drop for Search {
+    fn drop(&mut self) {
+        self.cancelled.store(true, Ordering::Relaxed);
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
     }
 }
 
@@ -77,7 +97,7 @@ fn local_routes() -> Vec<Route> {
         .collect()
 }
 
-fn search(routes: &[Route], time: Duration) -> Vec<FoundRoom> {
+fn search(routes: &[Route], time: Duration, cancelled: &AtomicBool) -> Vec<FoundRoom> {
     // A network that refuses to work does not spoil the others.
     let sockets: Vec<(UdpSocket, SocketAddr)> = routes
         .iter()
@@ -86,7 +106,7 @@ fn search(routes: &[Route], time: Duration) -> Vec<FoundRoom> {
     let mut rooms: Vec<FoundRoom> = Vec::new();
     let started = Instant::now();
     let mut asked = 0;
-    while started.elapsed() < time && !sockets.is_empty() {
+    while started.elapsed() < time && !sockets.is_empty() && !cancelled.load(Ordering::Relaxed) {
         if started.elapsed() >= REPEAT_EVERY * asked {
             asked += 1;
             for (socket, to) in &sockets {

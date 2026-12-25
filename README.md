@@ -6,7 +6,7 @@ Jogo de negociação imobiliária para 2 a 6 amigos, ambientado em Santo André.
 
 > “Espera, eu pago mais!”
 
-**Estado:** em desenvolvimento rumo à 0.3. Tabuleiro com 24 ruas reais de Santo André, personagem próprio, disputa pública, obras, cartas, prisão, banco e empréstimos entre amigos. Os valores ainda são provisórios.
+**Estado:** em desenvolvimento rumo à 0.3. Tabuleiro com 24 ruas reais de Santo André, seis personagens, disputa pública, obras, cartas, prisão, banco e empréstimos entre amigos. Os valores ainda são provisórios.
 
 ## Rodar a partir do código
 
@@ -22,6 +22,7 @@ Precisa de Windows 10 ou 11 e do Visual Studio (ou Build Tools) com **Desenvolvi
 
 | Comando | Faz |
 |---|---|
+| `.\dev.cmd dev` | [Modo desenvolvedor](docs/development/modo-desenvolvedor.md): monta qualquer situação e testa animações sem jogar |
 | `.\dev.cmd multi 3` | Abre três janelas para jogar sozinho |
 | `.\dev.cmd test` | Testes de regras, sala, rede e processo |
 | `.\dev.cmd e2e` | Partida real entre processos separados |

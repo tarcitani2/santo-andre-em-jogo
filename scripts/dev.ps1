@@ -11,6 +11,7 @@ $commands = [ordered]@{
     'doctor'     = 'mostra o que esta instalado e o que falta'
     'build'      = 'compila servidor e extensao (debug) e copia para client\bin'
     'client'     = 'abre o jogo'
+    'dev'        = 'abre o jogo no modo desenvolvedor, com uma mesa pronta e o painel (F1)'
     'editor'     = 'abre o editor Godot'
     'server'     = 'inicia um servidor avulso (aceita --port, --bind...)'
     'multi'      = 'abre varios clientes para teste manual (padrao 2)'
@@ -18,7 +19,8 @@ $commands = [ordered]@{
     'lint'       = 'formatacao, Clippy, GDScript e arquitetura'
     'docs'       = 'valida memoria e links (-Update refaz a tabela do indice)'
     'e2e'        = 'partida real com processos separados (-Clients 2|3, -Windowed)'
-    'check'      = 'lint + docs + test + e2e: rode antes de concluir uma tarefa'
+    'tour'       = 'passeia sozinho por tudo do modo desenvolvedor (-Windowed salva fotos, -Part janelas)'
+    'check'      = 'lint + docs + test + e2e + tour: rode antes de concluir uma tarefa'
     'simulate'   = 'partidas sem interface: [partidas] [jogadores] [turnos]'
     'art'        = 'redesenha letra, icone e sons a partir de tools\'
     'dist'       = 'exporta o jogo otimizado para dist\ e gera o instalador'
@@ -60,6 +62,12 @@ function Invoke-E2e {
     if ($LASTEXITCODE -ne 0) { throw 'A partida ponta a ponta falhou' }
 }
 
+function Invoke-Tour {
+    param([string[]]$Options = @())
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'tour.ps1') @Options
+    if ($LASTEXITCODE -ne 0) { throw 'O passeio pelo modo desenvolvedor falhou' }
+}
+
 function Show-Doctor {
     $ok = $true
     $checks = [ordered]@{
@@ -85,6 +93,7 @@ try {
         'doctor' { Show-Doctor }
         'build' { Invoke-Build; Import-GodotProject }
         'client' { Invoke-Build; Import-GodotProject; Invoke-Checked (Get-GodotExe) @('--path', $ClientDir) }
+        'dev' { Invoke-Build; Import-GodotProject; Invoke-Checked (Get-GodotExe) @('--path', $ClientDir, '--', '--dev') }
         'editor' { Invoke-Build; Register-GodotExtension; Invoke-Checked (Get-GodotExe) @('--path', $ClientDir, '--editor') }
         'server' { Invoke-Checked 'cargo' (@('run', '--locked', '-p', 'sa-server', '--') + $Rest) }
         'multi' {
@@ -98,10 +107,11 @@ try {
         'lint' { Invoke-Lint; Invoke-Build; Import-GodotProject }
         'docs' { & (Join-Path $PSScriptRoot 'check-docs.ps1') -Update:($Rest -contains '-Update') }
         'e2e' { Invoke-Build; Import-GodotProject; Invoke-E2e $Rest }
+        'tour' { Invoke-Build; Import-GodotProject; Invoke-Tour $Rest }
         'check' {
             $Rest = @()
             & (Join-Path $PSScriptRoot 'check-docs.ps1')
-            Invoke-Lint; Invoke-Test; Invoke-Build; Import-GodotProject; Invoke-E2e
+            Invoke-Lint; Invoke-Test; Invoke-Build; Import-GodotProject; Invoke-E2e; Invoke-Tour
             Write-Host 'Tudo certo.' -ForegroundColor Green
         }
         'simulate' { Invoke-Checked 'cargo' (@('run', '--locked', '--release', '--quiet', '-p', 'sa-gameplay', '--example', 'simulate', '--') + $Rest) }

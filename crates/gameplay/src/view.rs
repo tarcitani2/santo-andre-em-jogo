@@ -130,6 +130,8 @@ pub struct CreditView {
     pub limit: Money,
     /// Simple interest over the amount, for each installment.
     pub rate_bps: BasisPoints,
+    /// Longest term of any loan, of the bank or between players.
+    pub max_installments: u8,
     /// Ready examples. The bank accepts any amount up to the limit.
     pub offers: Vec<CreditOffer>,
 }

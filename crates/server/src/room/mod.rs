@@ -1,6 +1,7 @@
 //! One room: seats, lobby, match and absences. Time is a parameter and output is a queue,
 //! so tests can play hours of disconnections instantly.
 
+mod dev;
 mod lobby;
 mod play;
 mod seat;
@@ -17,6 +18,7 @@ use sa_protocol::{
 use sa_gameplay::{Content, Goals};
 
 use crate::config::ServerConfig;
+use dev::Bots;
 use lobby::Newcomer;
 use play::Play;
 use seat::{Replay, Seat};
@@ -50,6 +52,8 @@ pub struct Room {
     goals: Goals,
     play: Option<Play>,
     votes: RemovalVotes,
+    /// Only in the developer mode.
+    bots: Option<Bots>,
     output: VecDeque<Output>,
 }
 
@@ -65,6 +69,7 @@ impl Room {
             host: None,
             play: None,
             votes: RemovalVotes::new(),
+            bots: None,
             output: VecDeque::new(),
         }
     }
@@ -86,15 +91,13 @@ impl Room {
                 name,
                 password,
                 host_token,
-                appearance,
-                color,
+                character,
             } => {
                 let newcomer = Newcomer {
                     name,
                     password,
                     host_token,
-                    appearance,
-                    color,
+                    character,
                 };
                 self.join(link, &newcomer)?
             }
@@ -156,15 +159,15 @@ impl Room {
         match command {
             RoomCommand::Play { command } => self.play_command(me, *command, now),
             RoomCommand::SetReady { ready } => self.set_ready(me, ready, now).map_err(code),
-            RoomCommand::SetColor { color } => self.set_color(me, color, now).map_err(code),
-            RoomCommand::SetAppearance { appearance } => {
-                self.set_appearance(me, appearance, now).map_err(code)
+            RoomCommand::SetCharacter { character } => {
+                self.set_character(me, character, now).map_err(code)
             }
             RoomCommand::VoteRemoval { player, remove } => {
                 self.vote_removal(me, player, remove, now).map_err(code)
             }
             RoomCommand::SetGoals { goals } => self.set_goals(me, goals, now),
             RoomCommand::StartMatch => self.start_match(me, now),
+            RoomCommand::Dev { steps } => self.run_dev(me, steps, now),
             RoomCommand::CloseRoom => self.close_room(me).map_err(code),
             RoomCommand::Leave => {
                 self.leave(me, now);
@@ -191,10 +194,9 @@ impl Room {
                 .map(|seat| MemberView {
                     id: seat.id,
                     name: seat.name.clone(),
-                    color: seat.color,
-                    appearance: seat.appearance,
+                    character: seat.character,
                     ready: seat.ready,
-                    connected: seat.link.is_some(),
+                    connected: seat.absent_since.is_none(),
                     absent_ms: seat.absent_since.map(|since| now.saturating_sub(since)),
                 })
                 .collect(),

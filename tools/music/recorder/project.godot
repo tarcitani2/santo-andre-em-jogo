@@ -1,0 +1,19 @@
+; Only records a song into a movie, to get it as Ogg. See tools/music/record.ps1.
+config_version=5
+
+[application]
+config/name="Recorder"
+run/main_scene="res://recorder.tscn"
+
+[display]
+window/size/viewport_width=64
+window/size/viewport_height=64
+
+[editor]
+movie_writer/mix_rate=48000
+movie_writer/fps=10
+movie_writer/video_quality=0.0
+movie_writer/ogv/audio_quality=0.5
+
+[rendering]
+renderer/rendering_method="gl_compatibility"

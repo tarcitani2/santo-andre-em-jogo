@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use godot::prelude::*;
 use sa_net_client::{Connection, ConnectionEvent, Search};
-use sa_protocol::{Appearance, Entry, Money, RoomCommand, ServerMessage};
+use sa_protocol::{Entry, Money, RoomCommand, ServerMessage};
 
 use crate::convert::{from_dictionary, to_array, to_dictionary};
 use crate::hosted_server::{HostedServer, Startup};
@@ -45,6 +45,7 @@ impl INode for GameClient {
 
     fn exit_tree(&mut self) {
         self.connection = None;
+        self.search = None;
         if let Some(server) = self.hosted.take()
             && !server.stop()
         {
@@ -95,8 +96,8 @@ impl GameClient {
         Money::from_cents(cents).map_or_else(|_| "?".into(), |it| (&it.short()).into())
     }
 
-    /// Starts the server on this computer and joins it as the host. A negative `color` leaves
-    /// the choice to the server.
+    /// Starts the server on this computer and joins it as the host. A negative `character`
+    /// leaves the choice to the server.
     #[func]
     #[allow(clippy::too_many_arguments, reason = "GDScript has no named arguments")]
     fn host_room(
@@ -107,8 +108,36 @@ impl GameClient {
         port: i64,
         max_players: i64,
         password: GString,
-        appearance: AnyDictionary,
-        color: i64,
+        character: i64,
+    ) {
+        let config = serde_json::json!({
+            "bind": bind_ip.to_string(),
+            "port": port,
+            "room_name": room_name.to_string(),
+            "max_players": max_players,
+            "password": password.to_string(),
+        });
+        self.start_server(config, &player_name, character);
+    }
+
+    /// Opens a room of the developer mode, which only this computer can reach. Servers built
+    /// for players refuse it.
+    #[func]
+    fn host_dev_room(&mut self, player_name: GString, character: i64) {
+        let config = serde_json::json!({
+            "bind": "127.0.0.1",
+            "port": 0,
+            "room_name": "Modo dev",
+            "dev": true,
+        });
+        self.start_server(config, &player_name, character);
+    }
+
+    fn start_server(
+        &mut self,
+        mut config: serde_json::Value,
+        player_name: &GString,
+        character: i64,
     ) {
         if self.hosted.is_some() {
             self.end_connection("server_already_running");
@@ -118,14 +147,7 @@ impl GameClient {
             self.end_connection("server_failed");
             return;
         };
-        let config = serde_json::json!({
-            "bind": bind_ip.to_string(),
-            "port": port,
-            "room_name": room_name.to_string(),
-            "max_players": max_players,
-            "password": password.to_string(),
-            "host_token": &token,
-        });
+        config["host_token"] = token.as_str().into();
         let executable = PathBuf::from(self.server_path.to_string());
         let log = PathBuf::from(self.server_log_path.to_string());
         match HostedServer::start(&executable, &log, &config) {
@@ -135,8 +157,7 @@ impl GameClient {
                     name: player_name.to_string(),
                     password: None,
                     host_token: Some(token),
-                    appearance: read_appearance(&appearance),
-                    color: u8::try_from(color).ok(),
+                    character: u8::try_from(character).ok(),
                 });
             }
             Err(error) => {
@@ -146,23 +167,21 @@ impl GameClient {
         }
     }
 
-    /// Joins a room at `ip:port`. A negative `color` leaves the choice to the server.
+    /// Joins a room at `ip:port`. A negative `character` leaves the choice to the server.
     #[func]
     fn join_room(
         &mut self,
         address: GString,
         player_name: GString,
         password: GString,
-        appearance: AnyDictionary,
-        color: i64,
+        character: i64,
     ) {
         let password = Some(password.to_string()).filter(|text| !text.is_empty());
         let entry = Entry::Join {
             name: player_name.to_string(),
             password,
             host_token: None,
-            appearance: read_appearance(&appearance),
-            color: u8::try_from(color).ok(),
+            character: u8::try_from(character).ok(),
         };
         self.connect_to(address.to_string(), entry);
     }
@@ -349,15 +368,6 @@ impl GameClient {
         godot_error!("malformed command: {command}");
         self.signals().command_refused().emit("malformed_command");
     }
-}
-
-/// An empty dictionary leaves the default look.
-fn read_appearance(value: &AnyDictionary) -> Option<Appearance> {
-    let appearance = from_dictionary(value);
-    if appearance.is_none() && !value.is_empty() {
-        godot_error!("malformed appearance: {value}");
-    }
-    appearance
 }
 
 fn random_token() -> Result<String, getrandom::Error> {

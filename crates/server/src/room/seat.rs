@@ -1,7 +1,6 @@
 use std::collections::VecDeque;
 
 use sa_domain::PlayerId;
-use sa_protocol::Appearance;
 
 use super::{LinkId, WallMs};
 
@@ -12,8 +11,7 @@ const REMEMBERED_COMMANDS: usize = 64;
 pub(super) struct Seat {
     pub id: PlayerId,
     pub name: String,
-    pub color: u8,
-    pub appearance: Appearance,
+    pub character: u8,
     pub ready: bool,
     /// Secret that lets the same person come back. A nickname is not enough.
     pub token: String,

@@ -14,12 +14,12 @@
     "entertainment": { "rent": 11000, "quote": 2000, "neighbors": 300 }
   },
   "credit": {
-    "limit": 4000,
+    "limit": 2500,
     "interest": 200,
     "max_interest": 1000,
     "late_surcharge": 100,
     "min_installments": 2,
-    "max_installments": 6
+    "max_installments": 12
   },
   "jail": { "bail": 10000000, "turns": 3 },
   "max_shares": 9000,

@@ -5,6 +5,8 @@ extends Control
 
 const SIGNAGE: Font = preload("res://fonts/sinalizacao_negrito.tres")
 const LETTERS: Font = preload("res://fonts/trilho.ttf")
+## The blue of the plates on the corners.
+const BLUE := Color("2456a6")
 
 var _kind := ""
 var _name := ""
@@ -40,7 +42,7 @@ func _draw() -> void:
 	var area := Rect2(Vector2.ZERO, size - Vector2(4, 5))
 	draw_rect(Rect2(area.position + Vector2(4, 5), area.size), Palette.INK)
 	draw_rect(area, Palette.PAPER)
-	draw_rect(area.grow(-3), Street.PLATE if _is_street else Palette.INK)
+	draw_rect(area.grow(-3), BLUE if _is_street else Palette.INK)
 	var badge := Rect2(area.end - Vector2(area.size.y - 6, area.size.y - 3), Vector2.ONE * (area.size.y - 9))
 	draw_rect(badge, _color)
 	Icons.draw(self, _icon, badge.grow(-badge.size.x * 0.17), Palette.INK, 2.4)

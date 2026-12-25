@@ -12,12 +12,13 @@ use super::{Output, Room, WallMs};
 
 /// Leaves the table time to see each automatic move.
 const AUTOPILOT_PACE_MS: u64 = 1_200;
+pub(super) const BOT_PACE_MS: u64 = AUTOPILOT_PACE_MS;
 /// With nobody connected, a standalone server ends after this long. A managed room waits
 /// for as long as the host's game stays open.
 const ABANDONED_AFTER_MS: u64 = 10 * 60_000;
 
 pub(super) struct Play {
-    game: Game,
+    pub(super) game: Game,
     clock: MatchClock,
     revision: u64,
     /// When the player in turn last changed or acted.
@@ -49,6 +50,25 @@ impl MatchClock {
     }
 }
 
+impl Play {
+    fn new(game: Game, now: WallMs) -> Self {
+        let clock = MatchClock {
+            elapsed: 0,
+            running_since: Some(now),
+        };
+        Self {
+            game,
+            clock,
+            revision: 1,
+            last_step: now,
+        }
+    }
+
+    pub(super) fn time(&self, now: WallMs) -> LogicalTime {
+        self.clock.now(now)
+    }
+}
+
 impl Room {
     pub(super) fn start_match(&mut self, me: PlayerId, now: WallMs) -> Result<(), &'static str> {
         self.check_host(me).map_err(RoomError::code)?;
@@ -64,16 +84,7 @@ impl Room {
         let seed = (self.entropy)();
         let content = Arc::clone(&self.content);
         let game = Game::new(content, self.goals, &players, seed).map_err(|error| error.code())?;
-        let clock = MatchClock {
-            elapsed: 0,
-            running_since: Some(now),
-        };
-        self.play = Some(Play {
-            game,
-            clock,
-            revision: 1,
-            last_step: now,
-        });
+        self.play = Some(Play::new(game, now));
         self.votes.clear();
         for seat in &mut self.seats {
             seat.pause_left = PAUSE_BUDGET_MS;
@@ -134,6 +145,7 @@ impl Room {
         if self.autopilot_due().is_some_and(|due| due <= now) {
             self.run_autopilot(now);
         }
+        self.run_bots(now);
     }
 
     /// When [`Room::tick`] must run next, even if nobody sends anything.
@@ -157,8 +169,16 @@ impl Room {
         let autopilot = self
             .autopilot_due()
             .filter(|_| play.clock.running_since.is_some());
+        let bots = self
+            .bots_due()
+            .filter(|_| play.clock.running_since.is_some());
         let abandoned = self.abandoned_at();
-        pauses.chain(window).chain(autopilot).chain(abandoned).min()
+        pauses
+            .chain(window)
+            .chain(autopilot)
+            .chain(bots)
+            .chain(abandoned)
+            .min()
     }
 
     /// Stops or resumes match time according to who is absent. Returns whether it changed.
@@ -192,6 +212,7 @@ impl Room {
                 .iter()
                 .map(|it| it.space)
                 .collect(),
+            salary: self.content.rules.salary,
             revision: play.revision,
             view: play.game.view_for(me, play.clock.now(now)),
         })
@@ -261,7 +282,7 @@ impl Room {
     }
 
     /// Sends the news and a fresh private view to everyone, then closes a finished match.
-    fn publish(&mut self, events: Vec<GameEvent>, now: WallMs) {
+    pub(super) fn publish(&mut self, events: Vec<GameEvent>, now: WallMs) {
         let links = self.linked_seats();
         let Some(play) = self.play.as_mut() else {
             return;
@@ -281,12 +302,24 @@ impl Room {
         }
     }
 
+    /// Puts an arranged game in the place of the current one. Its time may have been skipped.
+    pub(super) fn replace_game(&mut self, game: Game, is_new: bool, skipped: u64, now: WallMs) {
+        match self.play.as_mut().filter(|_| !is_new) {
+            Some(play) => play.game = game,
+            None => self.play = Some(Play::new(game, now)),
+        }
+        if let Some(play) = self.play.as_mut() {
+            play.clock.elapsed += skipped;
+            play.last_step = now;
+        }
+    }
+
     fn return_to_lobby(&mut self, now: WallMs) {
         self.play = None;
         let absent: Vec<PlayerId> = self
             .seats
             .iter()
-            .filter(|seat| seat.link.is_none() && !self.owns_room(seat.id))
+            .filter(|seat| seat.absent_since.is_some() && !self.owns_room(seat.id))
             .map(|seat| seat.id)
             .collect();
         for id in absent {

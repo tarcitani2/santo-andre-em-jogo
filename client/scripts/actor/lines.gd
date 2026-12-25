@@ -86,18 +86,18 @@ const SAID: Dictionary[StringName, Array] = {
 }
 ## Tempers say some things their own way, whatever the strength.
 const OWN: Dictionary[StringName, Dictionary] = {
-	&"outbid": {Appearance.Temper.CYNIC: "AH,|QUE FOFO.", Appearance.Temper.DREAMY: "ERA|COMIGO?"},
-	&"was_refused": {Appearance.Temper.DRAMATIC: "MEU|CORAÇÃO!", Appearance.Temper.DREAMY: "ISSO FOI|UM NÃO?"},
-	&"pays_rent": {Appearance.Temper.CYNIC: "GUARDA|DE LEMBRANÇA.", Appearance.Temper.DREAMY: "QUE RUA|É ESSA?"},
-	&"in_debt": {Appearance.Temper.CYNIC: "DETALHE.|SÓ DETALHE.", Appearance.Temper.DRAMATIC: "É O|MEU FIM!"},
-	&"refuses": {Appearance.Temper.CYNIC: "QUE|GRACINHA.", Appearance.Temper.DRAMATIC: "JAMAIS!|JAMAIS!"},
-	&"bankrupt": {Appearance.Temper.CYNIC: "EU JÁ|IA SAIR.", Appearance.Temper.DREAMY: "ACABOU|JÁ?"},
-	&"wins": {Appearance.Temper.DREAMY: "EU|GANHEI?!", Appearance.Temper.CYNIC: "FOI|FÁCIL."},
+	&"outbid": {Cast.Temper.CYNIC: "AH,|QUE FOFO.", Cast.Temper.DREAMY: "ERA|COMIGO?"},
+	&"was_refused": {Cast.Temper.DRAMATIC: "MEU|CORAÇÃO!", Cast.Temper.DREAMY: "ISSO FOI|UM NÃO?"},
+	&"pays_rent": {Cast.Temper.CYNIC: "GUARDA|DE LEMBRANÇA.", Cast.Temper.DREAMY: "QUE RUA|É ESSA?"},
+	&"in_debt": {Cast.Temper.CYNIC: "DETALHE.|SÓ DETALHE.", Cast.Temper.DRAMATIC: "É O|MEU FIM!"},
+	&"refuses": {Cast.Temper.CYNIC: "QUE|GRACINHA.", Cast.Temper.DRAMATIC: "JAMAIS!|JAMAIS!"},
+	&"bankrupt": {Cast.Temper.CYNIC: "EU JÁ|IA SAIR.", Cast.Temper.DREAMY: "ACABOU|JÁ?"},
+	&"wins": {Cast.Temper.DREAMY: "EU|GANHEI?!", Cast.Temper.CYNIC: "FOI|FÁCIL."},
 }
 
 
 ## `salt` comes from the event, so the same event always gets the same line here.
-static func pick(occasion: StringName, temper: Appearance.Temper, strength: int, salt: int) -> Array[String]:
+static func pick(occasion: StringName, temper: Cast.Temper, strength: int, salt: int) -> Array[String]:
 	var options: Array = SAID[occasion][clampi(strength, CLEAN, RAW)]
 	var text: String = options[absi(salt) % options.size()]
 	if absi(salt) % 3 == 0:

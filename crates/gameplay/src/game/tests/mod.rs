@@ -4,6 +4,7 @@
 mod cards;
 mod city;
 mod credit;
+mod dev;
 mod jail;
 mod removal;
 mod trade;

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 500 850" width="500" height="850" stroke="#1b131d" stroke-linejoin="round" stroke-linecap="round">
+<title>Rei do Rolê — O playboy da Portugal</title>
+<g id="Pernas" inkscape:groupmode="layer" inkscape:label="Pernas">
+<path fill="#f9a140" stroke-width="5" d="M130 511L216 529 193 612 205 645 161 762 111 753 107 649 121 590ZM286 527L378 515 384 604 406 642 384 751 339 748 302 664 310 605Z"/>
+<path fill="#b74d21" stroke-width="0" d="M135 520L210 534 203 564 154 589 132 645 150 708 122 741 111 644ZM291 529L374 526 336 576 340 620 317 650 356 726 343 737 305 660 313 602Z"/>
+<path fill="none" stroke-width="3" d="M140 609L167 590 182 609 168 619M337 606L365 595 373 612M180 637L162 672M371 631L357 680"/>
+<path fill="#ffedc9" stroke-width="5" d="M101 701L172 710 162 766 106 754ZM324 716L398 702 395 757 342 770Z"/>
+<path fill="#12615e" stroke-width="0" d="M105 709L169 718 168 725 106 716ZM331 723L393 712 393 718 333 730Z"/>
+</g>
+<g id="Tenis" inkscape:groupmode="layer" inkscape:label="Tenis">
+<g transform="translate(133 744) scale(-1 1)">
+<path fill="#ffedc9" stroke-width="5" d="M-42 0L7 -10 34 -15 51 21 91 32 103 60 62 71 -47 65Z"/>
+<path fill="#ceaf95" stroke-width="4" d="M-44 47L94 41 105 57 72 70 -46 66Z"/>
+<path fill="#fffcdf" stroke-width="3" d="M-37 15L-14 2 16 2 43 20 2 38 -32 34Z"/>
+<path fill="none" stroke-width="4" d="M19 10L43 4M27 18L48 12M37 26L51 21M-44 56L86 54M-16 13L13 16"/>
+</g>
+<g transform="translate(368 744) scale(1 1)">
+<path fill="#ffedc9" stroke-width="5" d="M-42 0L7 -10 34 -15 51 21 91 32 103 60 62 71 -47 65Z"/>
+<path fill="#ceaf95" stroke-width="4" d="M-44 47L94 41 105 57 72 70 -46 66Z"/>
+<path fill="#fffcdf" stroke-width="3" d="M-37 15L-14 2 16 2 43 20 2 38 -32 34Z"/>
+<path fill="none" stroke-width="4" d="M19 10L43 4M27 18L48 12M37 26L51 21M-44 56L86 54M-16 13L13 16"/>
+</g>
+</g>
+<g id="Bermuda" inkscape:groupmode="layer" inkscape:label="Bermuda">
+<path fill="#e95044" stroke-width="5" d="M148 382L346 377 396 536 296 574 253 475 215 578 106 543Z"/>
+<path fill="#af2639" stroke-width="0" d="M151 401L337 396 362 465 320 452 350 482 276 467 306 563 256 468 218 566 198 480 139 521 170 430Z"/>
+<path fill="none" stroke-width="3" d="M175 422L136 469M328 421L367 467M241 428L258 456 273 440M118 528L212 558M293 552L386 522"/>
+<path fill="#1b131d" stroke-width="5" d="M148 389L350 386 351 415 148 415Z"/>
+<path fill="#ffb526" stroke-width="5" d="M226 385H275V416H226Z"/>
+<path fill="#1b131d" stroke-width="1" d="M236 395H266V406H236Z"/>
+</g>
+<g id="Bracos" inkscape:groupmode="layer" inkscape:label="Bracos">
+<path fill="#f9a140" stroke-width="5" d="M119 228Q60 236 64 289L36 325 46 355 135 425 172 373 115 326 152 284ZM374 229Q441 225 436 288L466 316 461 359 365 424 333 372 392 332 350 281Z"/>
+<path fill="#b74d21" stroke-width="0" d="M96 253L132 254 124 314 99 329 149 384 133 405 69 341 105 300 82 305ZM369 254L427 254 410 287 398 286 418 324 386 363 421 355 364 412 344 374 397 330Z"/>
+<path fill="none" stroke-width="3" d="M65 290L80 293 92 278M55 335L74 332 94 350M424 272L436 287M449 320L427 331 419 346"/>
+<path fill="#ffb526" stroke-width="4" d="M91 401L124 363 144 378 111 416Z"/>
+<path fill="#ffb526" stroke-width="5" d="M357 361L376 350 413 394 389 409Z"/>
+<circle cx="383" cy="379" r="19" fill="#ffb526" stroke-width="4"/>
+<circle cx="383" cy="379" r="12" fill="#ffedc9" stroke-width="2"/>
+<path fill="none" stroke-width="3" d="M382 369L383 379 391 382"/>
+<path fill="#f9a140" stroke-width="5" d="M112 415L145 377 167 395 147 427 137 431ZM338 394L353 375 387 410 361 432Z"/>
+</g>
+<g id="Polo" inkscape:groupmode="layer" inkscape:label="Polo">
+<path fill="#183d48" stroke-width="5" d="M190 150L119 170Q74 184 54 244L133 278 158 258 184 343 148 383 175 403 340 393 354 378 321 344 349 262 372 275 450 233Q432 179 370 166L307 139Z"/>
+<path fill="#1b131d" stroke-width="0" d="M60 241L94 220 116 231 129 268ZM124 223L158 255 185 334 232 356 204 369 252 393 169 396 162 379 182 366 141 273ZM329 287L348 250 320 345 344 379 280 382 316 364 291 334ZM365 266L376 229 429 215 441 230Z"/>
+<path fill="#275062" stroke-width="5" d="M211 204L166 120 224 141 263 191 290 134 342 117 305 216Z"/>
+<path fill="#ffb526" stroke-width="3" d="M293 255L284 231 300 241 311 224 316 241 333 229 326 254Z"/>
+<path fill="none" stroke-width="3" d="M64 232L125 257M380 257L436 228M307 257L326 257"/>
+</g>
+<g id="Cabeca" inkscape:groupmode="layer" inkscape:label="Cabeca">
+<path fill="#f9a140" stroke-width="5" d="M206 115L202 174 251 222 296 166 301 98Z"/>
+<path fill="#1b131d" stroke-width="0" d="M208 119L297 117 292 148 249 192Z"/>
+<path fill="#f9a140" stroke-width="5" d="M189 68L203 39 299 44 308 101 302 141 237 159 203 127Q175 136 180 104L192 101Z"/>
+<path fill="#1b131d" stroke-width="3" d="M194 82L210 89 219 119 254 126 297 108 308 90 313 147 232 165 207 139Z"/>
+<path fill="#ffedc9" stroke-width="5" d="M184 81L181 56 197 38 214 41 225 26 238 33 250 26 270 34 282 31 303 48 314 72 288 66 288 73 272 67 255 73 229 68 208 86 191 99Z"/>
+<path fill="#1b131d" stroke-width="0" d="M187 79L224 64 211 97 189 105Z"/>
+<path fill="#ffedc9" stroke-width="0" d="M184 88L217 69 202 84 217 80 191 97 200 85Z"/>
+<path fill="#ffb526" stroke-width="4" d="M189 52L204 24 241 21 250 31 261 22 302 29 306 53 269 55 252 41 237 54Z"/>
+<path fill="#1b131d" stroke-width="0" d="M206 31L237 28 228 47 199 45ZM266 29L296 35 300 46 272 46ZM223 82L254 90 251 96 224 90ZM270 90L299 77 297 86 271 95Z"/>
+<path fill="none" stroke-width="3" d="M234 98L252 99M275 97L291 92M265 94L274 105 263 108"/>
+<path fill="#fffcdf" stroke-width="2" d="M239 115L293 103 281 117 253 122Z"/>
+</g>
+<g id="Sueter" inkscape:groupmode="layer" inkscape:label="Sueter">
+<path fill="#ffedc9" stroke-width="5" d="M99 170L145 142 201 150 262 205 310 150 381 163 411 185 319 185 269 240 275 307 240 313 237 241 204 303 177 280 219 222 158 182Z"/>
+<path fill="#c99d77" stroke-width="0" d="M111 169L154 153 212 184 229 210 196 190ZM214 284L238 233 247 236 253 295 246 303 240 253 225 271ZM271 215L318 166 379 170 310 180Z"/>
+<path fill="#fffcdf" stroke-width="5" d="M223 197L251 190 275 202 268 241 229 238 214 218Z"/>
+<path fill="none" stroke-width="3" d="M236 203L229 225M255 206L265 222M198 286L214 257M263 301L257 266"/>
+</g>
+</svg>

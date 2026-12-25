@@ -5,8 +5,6 @@ extends Control
 
 signal last_seconds(second: int)
 
-const STRONG: Font = preload("res://fonts/sinalizacao_negrito.tres")
-const LETTERS: Font = preload("res://fonts/trilho.ttf")
 const URGENT := 3
 
 var _deadline_ms := 0
@@ -17,7 +15,7 @@ var _caption := ""
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(0, 46)
+	custom_minimum_size = Vector2(262, 58)
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
@@ -58,7 +56,9 @@ func _draw() -> void:
 	var left := _left_ms()
 	var urgent := ceili(left / 1000.0) <= URGENT
 	var color := Palette.STRIKE if urgent else Palette.CLOCK
-	draw_string(STRONG, Vector2(0, 20), "Relógio parado" if _paused_at_ms > 0 else _caption, HORIZONTAL_ALIGNMENT_LEFT, size.x - 70, 17, Palette.PAPER)
-	draw_string(LETTERS, Vector2(size.x - 72, 26), "%d,%d" % [left / 1000, left % 1000 / 100], HORIZONTAL_ALIGNMENT_RIGHT, 72, 30, color)
-	draw_rect(Rect2(0, 34, size.x, 8), Palette.SLATE)
-	draw_rect(Rect2(0, 34, size.x * clampf(float(left) / _total_ms, 0.0, 1.0), 8), color)
+	Kit.plate(self, Kit.slab(Rect2(Vector2.ZERO, size - Vector2(4, 5)), 11.0), Palette.INK, 2.0, Vector2(4, 5))
+	draw_string(Kit.STRONG, Vector2(24, 27), "Relógio parado" if _paused_at_ms > 0 else _caption, HORIZONTAL_ALIGNMENT_LEFT, size.x - 100, 16, Kit.CREAM)
+	draw_string(Kit.UPRIGHT, Vector2(size.x - 92, 31), "%d,%d" % [left / 1000, left % 1000 / 100], HORIZONTAL_ALIGNMENT_RIGHT, 70, 28, color)
+	var rail := Rect2(19, 38, size.x - 46.0, 8)
+	draw_rect(rail, Palette.SLATE)
+	draw_rect(Rect2(rail.position, Vector2(rail.size.x * clampf(float(left) / _total_ms, 0.0, 1.0), rail.size.y)), color)

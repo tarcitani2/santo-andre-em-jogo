@@ -19,12 +19,18 @@ As 40 decisões de jogo estão no GDD. Aqui ficam as técnicas, os provisórios 
 | D11 | 2026-12-24 | Identidade “cartaz de oferta” | Destaca a negociação, que é o centro do jogo. |
 | D12 | 2026-12-24 | Fonte, modelos e sons gerados por código | Sem licença de terceiros e refeitos com um comando. |
 | D13 | 2026-12-24 | Commits com o e-mail `noreply` do GitHub | O repositório é público. |
+| D14 | 2026-12-24 | Oito personagens fixos; protocolo 4 envia só o índice | Pedido da pessoa: dá para desenhar bem cada um. |
+| D15 | 2026-12-24 | Só o tabuleiro em 3D; a cidade dos bairros foi apagada | Pedido da pessoa: menos carregado, o resto 2D. Recupera-se pelo git. |
+| D16 | 2026-12-24 | Seis personagens, com a arte das pranchas da pessoa; estilo gibi em papel velho | Rosto desenhado em código foi rejeitado quatro vezes. Substitui os oito da D14; protocolo 4 mantido, porque nunca foi publicado. |
+| D17 | 2026-12-25 | Modo desenvolvedor sobre o servidor real, com sala `dev` só local e só em debug; protocolo 4 mantido | Testa as regras verdadeiras em vez de uma imitação. Mensagem nova, que servidor comum recusa. |
+| D18 | 2026-12-25 | Aluguel mantido; empréstimo passa a até 12 parcelas e 25% do patrimônio | Simulação: 2,9 de 3 falências vinham da parcela do banco e quase nenhuma do aluguel. Baixar o aluguel só alongava a partida. |
+| D19 | 2026-12-25 | Trilha e sons de menu originais, sintetizados em Python; Ogg gravado pelo próprio Godot | Pedido da pessoa. Sem licença de terceiros, sem baixar programa, e o git guarda 5 MB em vez de 50. |
 
 ## Provisórias (trocar exige só decidir)
 
 | Assunto | Usado hoje | Onde |
 |---|---|---|
-| Salário, aluguel, impostos, preços | Ver arquivos | `data/economy/rules.json`, `data/board/santo-andre.json` |
+| Salário, aluguel, impostos, preços, prazo e limite de crédito | Ver arquivos | `data/economy/rules.json`, `data/board/santo-andre.json` |
 | Dados | Dois, sem duplas | `crates/gameplay/src/game/turn.rs` |
 | Tempo de turno | Sem limite | — |
 | Metas de uma sala nova | 45 min | `data/economy/rules.json` |
@@ -36,6 +42,7 @@ As 40 decisões de jogo estão no GDD. Aqui ficam as técnicas, os provisórios 
 | Ausente insolvente | Desiste 5 min após a queda | `crates/server/src/room/play.rs` |
 | Pausa por queda | 60 s somados por pessoa e partida | `crates/server/src/room/seat.rs` |
 | Renderizador | Compatibility | `client/project.godot` |
+| Cores, ritmos e parte das frases do elenco | Seis, ver direção visual | `client/scripts/look/cast.gd` |
 
 ## Em aberto (decisão da pessoa)
 

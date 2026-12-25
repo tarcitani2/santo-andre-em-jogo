@@ -6,9 +6,9 @@ use std::collections::BTreeMap;
 
 use sa_contracts::{Bundle, Terms};
 use sa_domain::{Money, PlayerId, PropertyId};
-use sa_gameplay::{Content, GameCommand, GameEvent, Goals, Phase, PlayerView};
+use sa_gameplay::{Content, GameCommand, GameEvent, Goals, Phase, PlayerView, TableChange};
 use sa_protocol::{
-    Appearance, Entry, RemovalVoteView, RoomCommand, RoomError, RoomStage, RoomView, ServerMessage,
+    DevStep, Entry, RemovalVoteView, RoomCommand, RoomError, RoomStage, RoomView, ServerMessage,
 };
 use sa_server::config::ServerConfig;
 use sa_server::room::{LinkId, Output, Room};
@@ -77,8 +77,7 @@ impl Table {
                 name: name.into(),
                 password: None,
                 host_token: None,
-                appearance: None,
-                color: None,
+                character: None,
             },
             0,
         )
@@ -284,8 +283,7 @@ fn entry_checks_password_name_and_host_token() {
         name: name.into(),
         password: password.map(Into::into),
         host_token: token.map(Into::into),
-        appearance: None,
-        color: None,
+        character: None,
     };
     let wrong = Err(RoomError::WrongPassword);
     assert_eq!(table.enter(GUEST, entry("Bia", None, None), 0), wrong);
@@ -318,8 +316,7 @@ fn a_standalone_server_asks_everyone_for_the_password() {
         name: "Ana".into(),
         password: password.map(Into::into),
         host_token: None,
-        appearance: None,
-        color: None,
+        character: None,
     };
     // Even the first to arrive, who would become the host.
     let refused = table.enter(HOST, entry(None), 0);
@@ -339,8 +336,7 @@ fn managed_table(content: Content) -> Table {
         name: "Ana".into(),
         password: None,
         host_token: Some("segredo".into()),
-        appearance: None,
-        color: None,
+        character: None,
     };
     table.enter(HOST, owner, 0).unwrap();
     table.join(GUEST, "Bia").unwrap();
@@ -413,54 +409,38 @@ fn only_the_host_starts_and_only_when_everyone_is_ready() {
 }
 
 #[test]
-fn colors_are_unique_and_looks_are_checked() {
+fn every_character_has_one_owner() {
     let mut table = Table::open();
-    let entry = |name: &str, color, appearance| Entry::Join {
+    let entry = |name: &str, character| Entry::Join {
         name: name.into(),
         password: None,
         host_token: None,
-        appearance,
-        color,
+        character,
     };
-    let hat = Appearance {
-        accessory: 8,
-        ..Appearance::default()
-    };
-    let wrong = Appearance {
-        accessory: 9,
-        ..hat
-    };
-    assert_eq!(
-        table.enter(HOST, entry("Ana", None, Some(wrong)), 0),
-        Err(RoomError::InvalidAppearance)
-    );
-    table
-        .enter(HOST, entry("Ana", Some(4), Some(hat)), 0)
-        .unwrap();
-    // Bia wanted the same colour and Caio one that does not exist.
-    table.enter(GUEST, entry("Bia", Some(4), None), 0).unwrap();
-    table
-        .enter(LinkId(3), entry("Caio", Some(99), None), 0)
-        .unwrap();
-    let members = &table.room_view(HOST).members;
-    let colors: Vec<u8> = members.iter().map(|it| it.color).collect();
-    assert_eq!(colors, [4, 0, 1]);
-    assert_eq!(members[0].appearance, hat);
+    table.enter(HOST, entry("Ana", Some(4)), 0).unwrap();
+    // Bia wanted the same one and Caio one that does not exist.
+    table.enter(GUEST, entry("Bia", Some(4)), 0).unwrap();
+    table.enter(LinkId(3), entry("Caio", Some(99)), 0).unwrap();
+    let chosen: Vec<u8> = table
+        .room_view(HOST)
+        .members
+        .iter()
+        .map(|it| it.character)
+        .collect();
+    assert_eq!(chosen, [4, 0, 1]);
 
-    let color = |color| RoomCommand::SetColor { color };
+    let pick = |character| RoomCommand::SetCharacter { character };
     for refused in [4, 1, 6, 200] {
-        let answer = table.send(GUEST, color(refused), 0);
-        assert_eq!(answer, Err("color_unavailable".to_string()), "{refused}");
+        let answer = table.send(GUEST, pick(refused), 0);
+        assert_eq!(
+            answer,
+            Err("character_unavailable".to_string()),
+            "{refused}"
+        );
     }
-    table.send(GUEST, color(5), 0).unwrap();
-    table.send(GUEST, color(5), 0).unwrap();
-    let look = |appearance| RoomCommand::SetAppearance { appearance };
-    assert_eq!(
-        table.send(GUEST, look(wrong), 0),
-        Err("invalid_appearance".to_string())
-    );
-    table.send(GUEST, look(hat), 0).unwrap();
-    assert_eq!(table.room_view(HOST).members[1].appearance, hat);
+    table.send(GUEST, pick(5), 0).unwrap();
+    table.send(GUEST, pick(5), 0).unwrap();
+    assert_eq!(table.room_view(HOST).members[1].character, 5);
 }
 
 /// Four people in a match. Links 1 to 4 are seats 0 to 3.
@@ -949,4 +929,146 @@ fn t12_nobody_receives_the_secrets_of_others() {
         .iter()
         .map(|it| serde_json::to_vec(it).unwrap().len());
     assert!(sizes.max().unwrap() < 16 * 1024, "views should stay small");
+}
+
+/// One person in a room of the developer mode, with four seats.
+fn dev_table() -> Table {
+    let config = ServerConfig {
+        dev: true,
+        host_token: Some("t".into()),
+        ..ServerConfig::default()
+    };
+    let mut table = Table::new(config, Content::embedded().unwrap());
+    let entry = Entry::Join {
+        name: "Ana".into(),
+        password: None,
+        host_token: Some("t".into()),
+        character: Some(2),
+    };
+    table.enter(HOST, entry, 0).unwrap();
+    dev(&mut table, vec![DevStep::Restart { players: 4 }], 0).unwrap();
+    table
+}
+
+fn dev(table: &mut Table, steps: Vec<DevStep>, now: u64) -> Result<(), String> {
+    table.send(HOST, RoomCommand::Dev { steps }, now)
+}
+
+#[test]
+fn an_ordinary_room_refuses_the_developer_mode() {
+    let mut table = Table::in_match(Content::embedded().unwrap());
+    let before = table.view(HOST).clone();
+    let steps = vec![DevStep::Become {
+        player: PlayerId(1),
+    }];
+    let refused = Err("dev_only".into());
+    assert_eq!(table.send(HOST, RoomCommand::Dev { steps }, 1), refused);
+    assert_eq!(table.view(HOST), &before);
+}
+
+#[test]
+fn the_developer_mode_never_leaves_this_computer() {
+    let config = |bind: &str| ServerConfig {
+        dev: true,
+        bind: bind.parse().unwrap(),
+        ..ServerConfig::default()
+    };
+    assert!(config("127.0.0.1").validated().is_ok());
+    for address in ["0.0.0.0", "10.0.0.8"] {
+        assert!(config(address).validated().is_err());
+    }
+}
+
+#[test]
+fn one_person_commands_every_seat() {
+    let mut table = dev_table();
+    let room = table.room_view(HOST);
+    assert_eq!(room.members.len(), 4);
+    assert!(room.members.iter().all(|it| it.connected));
+    let bia = PlayerId(1);
+    dev(&mut table, vec![DevStep::Become { player: bia }], 1).unwrap();
+    assert_eq!(table.welcome(HOST).0, bia);
+    // The seat is really hers: the ordinary rules say it is not her turn.
+    let roll = table.play(HOST, GameCommand::RollDice, 2);
+    assert_eq!(roll, Err("not_your_turn".into()));
+    let command = Box::new(GameCommand::RollDice);
+    let player = PlayerId(0);
+    dev(&mut table, vec![DevStep::Play { player, command }], 3).unwrap();
+    // Nobody is missing, so nothing pauses and nobody plays alone.
+    table.run_until(3, 600_000);
+    assert_eq!(table.view(HOST).turn, PlayerId(0));
+}
+
+#[test]
+fn developer_steps_work_together_or_not_at_all() {
+    let mut table = dev_table();
+    let bia = PlayerId(1);
+    let turn = DevStep::Arrange {
+        change: TableChange::Turn { player: bia },
+    };
+    let wrong = DevStep::Arrange {
+        change: TableChange::Land { space: 999 },
+    };
+    let steps = vec![DevStep::Restart { players: 2 }, turn.clone(), wrong];
+    assert_eq!(dev(&mut table, steps, 1), Err("invalid_target".into()));
+    assert_eq!(table.room_view(HOST).members.len(), 4);
+    dev(&mut table, vec![turn], 2).unwrap();
+    assert_eq!(table.view(HOST).turn, bia);
+}
+
+#[test]
+fn a_finished_developer_match_can_start_again_with_fewer_seats() {
+    let mut table = dev_table();
+    let last = PlayerId(3);
+    dev(&mut table, vec![DevStep::Become { player: last }], 1).unwrap();
+    let change = TableChange::Finish { winner: last };
+    dev(&mut table, vec![DevStep::Arrange { change }], 2).unwrap();
+    assert_eq!(table.room_view(HOST).stage, RoomStage::Lobby);
+    dev(&mut table, vec![DevStep::Restart { players: 2 }], 3).unwrap();
+    assert_eq!(table.welcome(HOST).0, PlayerId(0));
+    assert_eq!(table.room_view(HOST).members.len(), 2);
+    assert_eq!(table.room_view(HOST).host, Some(PlayerId(0)));
+}
+
+#[test]
+fn bots_play_the_other_seats_until_they_are_told_to_stop() {
+    let mut table = dev_table();
+    let steps = |enabled| {
+        let change = TableChange::Turn {
+            player: PlayerId(1),
+        };
+        vec![DevStep::Arrange { change }, DevStep::Bots { enabled }]
+    };
+    dev(&mut table, steps(true), 0).unwrap();
+    table.run_until(0, 60_000);
+    // They stop at the seat of the person watching.
+    assert_eq!(table.view(HOST).turn, PlayerId(0));
+    dev(&mut table, steps(false), 60_000).unwrap();
+    table.run_until(60_000, 120_000);
+    assert_eq!(table.view(HOST).turn, PlayerId(1));
+}
+
+#[test]
+fn a_card_is_played_by_its_name() {
+    let mut table = dev_table();
+    let (bia, mine) = (PlayerId(1), PropertyId(7));
+    let owner = Some(PlayerId(0));
+    let changes = [
+        TableChange::Owner {
+            property: mine,
+            owner,
+        },
+        TableChange::Turn { player: bia },
+    ];
+    let mut steps: Vec<_> = changes.map(|change| DevStep::Arrange { change }).into();
+    let card = |player, code: &str| DevStep::UseCard {
+        player,
+        code: code.into(),
+        target_property: Some(mine),
+    };
+    steps.push(card(bia, "fofoca_no_bairro"));
+    dev(&mut table, steps, 1).unwrap();
+    assert!(table.view(HOST).attack.is_some());
+    dev(&mut table, vec![card(PlayerId(0), "ta_no_papel")], 2).unwrap();
+    assert!(table.view(HOST).attack.is_none());
 }

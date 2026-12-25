@@ -26,7 +26,7 @@ pub use command::GameCommand;
 pub use content::{Content, ContentError};
 pub use error::{GameError, RuleError};
 pub use event::{CloseReason, GameEvent, ReleaseReason};
-pub use game::{Building, Debt, Game, Phase};
+pub use game::{Building, Debt, Game, Phase, TableChange};
 pub use goals::{FinishReason, Goals, Standing};
 pub use rules::{CreditRules, JailRules, Rules, WorksEffect, WorksKind, WorksRules};
 pub use view::{

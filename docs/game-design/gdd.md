@@ -22,7 +22,7 @@ A referência de usabilidade é o fluxo de [abrir uma partida em LAN no Minecraf
 | Anfitrião | Selecionar **Multiplayer → Criar partida → Abrir na rede local**. Escolher a interface virtual, conferir a lotação, senha, duração e vitória. A interface de rede é uma opção técnica, separada das regras da sala. |
 | Jogo | Iniciar o servidor no PC do anfitrião. Conectar o próprio anfitrião como jogador. Mostrar **Sala aberta** e o botão **Copiar endereço** com o IP virtual e a porta efetivamente usados. |
 | Amigos | Abrir **Multiplayer → Partidas na rede**. Selecionar a sala detectada ou **Conexão direta** e colar, por exemplo, `10.42.0.8:40240`. Esse endereço é ilustrativo. |
-| Sala de espera | Validar compatibilidade, senha e vaga. Escolher aparência, conferir as condições de vitória e marcar **Pronto**. O anfitrião inicia com 2 a 6 pessoas. |
+| Sala de espera | Validar compatibilidade, senha e vaga. Escolher o personagem, conferir as condições de vitória e marcar **Pronto**. O anfitrião inicia com 2 a 6 pessoas. |
 | Saída | Um convidado pode voltar à mesma sessão enquanto ela existir. O anfitrião recebe aviso antes de encerrar a sala para todos. |
 
 A descoberta automática é uma conveniência. Redes virtuais podem não encaminhar os anúncios de descoberta. A conexão por endereço é o caminho principal de teste e precisa funcionar mesmo com a lista vazia. O código da rede virtual, o endereço do servidor e a senha da sala têm funções diferentes. O jogo só deve copiar o endereço.
@@ -83,10 +83,10 @@ flowchart TD
 
 | Nº | Escolha | Direção escolhida |
 |---|---|---|
-| 23 | D revisada | Cidade 3D low poly com percurso integrado às ruas, trânsito, pedestres e referências locais. |
+| 23 | Revisada em 24/12/2026 | Só o tabuleiro em 3D, sobre uma mesa e pouco carregado. O resto é 2D. |
 | 24 | B | Câmera cinematográfica automática acompanha peões, obras, negócios e eventos. |
-| 25 | B | Personagens humanos estilizados caminham pela cidade e reagem às jogadas. |
-| 26 | B | Aparência modular com rosto, pele, cabelo, barba, roupas, calçados e acessórios. |
+| 25 | Revisada em 24/12/2026 | Peões com o rosto de cada um andam no tabuleiro; os personagens reagem em 2D. |
+| 26 | Revisada em 24/12/2026 | Personagens pré-definidos em traço de anime, sem personalização. |
 | 27 | A ajustada | Reações automáticas com bastante deboche e provocação. Exemplo sugerido — aplaudir ironicamente uma proposta recusada. |
 | 28 | C | Humor varia da ostentação à confiança, nervosismo e desespero conforme a situação financeira. |
 | 29 | B | Dia e noite alteram a iluminação sem mudar preços ou rendimentos. |

@@ -65,6 +65,10 @@ static var _faces: Dictionary[String, Face] = {
 static var _unknown := Face.new(Family.LUCK, "Carta", "Carta desconhecida nesta versão.", "cards")
 
 
+static func codes() -> Array[String]:
+	return _faces.keys()
+
+
 static func face(code: String) -> Face:
 	return _faces.get(code, _unknown)
 

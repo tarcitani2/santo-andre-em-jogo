@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 500 850" width="500" height="850" stroke="#1b131d" stroke-linejoin="round" stroke-linecap="round">
+<title>Zé do Pastel</title>
+<g id="Tenis" inkscape:groupmode="layer" inkscape:label="Tenis">
+<g transform="translate(0 0) scale(1 1)">
+<path fill="#1b131d" stroke-width="5" d="M106 728L177 734 193 802H43Q47 775 86 772Z"/>
+<path fill="#ffedc9" stroke-width="5" d="M45 794H192L196 814H39Z"/>
+<path fill="#ffedc9" stroke-width="3" d="M48 792Q55 770 95 774L110 794Z"/>
+<path fill="none" stroke-width="3" d="M82 776L120 775"/>
+<path fill="#ffedc9" stroke-width="0" d="M93 765L144 762 144 768 98 771ZM103 752L147 749 146 756 101 759Z"/>
+</g>
+<g transform="translate(500 0) scale(-1 1)">
+<path fill="#1b131d" stroke-width="5" d="M106 728L177 734 193 802H43Q47 775 86 772Z"/>
+<path fill="#ffedc9" stroke-width="5" d="M45 794H192L196 814H39Z"/>
+<path fill="#ffedc9" stroke-width="3" d="M48 792Q55 770 95 774L110 794Z"/>
+<path fill="none" stroke-width="3" d="M82 776L120 775"/>
+<path fill="#ffedc9" stroke-width="0" d="M93 765L144 762 144 768 98 771ZM103 752L147 749 146 756 101 759Z"/>
+</g>
+</g>
+<g id="Calca" inkscape:groupmode="layer" inkscape:label="Calca">
+<path fill="#293039" stroke-width="5" d="M135 425H360L390 555 380 577 420 641 388 728 304 743 245 538 185 738 89 726 112 624 91 605Z"/>
+<path fill="#1b131d" stroke-width="0" d="M147 452L351 459 378 534 331 506 367 573 319 557 387 631 385 708 319 691 275 592 291 647 246 553 208 653 215 547 133 614 153 555 102 592Z M100 701L137 645 162 686 124 688 159 716Z"/>
+<path fill="#46505a" stroke-width="0" d="M142 548L113 558 138 475 195 478ZM164 679L197 621 179 704ZM368 588L405 644 389 673Z"/>
+<g transform="translate(0 0) scale(1 1)">
+<path fill="#ae8c6a" stroke-width="5" d="M78 687L192 706 185 748 72 728Z"/>
+<path fill="#e5c79a" stroke-width="0" d="M85 692L172 707 89 706 80 721Z"/>
+</g>
+<g transform="translate(500 0) scale(-1 1)">
+<path fill="#ae8c6a" stroke-width="5" d="M78 687L192 706 185 748 72 728Z"/>
+<path fill="#e5c79a" stroke-width="0" d="M85 692L172 707 89 706 80 721Z"/>
+</g>
+</g>
+<g id="Cachos" inkscape:groupmode="layer" inkscape:label="Cachos">
+<path fill="#1b131d" stroke-width="5" d="M190 180Q129 188 156 153Q104 140 156 119Q126 67 201 80L297 85Q345 77 335 120Q376 134 334 151Q363 184 314 177L295 219 201 207Z"/>
+<path fill="#492736" stroke-width="0" d="M151 136Q153 116 178 120L165 132 185 132 173 143Z"/>
+</g>
+<g id="Camisa" inkscape:groupmode="layer" inkscape:label="Camisa">
+<path fill="#bd2631" stroke-width="5" d="M211 174L143 191 114 237 148 315 142 417 364 428 343 310 384 237 351 192 283 181Z"/>
+<path fill="#1b131d" stroke-width="0" d="M139 259L203 289 189 325 154 377ZM349 281L308 312 339 379Z"/>
+<path fill="#f9a140" stroke-width="5" d="M206 132L280 129 296 203 260 244 211 208Z"/>
+<path fill="#1b131d" stroke-width="0" d="M213 151L286 147 290 182 259 222Z"/>
+</g>
+<g id="Avental" inkscape:groupmode="layer" inkscape:label="Avental">
+<path fill="#ffb526" stroke-width="5" d="M137 391L362 384 374 580 176 584Z"/>
+<path fill="#e7831c" stroke-width="0" d="M146 412L308 452 190 437 210 570 180 579ZM321 397L349 517 354 567 367 576 357 413Z"/>
+<path fill="#ffb526" stroke-width="5" d="M145 189L169 182 210 265 302 264 312 184 335 201 332 276 358 387 151 411 182 277Z"/>
+<path fill="#df7817" stroke-width="0" d="M162 396L193 285 207 369 290 380Z"/>
+<path fill="none" stroke-width="3" d="M195 399L250 381 302 392M275 373L320 389"/>
+<path fill="#a71f28" stroke-width="4" d="M224 307L244 322 256 296 268 322 290 302 278 341 235 341Z"/>
+<path fill="none" stroke-width="4" d="M237 350H280"/>
+<path fill="#ffedc9" stroke-width="5" d="M154 396L195 406 203 544 114 537Z"/>
+<path fill="#d3ab8c" stroke-width="0" d="M160 413L130 532 153 533ZM172 425L194 540 176 538Z"/>
+</g>
+<g id="Molhos" inkscape:groupmode="layer" inkscape:label="Molhos">
+<path fill="#bd2631" stroke-width="4" d="M257 497L255 445 266 441 269 423 274 423 278 441 289 444 289 499Z"/>
+<path fill="#ffca3a" stroke-width="4" d="M301 487L302 434 312 429 316 413 322 413 324 431 335 435 336 487Z"/>
+<path fill="#ffbc28" stroke-width="4" d="M233 472L348 462 345 547Q300 562 239 547Z"/>
+<path fill="none" stroke-width="2" d="M241 481L340 472M265 450L267 463M312 440V455"/>
+</g>
+<g id="Bracos" inkscape:groupmode="layer" inkscape:label="Bracos">
+<g transform="translate(0 0) scale(1 1)">
+<path fill="#f9a140" stroke-width="5" d="M79 247L121 277 92 328 162 395 143 431 30 356 29 327Z"/>
+<path fill="#b74d21" stroke-width="0" d="M49 303L79 328 127 378 71 351 44 334ZM66 284L110 299 98 316 54 302Z"/>
+<path fill="#bd2631" stroke-width="5" d="M146 193Q110 186 79 231L46 286 124 323 158 258Z"/>
+<path fill="#ffedc9" stroke-width="0" d="M64 261L132 294 128 303 57 270ZM74 247L139 278 136 286 68 254Z"/>
+<path fill="#ffb526" stroke-width="4" d="M92 397L115 359 137 376 116 414Z"/>
+<path fill="#f9a140" stroke-width="5" d="M117 412L137 378 170 390 190 418 167 421 151 445Z"/>
+<path fill="none" stroke-width="3" d="M139 420L151 406 172 416M145 431L156 419"/>
+</g>
+<g transform="translate(500 0) scale(-1 1)">
+<path fill="#f9a140" stroke-width="5" d="M79 247L121 277 92 328 162 395 143 431 30 356 29 327Z"/>
+<path fill="#b74d21" stroke-width="0" d="M49 303L79 328 127 378 71 351 44 334ZM66 284L110 299 98 316 54 302Z"/>
+<path fill="#bd2631" stroke-width="5" d="M146 193Q110 186 79 231L46 286 124 323 158 258Z"/>
+<path fill="#ffedc9" stroke-width="0" d="M64 261L132 294 128 303 57 270ZM74 247L139 278 136 286 68 254Z"/>
+<path fill="#ffb526" stroke-width="4" d="M92 397L115 359 137 376 116 414Z"/>
+<path fill="#f9a140" stroke-width="5" d="M117 412L137 378 170 390 190 418 167 421 151 445Z"/>
+<path fill="none" stroke-width="3" d="M139 420L151 406 172 416M145 431L156 419"/>
+</g>
+</g>
+<g id="Tatuagem" inkscape:groupmode="layer" inkscape:label="Tatuagem">
+<path fill="#1b131d" stroke-width="0" d="M68 351L79 329 75 353 86 337 92 343 85 362 103 343 106 346 92 367Z"/>
+<path fill="none" stroke-width="2" d="M61 350L92 375"/>
+</g>
+<g id="Rosto" inkscape:groupmode="layer" inkscape:label="Rosto">
+<path fill="#f9a140" stroke-width="5" d="M184 94L280 59 305 101 333 124 311 128 325 168 260 187 205 150 194 143Q162 150 167 125Q169 114 188 121Z"/>
+<path fill="#b74d21" stroke-width="0" d="M177 126L192 130 186 138ZM200 140L257 166 317 156 320 168 254 179Z"/>
+<path fill="#1b131d" stroke-width="0" d="M184 112L201 96 211 131 187 119ZM200 149L251 166 319 167 256 197ZM215 88L266 104 261 111 218 100ZM275 104L305 86 299 99Z"/>
+<path fill="none" stroke-width="4" d="M228 118L245 112 259 119M281 110L294 104 302 109"/>
+<path fill="#fffcdf" stroke-width="3" d="M233 127Q267 146 306 127Q280 166 233 127Z"/>
+<circle cx="183" cy="150" r="12" fill="#ffb526" stroke-width="4"/>
+<circle cx="183" cy="150" r="6" fill="#1b131d" stroke-width="0"/>
+</g>
+<g id="Bone" inkscape:groupmode="layer" inkscape:label="Bone">
+<path fill="#bd2631" stroke-width="5" d="M149 118Q137 34 241 30L284 42 302 75 204 108Z"/>
+<path fill="#ffedc9" stroke-width="5" d="M202 106L188 53Q214 24 259 32L286 43 299 76Z"/>
+<path fill="#bd2631" stroke-width="4" d="M191 109Q255 44 356 59L309 87 275 78Z"/>
+<path fill="#1b131d" stroke-width="0" d="M248 87L346 62 305 84 282 77Z"/>
+<path fill="none" stroke-width="3" d="M158 102L192 94"/>
+</g>
+</svg>

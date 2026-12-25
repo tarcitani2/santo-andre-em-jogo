@@ -164,15 +164,10 @@ func set_ready(ready: bool) -> void:
 	_client.room({"kind": "set_ready", "ready": ready})
 
 
-func set_color(color: int) -> void:
-	_client.room({"kind": "set_color", "color": color})
+func set_character(character: int) -> void:
+	_client.room({"kind": "set_character", "character": character})
 
 
-func set_appearance(look: Appearance) -> void:
-	_client.room({"kind": "set_appearance", "appearance": look.to_dictionary()})
-
-
-## Zero turns a goal off.
 func set_goals(minutes: int, net_worth: int, neighborhoods: int) -> void:
 	_client.room({"kind": "set_goals", "goals": {
 		"time_limit_ms": minutes * 60_000 if minutes > 0 else null,

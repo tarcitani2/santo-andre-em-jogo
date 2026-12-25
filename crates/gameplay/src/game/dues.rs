@@ -224,12 +224,13 @@ impl Game {
         }
         self.player_mut(actor)?.is_out = true;
         events.push(GameEvent::PlayerBankrupt { player: actor });
+        // Before paying, or a debtor who was also a partner would get part of it back.
+        self.clear_estate(actor);
         let last = Debt {
             amount: remaining,
             ..debt
         };
         self.collect(actor, last, events)?;
-        self.clear_estate(actor);
         self.pass_turn(events)
     }
 

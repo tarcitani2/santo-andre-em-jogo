@@ -59,7 +59,8 @@ fn the_bank_lends_up_to_a_share_of_the_net_worth() {
     };
     let too_much = borrow(limit.checked_add(money(1)).unwrap(), 2);
     assert_eq!(game.run(ANA, too_much), Err(RuleError::CreditDenied.into()));
-    for wrong in [0, 1, 7, 255] {
+    let longest = game.content.rules.credit.max_installments;
+    for wrong in [0, 1, longest + 1, 255] {
         let refused = Err(RuleError::InvalidInstallments.into());
         assert_eq!(game.run(ANA, borrow(money(1), wrong)), refused);
     }
@@ -462,12 +463,27 @@ fn bankruptcy_moves_credits_to_the_bank_and_erases_debts() {
     assert_eq!(game.loan_proposals, Vec::<LoanProposal>::new());
 }
 
+/// A lap takes about six turns, so a shorter term asks for the money before the next salary.
+#[test]
+fn a_loan_of_the_bank_may_last_two_laps_and_the_salary_covers_a_modest_one() {
+    let game = table();
+    let rules = &game.content.rules;
+    let months = rules.credit.max_installments;
+    assert!(months >= 12);
+    let credit = game.credit(ANA);
+    let smallest = credit.offers.iter().filter(|it| it.installments == months);
+    let six_turns = smallest.map(|it| it.installment.cents() * 6).min().unwrap();
+    assert!(six_turns <= rules.salary.cents(), "{six_turns}");
+}
+
 #[test]
 fn the_offers_of_the_bank_are_exactly_what_it_charges() {
     let mut game = table();
     game.set_cash(ANA, 1_234_567);
     let credit = game.credit(ANA);
-    assert_eq!(credit.offers.len(), 4 * 5);
+    let rules = &game.content.rules.credit;
+    let terms = rules.max_installments - rules.min_installments + 1;
+    assert_eq!(credit.offers.len(), 4 * usize::from(terms));
     for offer in &credit.offers {
         assert_eq!(
             offer.amount.cents() % 100_000,

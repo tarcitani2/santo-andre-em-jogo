@@ -64,11 +64,11 @@ Oferta pública do comprador, contraproposta, aceite inicial, janela de 10 s e e
 
 ## Aluguel devido (12)
 
-Quem tem caixa paga na hora. Sem caixa, a dívida fica aberta e o credor pode **perdoar** tudo, **reduzir** o valor ou **aceitar parcelar**: o devedor propõe de 2 a 6 parcelas sem juros e o credor aprova (P). O devedor pode vender ruas, obras, tomar empréstimo ou receber resgate dos amigos.
+Quem tem caixa paga na hora. Sem caixa, a dívida fica aberta e o credor pode **perdoar** tudo, **reduzir** o valor ou **aceitar parcelar**: o devedor propõe de 2 a 12 parcelas sem juros e o credor aprova (P). O devedor pode vender ruas, obras, tomar empréstimo ou receber resgate dos amigos.
 
 ## Crédito (13)
 
-- **Banco:** empresta até 40% do patrimônio líquido, descontado o que já deve (P). A pessoa escolhe de 2 a 6 parcelas, uma por turno seu.
+- **Banco:** empresta até 25% do patrimônio líquido, descontado o que já deve (P). A pessoa escolhe de 2 a 12 parcelas, uma por turno seu (P). Uma volta leva uns 6 turnos: com prazo menor, a conta chega antes do próximo salário.
 - **Juros:** taxa básica da cidade, que muda com eventos, mais acréscimo por atraso no histórico da pessoa. Fixada na assinatura.
 - **Entre jogadores:** qualquer um propõe emprestar ou pedir, com valor, número de parcelas, valor da parcela e garantia opcional (uma rua sem outra garantia). Só vale com aceite do outro.
 - **Garantia:** se a parcela garantida não puder ser paga, o credor pode executar: fica com a rua e o empréstimo inteiro é quitado, sem troco (P). Rua em garantia não pode ser vendida nem usada em outra.

@@ -66,8 +66,7 @@ fn t13_closing_the_pipe_ends_the_server_and_nothing_is_remembered() {
         name: "Ana".into(),
         password: None,
         host_token: Some("h".into()),
-        appearance: None,
-        color: None,
+        character: None,
     };
     let ServerMessage::Welcome {
         session_token,

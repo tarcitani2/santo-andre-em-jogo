@@ -14,8 +14,4 @@
 
 ## Provisório
 
-`data/economy/rules.json`: caixa inicial R$ 2,5 mi (hipótese do GDD), salário R$ 200 mil, aluguel de 30% da cotação e janela de 10 s (decidida no GDD). A cotação ainda é igual ao preço de referência: obras, vizinhança e eventos entram pelo parâmetro `adjustments` de `quote`.
-
-## Falta
-
-Crédito bancário, empréstimos privados, juros, garantias, venda de dívida. Fechar antes a ordem dos credores (ver `memory/DECISIONS.md`).
+Tudo em `data/economy/rules.json`: caixa inicial R$ 2,5 mi (hipótese do GDD), salário R$ 200 mil, aluguel de 30% da cotação, crédito de até 25% do patrimônio em 2 a 12 parcelas. O cliente lê o prazo máximo de `my_credit.max_installments`. O que mudou e por quê: D18.

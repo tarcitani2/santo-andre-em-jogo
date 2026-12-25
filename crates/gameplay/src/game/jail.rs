@@ -67,7 +67,7 @@ impl Game {
     }
 
     /// Prisoners receive rent, but do not buy, sell or build.
-    pub(super) fn check_free(&self, player: PlayerId) -> Result<(), RuleError> {
+    pub(crate) fn check_free(&self, player: PlayerId) -> Result<(), RuleError> {
         if self.player(player)?.jailed.is_some() {
             Err(RuleError::Jailed)
         } else {

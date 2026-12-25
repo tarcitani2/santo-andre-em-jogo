@@ -61,7 +61,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .block_on(async {
             let listener = net::bind(&config).await?;
             announce(&listener.local_addr()?.to_string())?;
-            let beacon = Beacon::bind(config.bind, DISCOVERY_PORT).await;
+            let beacon = if config.dev {
+                None
+            } else {
+                Beacon::bind(config.bind, DISCOVERY_PORT).await
+            };
             net::serve(listener, beacon, room, stop_signal(parent)).await;
             Ok(())
         })

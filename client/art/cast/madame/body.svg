@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 500 850" width="500" height="850" stroke="#1b131d" stroke-linejoin="round" stroke-linecap="round">
+<title>A Madame da Figueiras</title>
+<g id="Lenco" inkscape:groupmode="layer" inkscape:label="Lenco">
+<path fill="#ffb526" stroke-width="5" d="M218 177Q171 211 148 337L78 541 129 508 145 597 208 409 270 196Z"/>
+<path fill="#e17920" stroke-width="0" d="M147 579L144 471 188 314 183 455Z"/>
+</g>
+<g id="Sapatos" inkscape:groupmode="layer" inkscape:label="Sapatos">
+<path fill="#b45132" stroke-width="5" d="M188 644L247 645 214 759 174 762ZM300 653L354 641 341 757 309 756Z"/>
+<path fill="#981632" stroke-width="5" d="M176 719L197 757 224 751 218 775 212 818 205 817 202 780 165 812 99 811 164 770ZM307 744L330 757 350 718 360 773 397 803 337 804 314 777 308 816 300 816Z"/>
+<path fill="#1b131d" stroke-width="0" d="M108 808L190 783 167 809ZM336 798L346 785 388 798Z"/>
+</g>
+<g id="Alfaiataria" inkscape:groupmode="layer" inkscape:label="Alfaiataria">
+<path fill="#58203d" stroke-width="5" d="M162 373L324 366 369 688 293 706 251 484 242 703 159 686Z"/>
+<path fill="#8f3650" stroke-width="0" d="M171 432L210 458 165 680ZM266 450L315 443 349 685Z"/>
+<path fill="#1b131d" stroke-width="0" d="M166 385L338 397 341 448 268 481 338 692 297 699 251 501 238 698 192 691 234 625 207 528 226 445 171 424Z"/>
+<path fill="none" stroke-width="3" d="M166 667L238 680M295 685L363 671"/>
+</g>
+<g id="Bracos" inkscape:groupmode="layer" inkscape:label="Bracos">
+<path fill="#782543" stroke-width="5" d="M128 221L35 353 147 403 168 364 110 334 163 311ZM341 217L409 330 405 454 365 452 342 338 305 301Z"/>
+<path fill="#1b131d" stroke-width="0" d="M55 349L132 284 110 334 148 365 139 389ZM359 275L384 332 389 449 367 443 342 326Z"/>
+<path fill="#ffedc9" stroke-width="5" d="M112 344L142 337 161 392 125 397ZM361 425L411 423 415 463 365 460Z"/>
+<circle cx="134" cy="373" r="5" fill="#ffb526" stroke-width="2"/>
+<circle cx="397" cy="445" r="5" fill="#ffb526" stroke-width="2"/>
+</g>
+<g id="Blazer" inkscape:groupmode="layer" inkscape:label="Blazer">
+<path fill="#6e2043" stroke-width="5" d="M194 174L243 201 291 166 391 204 329 241 298 340 349 437 264 450 241 413 224 453 113 435 176 332 146 245 71 214Z"/>
+<path fill="#1b131d" stroke-width="0" d="M86 215L171 220 194 317 159 245ZM281 190L378 205 323 234 302 322 282 340 303 421 251 400 246 337 283 275ZM175 353L237 367 143 418Z"/>
+<path fill="#a53950" stroke-width="0" d="M147 404L189 364 219 389 165 388ZM299 360L335 427 314 433Z"/>
+<path fill="#ffedc9" stroke-width="5" d="M175 184L114 206 173 239 149 251 250 333ZM290 171L342 202 299 226 325 240 252 332Z"/>
+<path fill="#1b131d" stroke-width="5" d="M201 204L244 207 281 190 251 312Z"/>
+<path fill="#1b131d" stroke-width="5" d="M172 329L301 324 307 357 166 361Z"/>
+<path fill="#ffb526" stroke-width="5" d="M212 321L264 319 269 362 214 364Z"/>
+<path fill="#64203a" stroke-width="3" d="M226 332L253 331 255 350 227 352Z"/>
+</g>
+<g id="Luvas-e-bolsa" inkscape:groupmode="layer" inkscape:label="Luvas-e-bolsa">
+<path fill="#b45132" stroke-width="5" d="M147 348L180 340 207 357 220 370 207 380 184 369 166 392Z"/>
+<path fill="none" stroke-width="3" d="M188 355L212 373M166 369L182 360"/>
+<path fill="#b45132" stroke-width="5" d="M373 459L405 460 402 500 379 501 368 479Z"/>
+<path fill="none" stroke-width="8" d="M362 524Q372 446 414 515"/>
+<path fill="#951834" stroke-width="5" d="M337 510L427 499 448 584 331 591Z"/>
+<path fill="#c53139" stroke-width="5" d="M337 510L424 500 411 541 349 550Z"/>
+<path fill="#ffb526" stroke-width="3" d="M373 531L393 528 395 554 376 556Z"/>
+<path fill="#1b131d" stroke-width="0" d="M424 506L444 579 411 582Z"/>
+</g>
+<g id="Cabelo" inkscape:groupmode="layer" inkscape:label="Cabelo">
+<path fill="#1b131d" stroke-width="5" d="M209 160Q137 187 83 121Q120 130 133 85Q153 13 238 36Q298 4 319 71Q337 105 385 76Q370 164 276 154Z"/>
+<path fill="#53253c" stroke-width="0" d="M98 125Q142 165 201 99Q161 163 98 125ZM259 44Q315 32 319 90Q297 40 259 44ZM307 107Q348 120 369 96Q344 143 294 142Z"/>
+<path fill="#ffedc9" stroke-width="0" d="M231 86Q251 27 288 43Q259 47 231 86Z"/>
+</g>
+<g id="Rosto" inkscape:groupmode="layer" inkscape:label="Rosto">
+<path fill="#ca6438" stroke-width="5" d="M196 123L190 182 250 221 278 174 266 145 304 118 291 83Q249 97 224 65L180 113Z"/>
+<path fill="#1b131d" stroke-width="0" d="M205 129L266 145 269 159 228 184ZM195 119L172 103 206 94Z"/>
+<path fill="#ca6438" stroke-width="4" d="M191 115Q166 98 175 125Q183 140 199 131"/>
+<path fill="#ffb526" stroke-width="5" d="M191 161L199 142 276 156 300 148 290 178 236 208 181 184Z"/>
+<path fill="#d7651c" stroke-width="0" d="M190 170L278 168 250 191Z"/>
+<path fill="none" stroke-width="3" d="M204 149L234 166 262 166M193 181L231 184"/>
+<circle cx="180" cy="142" r="19" fill="#ffb526" stroke-width="3"/>
+<circle cx="180" cy="142" r="9" fill="#1b131d" stroke-width="2"/>
+<path fill="#ffedc9" stroke-width="4" d="M182 91L242 102 252 107 263 101 321 82 308 115 277 124 255 114 244 122 209 126Z"/>
+<path fill="#1b131d" stroke-width="0" d="M200 101L242 110 231 119 214 118ZM267 108L307 94 299 110 280 117Z"/>
+<path fill="none" stroke-width="3" d="M209 85L241 94M267 93L287 80M255 112L265 122 255 124"/>
+<path fill="#e52830" stroke-width="2" d="M233 135L250 130 257 133 267 129 283 130 263 142 248 142Z"/>
+<circle cx="216" cy="131" r="2" fill="#1b131d" stroke-width="1"/>
+</g>
+</svg>

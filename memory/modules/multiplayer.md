@@ -23,6 +23,10 @@ A cada mudança, cada pessoa recebe os eventos e sua visão completa (menos de 2
 - Servidor encerrado = partida perdida.
 - Limites: 16 conexões, 16 KB por mensagem, 20 mensagens/s, 5 s para se apresentar, 15 s de silêncio.
 
+Cada lugar tem um personagem (0 a 7), único na sala: quem entra ganha o que pediu ou o primeiro livre; `SetCharacter` troca, e um ocupado responde `character_unavailable`.
+
+Sala `dev` (`crates/server/src/room/dev.rs`): só em debug, só em `127.0.0.1`. Uma lista de passos vale inteira ou não vale. Lugar inventado não tem conexão nem ausência; por isso “conectado” é não ter `absent_since`.
+
 ## Falta
 
-Descoberta automática de salas, votação de remoção após 5 min. Sem criptografia própria (ver `memory/KNOWN_ISSUES.md`).
+Votação de remoção após 5 min. Sem criptografia própria (ver `memory/KNOWN_ISSUES.md`).

@@ -49,8 +49,7 @@ fn join(address: SocketAddr, name: &str) -> Connection {
         name: name.into(),
         password: None,
         host_token: None,
-        appearance: None,
-        color: None,
+        character: None,
     };
     Connection::open(address.to_string(), entry)
 }

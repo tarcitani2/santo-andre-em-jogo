@@ -22,18 +22,21 @@ Fases: `AwaitingRoll` → `AwaitingPurchase` ou `AwaitingPayment` → `AwaitingE
 - No fim do prazo só vale negócio cuja janela já fechou.
 - O piloto anda, paga e passa. Não compra nem negocia.
 
+- Dívida vem antes do descarte: quem está na vez pode ter uma carta a mais enquanto não paga.
+
 ## Provisório
 
-Tabuleiro de 12 casas com nomes fictícios. Dois dados, sem regra de duplas. Desempate: mais ruas, depois quem joga por último.
+Dois dados, sem regra de duplas. Desempate: mais ruas, depois quem joga por último.
 
 ## Medido
 
-`.\dev.cmd simulate 500 4 1500 10 0` (partidas, jogadores, turnos, meta em milhões, bairros), com robôs descuidados e 4 jogadores:
+`.\dev.cmd simulate 1000 4 1000 0 0 500`: partidas, jogadores, turnos, meta em milhões, bairros, reserva em mil. Os robôs (`simulation/bots.rs`) usam todas as regras; sem reserva são impulsivos e se endividam. Mediana de 1000 partidas, só falência:
 
-| Fim | Resultado |
-|---|---|
-| Só falência | 6% terminam em 400 turnos |
-| R$ 5 / 10 / 20 mi | 33 / 99 / 216 turnos em média |
-| 1 bairro | 79 turnos; 2 bairros quase não acontece |
+| Mesa | Primeira falência | Fim |
+|---|---|---|
+| 4 impulsivos | turno 85 (era 59) | 117 (era 72) |
+| 4 com R$ 500 mil de reserva | 208 | 358 |
+| 6 com reserva | 220 | 453 |
+| 4 com reserva, meta de R$ 10 mi | 169 | 237 |
 
-Meta baixa favorece quem começa: 312 contra 210 vitórias em mil com R$ 5 mi.
+São robôs, não pessoas: servem para comparar regras, não para prever a duração real. Com 6 lugares, os dois primeiros vencem um pouco mais (19% e 20% contra 14% a 16%).

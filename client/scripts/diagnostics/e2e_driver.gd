@@ -55,29 +55,30 @@ func _enter_room() -> void:
 	await _shot("menu")
 	if _role == "host":
 		menu.open_host_form()
-		menu.player_name.text = "Ana"
-		menu.network.select(menu.network.item_count - 1)
+		menu.host.player_name.text = "Ana"
+		menu.host.network.select(menu.host.network.item_count - 1)
 		await _shot("form")
-		menu.host_button.pressed.emit()
+		menu.host.main_key.pressed.emit()
 		var address: String = await client.hosting
 		_write("address.tmp", address)
 		DirAccess.rename_absolute(_folder.path_join("address.tmp"), _folder.path_join("address.txt"))
 	else:
 		menu.open_join_form()
-		menu.player_name.text = "Bia" if _role == "buyer" else "Caio"
+		menu.join.player_name.text = "Bia" if _role == "buyer" else "Caio"
 		await _until(func() -> bool: return FileAccess.file_exists(_folder.path_join("address.txt")), "address")
-		menu.address.text = FileAccess.get_file_as_string(_folder.path_join("address.txt"))
-		menu.join_button.pressed.emit()
+		menu.join.address.text = FileAccess.get_file_as_string(_folder.path_join("address.txt"))
+		menu.join.main_key.pressed.emit()
 	await _until(func() -> bool: return _lobby().visible, "lobby")
 	_say("SEATED %d" % _data().me)
 
 
-## Everybody changes something about the character, so the room has to agree on it too.
+## Everybody changes character, so the room has to agree on it too.
 func _start_match() -> void:
 	var lobby := _lobby()
-	Preferences.look.step("outfit", 1)
+	# Two free ones apart for each seat, so nobody asks for the one another is asking for.
+	Preferences.character = 3 + _data().me
 	lobby.send_character()
-	await _until(func() -> bool: return _data().look(_data().me).equals(Preferences.look), "new look")
+	await _until(func() -> bool: return _data().character(_data().me) == Preferences.character, "new character")
 	if _role == "host":
 		lobby.time_goal.select(lobby.time_goal.get_item_index(MINUTES))
 		lobby.time_goal.item_selected.emit(lobby.time_goal.selected)
@@ -163,7 +164,7 @@ func _finish() -> void:
 			return FileAccess.file_exists(_folder.path_join("done-buyer")) and (_clients < 3 or FileAccess.file_exists(_folder.path_join("done-rival"))), "others done")
 		_match().open_dialog(&"leave", null)
 		await _until(func() -> bool: return main.get("question") != null, "question")
-		_find_key(main.get("question") as Node, "Encerrar para todos").pressed.emit()
+		_find_solid(main.get("question") as Node, "Encerrar para todos").pressed.emit()
 		var clean: bool = await client.server_stopped
 		_say("SERVER_STOPPED %s" % clean)
 	else:
@@ -215,13 +216,13 @@ func _play_until(condition: Callable, what: String) -> void:
 
 func _press_on_paper(text: String) -> void:
 	var paper := _match().desk.paper
-	await _until(func() -> bool: return _find_key(paper, text) != null and not paper.is_quiet(), "button " + text)
-	_find_key(paper, text).pressed.emit()
+	await _until(func() -> bool: return _find_solid(paper, text) != null and not paper.is_quiet(), "button " + text)
+	_find_solid(paper, text).pressed.emit()
 
 
-func _find_key(under: Node, text: String) -> Button:
+func _find_solid(under: Node, word: String) -> SolidKey:
 	for node: Node in under.find_children("*", "Button", true, false):
-		if (node as Button).text == text:
+		if node is SolidKey and (node as SolidKey).word == word:
 			return node
 	return null
 

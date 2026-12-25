@@ -13,7 +13,7 @@ Uma fase termina quando o critério é verificado, não quando o código existe.
 | 6 Crédito e falência | 5 | Empréstimos, garantias, venda de dívida e resgate (T09) sem quebrar invariantes | Falência simples |
 | 7 Cartas e eventos | 4 | Mão secreta, reação, sabotagem e clima; efeito aplicado uma vez (T07, T08) | — |
 | 8 Cidade | 3 | Um bairro completo aprovado, depois os oito, com fontes e datas | Cidade genérica, dia e noite |
-| 9 Personagens | 8 | Aparência modular, reações e humor sem revelar saldo exato | Seis prontos, com reações |
+| 9 Personagens | 8 | Elenco fixo, reações e humor sem revelar saldo exato | Seis prontos, com reações |
 | 10 Interface | 5, 6, 7 | Pessoa nova joga uma partida sem ajuda externa | Identidade visual aplicada |
 | 11 Balanceamento | 6, 7 | Simulações e mesas reais ficam entre 45 e 90 min | Simulador pronto |
 | 12 Otimização | 8, 9 | 60 FPS medidos no notebook de referência com 6 pessoas e chuva | — |

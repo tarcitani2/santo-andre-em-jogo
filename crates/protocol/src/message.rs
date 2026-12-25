@@ -1,8 +1,6 @@
-use sa_domain::PlayerId;
-use sa_gameplay::{Board, GameCommand, GameEvent, Goals, PlayerView};
+use sa_domain::{Money, PlayerId, PropertyId};
+use sa_gameplay::{Board, GameCommand, GameEvent, Goals, PlayerView, TableChange};
 use serde::{Deserialize, Serialize};
-
-use crate::Appearance;
 
 /// How a connection asks for a seat.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -13,9 +11,8 @@ pub enum Entry {
         password: Option<String>,
         /// Proves that this client started the server.
         host_token: Option<String>,
-        appearance: Option<Appearance>,
-        /// Preference. The first free colour is used when somebody already has this one.
-        color: Option<u8>,
+        /// Preference. The first free character is used when somebody already has this one.
+        character: Option<u8>,
     },
     Resume {
         session_token: String,
@@ -44,12 +41,9 @@ pub enum RoomCommand {
     SetReady {
         ready: bool,
     },
-    /// Each colour belongs to one person at a time.
-    SetColor {
-        color: u8,
-    },
-    SetAppearance {
-        appearance: Appearance,
+    /// Each character belongs to one person at a time.
+    SetCharacter {
+        character: u8,
     },
     /// The host chooses how the next match can be won.
     SetGoals {
@@ -63,8 +57,49 @@ pub enum RoomCommand {
     },
     CloseRoom,
     Leave,
+    /// Arranges the table. All the steps work or nothing changes. Refused outside a room
+    /// opened for the developer mode.
+    Dev {
+        steps: Vec<DevStep>,
+    },
     Play {
         command: Box<GameCommand>,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "step", rename_all = "snake_case", deny_unknown_fields)]
+pub enum DevStep {
+    /// A new match with invented people in the empty seats.
+    Restart {
+        players: u8,
+    },
+    /// Sees and plays as somebody else from now on.
+    Become {
+        player: PlayerId,
+    },
+    /// Whether the other seats play by themselves.
+    Bots {
+        enabled: bool,
+    },
+    /// Moves the clock of the match forward.
+    Skip {
+        ms: u64,
+    },
+    /// An ordinary move of any seat, judged by the ordinary rules.
+    Play {
+        player: PlayerId,
+        command: Box<GameCommand>,
+    },
+    /// Plays a card by its name, taking it from the deck when the hand does not have it. The
+    /// client never learns the identifiers of other hands.
+    UseCard {
+        player: PlayerId,
+        code: String,
+        target_property: Option<PropertyId>,
+    },
+    Arrange {
+        change: TableChange,
     },
 }
 
@@ -137,8 +172,7 @@ pub struct RemovalVoteView {
 pub struct MemberView {
     pub id: PlayerId,
     pub name: String,
-    pub color: u8,
-    pub appearance: Appearance,
+    pub character: u8,
     pub ready: bool,
     pub connected: bool,
     /// How long this person has been away.
@@ -157,6 +191,8 @@ pub struct MatchStart {
     pub board: Board,
     /// Board space of each property, indexed by `PropertyId`.
     pub property_spaces: Vec<usize>,
+    /// What the bank pays to whoever goes past the start.
+    pub salary: Money,
     pub revision: u64,
     pub view: PlayerView,
 }

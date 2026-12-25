@@ -4,6 +4,8 @@ extends Node
 const SERVER_FILE := "santo-andre-server.exe"
 const RECONNECT_SECONDS := 2.0
 const LAST_SOUND_SECONDS := 0.1
+## The crest stays longer before a match than between menus.
+const MATCH_HOLD_SECONDS := 0.9
 ## Failures of the network, as opposed to refusals. Only these are worth retrying.
 const RETRY_CODES: Array[String] = ["connection_lost", "unreachable"]
 
@@ -12,20 +14,23 @@ var data := MatchData.new()
 var _reconnecting: bool = false
 ## Confirmation on the screen, if any.
 var question: Modal
+## Only in debug builds.
+var dev: DevMode
 
 @onready var client: GameClient = $Client
-@onready var window: CityWindow = $CityWindow
+@onready var backdrop: Backdrop = $Backdrop
+@onready var grain: Grain = $Grain
+@onready var curtain: Curtain = $Curtain
 @onready var menu: MenuScreen = $Menu
 @onready var lobby: LobbyScreen = $Lobby
 @onready var match_screen: MatchScreen = $Match
 @onready var character: CharacterScreen = $Character
 @onready var overlay: CanvasLayer = $Overlay
-@onready var overlay_text: Label = %OverlayText
 
 
 ## Runs before the screens are ready, because they read the preferences.
 func _enter_tree() -> void:
-	Preferences.frozen = _is_scripted()
+	Preferences.frozen = _is_scripted() or not DevMode.tour_folder().is_empty()
 	Preferences.restore()
 	Preferences.apply(get_window())
 
@@ -35,23 +40,20 @@ func _ready() -> void:
 	client.server_path = _find_server()
 	client.server_log_path = ProjectSettings.globalize_path("user://server.log")
 
-	menu.stage = window.stage
 	menu.host_requested.connect(_host)
 	menu.join_requested.connect(_join)
 	menu.search_requested.connect(client.search_rooms)
 	menu.character_requested.connect(character.open.bind([] as Array[int]))
-	menu.settings_requested.connect(Dialogs.settings.bind(menu))
+	menu.settings_requested.connect(SettingsDialog.open.bind(menu))
+	menu.credits_requested.connect(CreditsDialog.open.bind(menu))
 	menu.quit_requested.connect(quit_game)
 	character.done.connect(_on_character_done)
 	lobby.setup(client)
 	lobby.leave_requested.connect(_ask_to_leave)
-	lobby.character_requested.connect(character.open)
-	match_screen.setup(client, window.stage)
-	match_screen.window_changed.connect(func(area: Rect2) -> void:
-		if match_screen.visible:
-			window.show_in(area))
+	lobby.character_requested.connect(character.open.bind(true))
+	match_screen.setup(client)
 	match_screen.leave_requested.connect(_ask_to_leave)
-	%OverlayLeave.pressed.connect(_leave)
+	_build_overlay()
 
 	client.hosting.connect(lobby.set_address)
 	client.rooms_found.connect(menu.show_rooms)
@@ -61,17 +63,23 @@ func _ready() -> void:
 	client.match_updated.connect(_on_match_updated)
 	client.command_refused.connect(_on_command_refused)
 	client.connection_ended.connect(_on_connection_ended)
-	get_viewport().size_changed.connect(_fit_window)
 
-	menu.show_me()
-	_show(menu)
+	_put_on_screen(menu)
 	if _is_scripted():
+		# Several of these play at once, and nobody is listening.
+		AudioServer.set_bus_mute(0, true)
 		add_child(E2eDriver.new())
+		return
+	if DevMode.is_available():
+		dev = DevMode.new()
+		add_child(dev)
+	if not DevMode.is_wanted():
+		_open_game()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if client.is_hosting() and data.members().size() > 1:
+		if _is_host_of_others():
 			_confirm(quit_game)
 		else:
 			quit_game()
@@ -90,30 +98,49 @@ func _find_server() -> String:
 	return ProjectSettings.globalize_path("res://bin").path_join(SERVER_FILE)
 
 
-func _show(screen: Control) -> void:
+func _open_game() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	Music.stop()
+	curtain.shut()
+	var opening := Opening.new()
+	curtain.add_child(opening)
+	opening.start(curtain.crest)
+	await opening.done
+	opening.queue_free()
+	curtain.crest.lift = 0.0
+	curtain.open()
+	MenuSounds.play(&"room")
+	Music.play(Music.MENU)
+
+
+## Goes to another screen through the circle. Staying on the same one is not a passage.
+func _show(screen: Control, hold := Curtain.HOLD_SECONDS) -> void:
+	if screen.visible:
+		_put_on_screen(screen)
+	else:
+		curtain.change(_put_on_screen.bind(screen), hold)
+
+
+func _put_on_screen(screen: Control) -> void:
 	for item: Control in [menu, lobby, match_screen]:
 		item.visible = item == screen
-	if screen != match_screen:
-		window.stage.tour()
-	_fit_window()
-
-
-## The menus see the whole city. The match, only what is inside the board.
-func _fit_window() -> void:
-	if not match_screen.visible:
-		window.show_in(get_viewport().get_visible_rect())
+	# The menu has the city and the match its own table, both over the whole window.
+	backdrop.visible = screen == lobby
+	# The pictures of the city already have the tooth of paper.
+	grain.visible = screen != menu
+	Music.play({menu: Music.MENU, lobby: Music.LOBBY, match_screen: Music.MATCH}[screen])
 
 
 func _host(player: String, room: String, ip: String, port: int, max_players: int, password: String) -> void:
-	client.host_room(player, room, ip, port, max_players, password, Preferences.look.to_dictionary(), Preferences.color)
+	client.host_room(player, room, ip, port, max_players, password, Preferences.character)
 
 
 func _join(address: String, player: String, password: String) -> void:
-	client.join_room(address, player, password, Preferences.look.to_dictionary(), Preferences.color)
+	client.join_room(address, player, password, Preferences.character)
 
 
 func _on_character_done() -> void:
-	menu.show_me()
 	if lobby.visible:
 		lobby.send_character()
 
@@ -123,8 +150,9 @@ func _on_welcomed(me: int, room: Dictionary) -> void:
 	overlay.hide()
 	data.me = me
 	_on_room_changed(room)
-	# The favourite colour may already belong to somebody here.
-	Preferences.color = data.member(me)["color"]
+	# The favourite character may already belong to somebody here.
+	if not _is_dev_room():
+		Preferences.character = data.character(me)
 
 
 func _on_room_changed(room: Dictionary) -> void:
@@ -135,6 +163,7 @@ func _on_room_changed(room: Dictionary) -> void:
 		if not match_screen.is_showing_result():
 			if not lobby.visible:
 				_show(lobby)
+				MenuSounds.play(&"room")
 	else:
 		match_screen.show_room(data)
 
@@ -142,9 +171,11 @@ func _on_room_changed(room: Dictionary) -> void:
 func _on_match_started(start: Dictionary) -> void:
 	data.start(start)
 	character.hide()
-	window.stage.show_match(data)
-	_show(match_screen)
+	var is_new := not match_screen.visible
+	_show(match_screen, MATCH_HOLD_SECONDS)
 	match_screen.start(data)
+	if is_new:
+		MenuSounds.play(&"start")
 
 
 func _on_match_updated(events: Array, view: Dictionary) -> void:
@@ -171,7 +202,6 @@ func _on_connection_ended(code: String) -> void:
 
 
 func _retry() -> void:
-	overlay_text.text = "A conexão caiu. Tentando voltar para o seu lugar…"
 	overlay.show()
 	_reconnecting = true
 	await get_tree().create_timer(RECONNECT_SECONDS).timeout
@@ -183,10 +213,19 @@ func _ask_to_leave() -> void:
 	if match_screen.is_showing_result() and data.room.get("stage") == "lobby":
 		match_screen.close_result()
 		_show(lobby)
-	elif client.is_hosting() and data.members().size() > 1:
+	elif _is_host_of_others():
 		_confirm(_leave)
 	else:
 		_leave()
+
+
+## Nobody is left behind when a table of the developer mode closes.
+func _is_host_of_others() -> bool:
+	return client.is_hosting() and data.members().size() > 1 and not _is_dev_room()
+
+
+func _is_dev_room() -> bool:
+	return dev != null and dev.is_open
 
 
 func _confirm(action: Callable) -> void:
@@ -217,3 +256,16 @@ func _is_scripted() -> bool:
 		if argument.begins_with("--e2e="):
 			return true
 	return false
+
+
+## What covers the match while this computer tries to come back.
+func _build_overlay() -> void:
+	var card := CardBox.create(18.0)
+	card.custom_minimum_size.x = 480.0
+	card.body.add_theme_constant_override(&"separation", 16)
+	card.head("A conexão caiu", Palette.STRIKE, "network")
+	card.write("Tentando voltar para o seu lugar. A partida espera por você.", &"Strong")
+	var give_up := SolidKey.create("Desistir e ir para o menu", "exit", _leave, SolidKey.Tone.PAPER)
+	MenuSounds.mark(give_up, &"back")
+	card.body.add_child(give_up)
+	overlay.get_node(^"Center").add_child(card)

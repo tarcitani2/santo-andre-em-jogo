@@ -1,15 +1,17 @@
 class_name PeopleStrip
-extends HBoxContainer
-## Everybody at the table, standing at the foot of the window. Whoever has the turn steps up.
+extends VBoxContainer
+## Everybody at the table, in a column beside the board. Whoever has the turn steps forward.
 
 signal person_pressed(player: int)
 
-const CHIP := Vector2(118, 58)
-const RAISE := 12.0
+const CHIP := Vector2(202, 58)
+## How far the card of whoever has the turn steps toward the board.
+const STEP := 7.0
+const FACE := 46.0
 
 
 func _init() -> void:
-	add_theme_constant_override("separation", 5)
+	add_theme_constant_override("separation", 12)
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
@@ -33,11 +35,9 @@ func refresh(data: MatchData) -> void:
 class Chip:
 	extends Button
 
-	const STRONG: Font = preload("res://fonts/sinalizacao_negrito.tres")
-	const TIGHT: Font = preload("res://fonts/sinalizacao_estreita.tres")
-
 	var _id := MatchData.NOBODY
 	var _portrait: Portrait
+	var _front := Control.new()
 	var _name := ""
 	var _note := ""
 	var _color := Palette.NEUTRAL
@@ -48,16 +48,20 @@ class Chip:
 	func setup(data: MatchData, id: int) -> void:
 		_id = id
 		theme_type_variation = &"BareButton"
-		size_flags_horizontal = SIZE_EXPAND_FILL
-		custom_minimum_size = CHIP + Vector2(0, RAISE)
+		custom_minimum_size = CHIP
 		mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		_name = "Você" if id == data.me else data.player_name(id)
 		_color = data.player_color(id)
 		tooltip_text = "Ver %s" % data.player_name(id)
-		_portrait = Portrait.create(data.person(id), Vector2(46, 54))
+		_portrait = Portrait.create(data.character(id), Vector2.ONE * FACE)
 		_portrait.border = 2.5
-		_portrait.size = Vector2(46, 54)
+		_portrait.size = Vector2.ONE * FACE
 		add_child(_portrait)
+		# Over the face, so it is drawn by a child that comes after it.
+		_front.mouse_filter = MOUSE_FILTER_IGNORE
+		_front.set_anchors_preset(PRESET_FULL_RECT)
+		_front.draw.connect(_draw_front)
+		add_child(_front)
 
 	func refresh(data: MatchData) -> void:
 		var player := data.player(_id)
@@ -70,29 +74,44 @@ class Chip:
 		elif is_away:
 			_note = "Caiu"
 		elif _jailed:
-			_note = "Preso"
+			_note = "Na prisão"
 		else:
 			_note = GoalsText.titles(data.properties_of(_id).size())
 			_cards = player.get("cards", 0)
-		_portrait.position = Vector2(3, (0.0 if _in_turn else RAISE) + 2.0)
+		_portrait.position = Vector2((STEP if _in_turn else 0.0) + 6.0, 6.0)
 		_portrait.faded = player["bankrupt"] or is_away
 		queue_redraw()
+		_front.queue_redraw()
 
 	func _draw() -> void:
-		var top := 0.0 if _in_turn else RAISE
-		var ground := Palette.CLOCK if _in_turn else (Palette.SLATE if is_hovered() else Palette.INK)
-		var ink := Palette.INK if _in_turn else Palette.PAPER
-		draw_rect(Rect2(0, top, size.x, size.y - top), ground)
-		draw_rect(Rect2(0, size.y - 5, size.x, 5), _color)
-		var room := size.x - 58.0
-		draw_string(STRONG, Vector2(55, top + 23), _name, HORIZONTAL_ALIGNMENT_LEFT, room, 16, ink)
-		draw_string(TIGHT, Vector2(55, top + 42), _note, HORIZONTAL_ALIGNMENT_LEFT, room, 13, ink)
+		var card := Rect2(STEP if _in_turn else 0.0, 0, size.x - STEP - 5.0, size.y)
+		if _in_turn:
+			for ring: int in 4:
+				draw_rect(card.grow(3.0 + ring * 2.0), Color(Kit.GOLD_LIGHT, 0.34 - ring * 0.075))
+		var ground := Palette.CLOCK if _in_turn else (Kit.GOLD_LIGHT if is_hovered() else Kit.CREAM)
+		Kit.plate(self, Kit.box(card), ground, 3.0, Vector2(4, 5))
+		draw_rect(Rect2(card.end.x - 11, 1.5, 9.5, card.size.y - 3), _color)
+		draw_rect(Rect2(card.end.x - 13, 0, 2, card.size.y), Palette.INK)
+		var left := card.position.x + FACE + 15.0
+		var room := card.end.x - 18.0 - left
+		var title := _name.to_upper()
+		draw_string(Kit.UPRIGHT, Vector2(left, 27), title, HORIZONTAL_ALIGNMENT_LEFT, room, Kit.fit(Kit.UPRIGHT, title, 20, room), Palette.INK)
+		draw_string(Kit.STRONG, Vector2(left, 46), _note, HORIZONTAL_ALIGNMENT_LEFT, room, 14, Palette.INK)
 		# How many cards are in the hand is public. Which ones, never.
-		for card: int in _cards:
-			draw_set_transform(Vector2(size.x - 13.0 - card * 7.0, top + 15.0), 0.14)
-			draw_rect(Rect2(-5, -7, 10, 14), Palette.PAPER)
+		for item: int in mini(_cards, 5):
+			draw_set_transform(Vector2(card.end.x - 23.0 - item * 7.0, 41.0), 0.14)
+			draw_rect(Rect2(-5, -7, 10, 14), Palette.STRIKE)
 			draw_rect(Rect2(-5, -7, 10, 14), Palette.INK, false, 2.0)
 		draw_set_transform(Vector2.ZERO)
+		if has_focus(true):
+			draw_rect(card.grow(1.0), Palette.SIGNED, false, 3.0)
+
+	func _draw_front() -> void:
+		var left := _portrait.position.x
 		if _jailed:
 			for bar: int in 4:
-				draw_rect(Rect2(9 + bar * 10, top + 4, 3, 50), Palette.INK)
+				_front.draw_rect(Rect2(left + 5 + bar * 11, 6, 3, FACE), Palette.INK)
+		if _in_turn:
+			var tag := Kit.slab(Rect2(left + 4, size.y - 15, 40, 19), 3.0)
+			Kit.plate(_front, tag, Palette.CLOCK, 2.0, Vector2(1, 2))
+			_front.draw_string(Kit.UPRIGHT, Vector2(left + 4, size.y - 0.5), "VEZ", HORIZONTAL_ALIGNMENT_CENTER, 40, 14, Palette.INK)

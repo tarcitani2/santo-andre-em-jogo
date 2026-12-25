@@ -3,7 +3,6 @@ shader_type spatial;
 render_mode specular_disabled, ambient_light_disabled;
 
 global uniform vec4 shade_color : source_color;
-global uniform vec4 sky_color : source_color;
 
 void fragment() {
 	vec3 paint = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));

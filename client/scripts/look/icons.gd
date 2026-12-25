@@ -52,12 +52,59 @@ const DRAWINGS: Dictionary[String, String] = {
 	"rate_down": "M4 8L12 17L18 12L28 25M20 25H28V17",
 	"gift": "M4 13H28V28H4ZM16 13V28M16 13C8 13 9 4 16 11C23 4 24 13 16 13",
 	"fine": "M6 4H22L27 9V28H6ZM10 13H22M10 18H22M10 23H17",
+	"plus": "M12 4H20V12H28V20H20V28H12V20H4V12H12Z",
+	"enter": "M13 4L27 3V29L13 27ZM3 13H9V9L16 16L9 23V19H3Z",
+	"enter_cut": "M22 16V17",
+	"mask": "M3 5Q16 10 29 5V15Q28 26 16 30Q4 26 3 15Z",
+	"mask_cut": "M8 14Q10 11 13 14ZM19 14Q22 11 24 14ZM9 20Q16 24 23 20Q16 28 9 20Z",
+	"gear": "M13.2 6.8L13.4 2.4L18.6 2.4L18.8 6.8L20.5 7.5L23.7 4.6L27.4 8.3L24.5 11.5L25.2 13.2L29.6 13.4L29.6 18.6L25.2 18.8L24.5 20.5L27.4 23.7L23.7 27.4L20.5 24.5L18.8 25.2L18.6 29.6L13.4 29.6L13.2 25.2L11.5 24.5L8.3 27.4L4.6 23.7L7.5 20.5L6.8 18.8L2.4 18.6L2.4 13.4L6.8 13.2L7.5 11.5L4.6 8.3L8.3 4.6L11.5 7.5Z",
+	"gear_cut": "M16 12C10.7 12 10.7 20 16 20C21.3 20 21.3 12 16 12Z",
+	"star": "M16.0 3.5L19.4 12.3L28.8 12.8L21.5 18.8L23.9 27.9L16.0 22.8L8.1 27.9L10.5 18.8L3.2 12.8L12.6 12.3Z",
+	"exit": "M18 6H5V26H18M11 16H26M20 9L27 16L20 23",
+	"person": "M16 3C9 3 9 15 16 15C23 15 23 3 16 3ZM4 29Q4 18 16 18Q28 18 28 29Z",
+	"people": "M16 6C11 6 11 15 16 15C21 15 21 6 16 6ZM7 28Q7 17 16 17Q25 17 25 28ZM6 9C3 9 3 15 6 15C9 15 9 9 6 9ZM1 24Q1 17 6 17L8 18Q5 21 5 24ZM26 9C23 9 23 15 26 15C29 15 29 9 26 9ZM31 24Q31 17 26 17L24 18Q27 21 27 24Z",
+	"network": "M12 3H20V10H12ZM3 22H10V29H3ZM12 22H20V29H12ZM22 22H29V29H22ZM16 10V22M6 22V16H26V22",
+	"music": "M11 25V7L26 4V22M11 11L26 8M11 25C11 21 3 21 3 25C3 29 11 29 11 25ZM26 22C26 18 18 18 18 22C18 26 26 26 26 22Z",
+	"search": "M13 4C1 4 1 22 13 22C25 22 25 4 13 4M20 20L29 29",
+	"code": "M10 8L2 16L10 24M22 8L30 16L22 24M19 5L13 27",
+	"chair": "M6 4V19M26 4V19M4 19H28M6 6H26M6 10H26M7 19L25 29M25 19L7 29",
+	"palette": "M16 3C4 3 1 14 4 21C7 28 14 31 16 27C18 23 13 22 18 20C22 18 30 21 30 14C30 7 23 3 16 3Z",
+	"palette_cut": "M9 14V14.2M13 8.5V8.7M20 8V8.2M25 13V13.2",
+	"gamepad": "M9 8H23Q29 8 30 18Q31 27 27 27Q24 27 21 21H11Q8 27 5 27Q1 27 2 18Q3 8 9 8Z",
+	"gamepad_cut": "M10 11V18M6.5 14.5H13.5M21 12.5V12.7M24.5 16.5V16.7",
+	"doc": "M7 3H20L26 9V29H7Z",
+	"doc_cut": "M11 14H22M11 19H22M11 24H18",
+	"play": "M8 4L27 16L8 28Z",
+	"back": "M14 5L3 16L14 27V20H29V12H14Z",
+	"screen": "M3 5H29V22H3ZM16 22V28M10 28H22",
+	"sound": "M3 12H9L17 5V27L9 20H3ZM21 11Q25 16 21 21M25 7Q32 16 25 25",
+	"resize": "M5 14V5H14M5 5L27 27M27 18V27H18",
+	"sync": "M27 13Q25 5 16 5Q9 5 6 11M6 4V11H13M5 19Q7 27 16 27Q23 27 26 21M26 28V21H19",
+	"layers": "M16 4L29 11L16 18L3 11ZM3 17L16 24L29 17M3 22L16 29L29 22",
+	"board": "M4 4H12V12H4ZM20 4H28V12H20ZM12 12H20V20H12ZM4 20H12V28H4ZM20 20H28V28H20ZM4 4H28V28H4V4.1",
+	"sparkle": "M16 2Q18 14 30 16Q18 18 16 30Q14 18 2 16Q14 14 16 2Z",
+	"undo": "M7 4V13H16M7 13Q12 5 19 6Q28 8 27 17Q26 27 16 27Q9 27 6 21",
+	"motion": "M3 9H14M3 16H10M3 23H14M19 6L29 16L19 26",
+	"arm": "M5 27Q3 17 9 11L11 4H18L17 10L13 12V16Q20 11 27 16Q31 23 25 27Z",
+	"rook": "M7 4H12V8H14V4H18V8H20V4H25V12H22V22L26 28H6L10 22V12H7Z",
+	"medal": "M16 2C6 2 6 19 16 19C26 19 26 2 16 2ZM10 18L7 30L16 25L25 30L22 18",
+	"bulb": "M16 3C5 3 5 15 11 20V25H21V20C27 15 27 3 16 3ZM12 29H20",
+	"gem": "M9 5H23L30 13L16 29L2 13Z",
+	"gem_cut": "M3 13H29M10 6L12 13L16 27L20 13L22 6",
+	"bag": "M12 3H20L18 8Q28 14 27 23Q26 29 16 29Q6 29 5 23Q4 14 14 8Z",
+	"bag_cut": "M19 14Q13 12 13 16Q14 19 18 19Q20 23 13 22M16 12V24",
+	"crown": "M3 26L2 9L10 16L16 5L22 16L30 9L29 26Z",
 	"check": "M5 17L13 25L28 7",
 	"left": "M21 5L9 16L21 27",
 	"right": "M11 5L23 16L11 27",
 	"dice": "M5 5H27V27H5ZM11 11V12M21 11V12M16 16V17M11 21V22M21 21V22",
 }
 const CURVE := 8
+## In the heavy version these are strokes, and the others are filled.
+const LINED: Array[String] = ["exit", "network", "search", "code", "chair", "key", "home", "screen", "resize", "sync", "layers", "undo", "motion", "menu", "dice", "gossip", "check", "trade", "mall", "megaphone", "history", "crane", "bank", "rate_up", "rate_down", "music"]
+## Filled ones that also have strokes of their own.
+const STROKES: Dictionary[String, float] = {"sound": 3.0, "board": 2.0, "medal": 2.6, "bulb": 2.6}
+const CARVED: Dictionary[String, float] = {"palette": 5.0, "gamepad": 3.0, "doc": 2.6}
 
 static var _cache: Dictionary[String, Array] = {}
 
@@ -74,6 +121,15 @@ static func draw(on: CanvasItem, title: String, area: Rect2, color: Color, weigh
 		on.draw_polyline(points, color, weight * scale_to_fit, true)
 		for tip: Vector2 in [points[0], points[-1]]:
 			on.draw_circle(tip, weight * scale_to_fit * 0.5, color, true, -1.0, true)
+
+
+## The heavier version for large keys: closed shapes filled, and what is carved in them, if
+## anything, in the colour of the ground.
+static func draw_solid(on: CanvasItem, title: String, area: Rect2, color: Color, ground: Color) -> void:
+	var is_lined := title in LINED
+	draw(on, title, area, color, 3.6 if is_lined else float(STROKES.get(title, 1.0)), Color.TRANSPARENT if is_lined else color)
+	if DRAWINGS.has(title + "_cut"):
+		draw(on, title + "_cut", area, ground, CARVED.get(title, 1.6), ground)
 
 
 static func _paths(title: String) -> Array:

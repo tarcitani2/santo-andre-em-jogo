@@ -190,6 +190,7 @@ impl Game {
         CreditView {
             limit,
             rate_bps,
+            max_installments: rules.max_installments,
             offers: offers.collect(),
         }
     }

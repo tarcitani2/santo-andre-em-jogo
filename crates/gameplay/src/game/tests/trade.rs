@@ -527,3 +527,19 @@ fn prisoners_do_not_sell_but_old_messages_still_parse() {
     let command = serde_json::to_value(GameCommand::KeepProperty { negotiation: id }).unwrap();
     assert_eq!(command["action"], "keep_property");
 }
+
+#[test]
+fn a_partner_who_goes_bankrupt_on_the_shared_street_keeps_nothing() {
+    let mut game = table();
+    let theirs = street(7, 0);
+    game.give(BIA, &[theirs]);
+    let shares = &mut game.titles[theirs.index()].shares;
+    shares.extend([(ANA, 4_000), (CAIO, 1_000)]);
+    game.set_cash(ANA, 100);
+    let (bia, caio) = (game.balance(BIA), game.balance(CAIO));
+    game.visit(theirs);
+    game.run(ANA, GameCommand::DeclareBankruptcy).unwrap();
+    assert_eq!(game.balance(ANA), Money::ZERO);
+    assert_eq!(game.balance(CAIO), caio.checked_add(money(10)).unwrap());
+    assert_eq!(game.balance(BIA), bia.checked_add(money(90)).unwrap());
+}

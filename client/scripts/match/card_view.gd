@@ -33,6 +33,7 @@ func deal(from: Vector2, delay: float, reveal := true) -> void:
 		is_back = not reveal
 		return
 	var home := position
+	var wide := scale.x
 	position = home + from
 	rotation = -0.4
 	modulate.a = 0.0
@@ -43,9 +44,9 @@ func deal(from: Vector2, delay: float, reveal := true) -> void:
 	tween.parallel().tween_property(self, "position", home, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(self, "rotation", 0.0, 0.42)
 	if reveal:
-		tween.tween_property(self, "scale:x", 0.04, FLIP_SECONDS / 2.0)
+		tween.tween_property(self, "scale:x", 0.04 * wide, FLIP_SECONDS / 2.0)
 		tween.tween_callback(func() -> void: is_back = false)
-		tween.tween_property(self, "scale:x", 1.0, FLIP_SECONDS / 2.0)
+		tween.tween_property(self, "scale:x", wide, FLIP_SECONDS / 2.0)
 
 
 func _draw() -> void:

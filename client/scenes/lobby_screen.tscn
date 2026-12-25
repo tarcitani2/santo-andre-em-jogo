@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/screens/lobby_screen.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/hud/paper.gd" id="2"]
 
 [node name="Lobby" type="Control"]
 layout_mode = 3
@@ -11,30 +10,6 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("1")
 
-[node name="RoomTitle" type="Label" parent="."]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 0
-offset_left = 34.0
-offset_top = 14.0
-offset_right = 900.0
-offset_bottom = 72.0
-theme_type_variation = &"PaperTitle"
-theme_override_colors/font_outline_color = Color(0.078, 0.086, 0.145, 1)
-theme_override_constants/outline_size = 14
-theme_override_font_sizes/font_size = 46
-
-[node name="LeaveButton" type="Button" parent="."]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -210.0
-offset_top = 20.0
-offset_right = -30.0
-offset_bottom = 60.0
-
 [node name="Cast" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
@@ -42,63 +17,20 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 30.0
-offset_top = 82.0
+offset_top = 96.0
 offset_right = -36.0
-offset_bottom = -262.0
+offset_bottom = -276.0
 theme_override_constants/separation = 13
 
 [node name="Bottom" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 30.0
-offset_top = -236.0
+offset_top = -254.0
 offset_right = -36.0
-offset_bottom = -26.0
-theme_override_constants/separation = 24
-
-[node name="Invitation" type="MarginContainer" parent="Bottom"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 0.8
-script = ExtResource("2")
-
-[node name="Rules" type="MarginContainer" parent="Bottom"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 1.15
-script = ExtResource("2")
-
-[node name="Start" type="PanelContainer" parent="Bottom"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 0.8
-theme_type_variation = &"InkPanel"
-
-[node name="Rows" type="VBoxContainer" parent="Bottom/Start"]
-layout_mode = 2
-theme_override_constants/separation = 14
-alignment = 1
-
-[node name="Status" type="Label" parent="Bottom/Start/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"PaperStrong"
-autowrap_mode = 3
-
-[node name="ReadyButton" type="Button" parent="Bottom/Start/Rows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
-layout_mode = 2
-theme_type_variation = &"ActionButton"
-
-[node name="StartButton" type="Button" parent="Bottom/Start/Rows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 62)
-layout_mode = 2
-theme_type_variation = &"ShoutButton"
-text = "Começar!"
+offset_bottom = -20.0
+theme_override_constants/separation = 22

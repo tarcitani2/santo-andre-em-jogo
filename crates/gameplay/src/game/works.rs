@@ -187,7 +187,7 @@ impl Game {
     }
 
     /// Every level this player could add here now, with exact numbers to confirm.
-    pub(super) fn build_options(&self, player: PlayerId, property: PropertyId) -> Vec<BuildOption> {
+    pub(crate) fn build_options(&self, player: PlayerId, property: PropertyId) -> Vec<BuildOption> {
         if self.check_build(player, property).is_err() {
             return Vec::new();
         }
@@ -209,7 +209,7 @@ impl Game {
 
     /// Streets whose owners still have to allow works here. Land that still belongs to the
     /// bank forbids nothing.
-    pub(super) fn missing_permits(
+    pub(crate) fn missing_permits(
         &self,
         player: PlayerId,
         property: PropertyId,

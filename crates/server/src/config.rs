@@ -19,6 +19,9 @@ pub struct ServerConfig {
     pub password: Option<String>,
     /// When present, only the client that knows it becomes the host.
     pub host_token: Option<String>,
+    /// Whether the host may arrange the table by hand. Never in a build for players, and never
+    /// where another computer could reach it.
+    pub dev: bool,
 }
 
 impl Default for ServerConfig {
@@ -30,6 +33,7 @@ impl Default for ServerConfig {
             max_players: 6,
             password: None,
             host_token: None,
+            dev: false,
         }
     }
 }
@@ -42,6 +46,9 @@ impl ServerConfig {
                 "max_players must be 2 to 6, got {}",
                 self.max_players
             ));
+        }
+        if self.dev && !(cfg!(debug_assertions) && self.bind.is_loopback()) {
+            return Err("the developer mode needs a debug build and a local address".into());
         }
         self.password = self.password.filter(|password| !password.is_empty());
         if self

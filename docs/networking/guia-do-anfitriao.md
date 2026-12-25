@@ -12,14 +12,18 @@ Quem está na mesma casa pula essa parte e usa a rede local.
 
 ## Abrir a sala
 
-1. No menu, preencha seu nome e, em **Rede**, escolha o adaptador que os amigos também usam. Para a rede virtual, procure o nome do programa ou o endereço do passo 3.
-2. Clique em **Abrir na rede local**.
-3. Na primeira vez, o Windows pergunta se o `santo-andre-server.exe` pode usar a rede. Permita só para as redes em que você joga.
-4. Clique em **Copiar endereço** e envie aos amigos. Se a sala tiver senha, envie a senha também.
-
-5. Escolha como se vence: prazo, meta de patrimônio, bairros completos ou uma combinação. Mudou, todos confirmam de novo.
+1. No menu, clique em **Abrir uma sala** e preencha seu nome.
+2. Em **Rede dos seus amigos**, escolha o adaptador que eles também usam. Para a rede virtual, procure o nome do programa ou o endereço do passo 3.
+3. Clique em **Abrir**. Na primeira vez, o Windows pergunta se o `santo-andre-server.exe` pode usar a rede. Permita só para as redes em que você joga.
+4. Na sala, clique em **Copiar endereço** e envie aos amigos. Se a sala tiver senha, envie a senha também.
+5. Em **Vence primeiro quem…**, escolha prazo, meta de patrimônio, bairros completos ou uma combinação. Mudou, todos confirmam de novo.
+6. Quando todos marcarem **Estou pronto!**, clique em **Começar!**.
 
 A sala existe enquanto o jogo do anfitrião estiver aberto. Não há salvamento.
+
+## Entrar na sala
+
+Clique em **Entrar numa sala**, preencha seu nome e cole o endereço que recebeu. Na mesma rede, **Procurar salas na rede** pode achar a sala sozinho; se não achar, use o endereço.
 
 ## Se alguém não conseguir entrar
 

@@ -4,7 +4,7 @@
 
 use std::net::{Ipv4Addr, SocketAddr, UdpSocket};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use sa_gameplay::Content;
 use sa_net_client::Search;
@@ -97,4 +97,15 @@ fn a_busy_port_only_turns_discovery_off() {
         .unwrap();
     let beacon = runtime.block_on(Beacon::bind(HERE.into(), port));
     assert!(beacon.is_none());
+}
+
+#[test]
+fn giving_up_a_search_does_not_leave_it_running() {
+    let started = Instant::now();
+    drop(Search::along(Vec::new, Duration::from_secs(60)));
+    drop(Search::along(
+        || vec![(HERE, (HERE, 9).into())],
+        Duration::from_secs(60),
+    ));
+    assert!(started.elapsed() < Duration::from_secs(5));
 }

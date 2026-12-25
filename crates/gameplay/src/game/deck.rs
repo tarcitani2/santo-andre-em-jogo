@@ -35,7 +35,7 @@ impl<T: Copy> Deck<T> {
     }
 }
 
-#[cfg(test)]
+/// For arranged tables: tests and the developer mode.
 impl<T: Copy + PartialEq> Deck<T> {
     /// Leaves the deck, as if somebody had drawn it.
     pub fn take(&mut self, card: T) {

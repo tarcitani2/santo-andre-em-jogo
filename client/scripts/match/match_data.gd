@@ -4,6 +4,8 @@ extends RefCounted
 
 const NOBODY := -1
 const BANK := "o banco"
+## The shortest loan there is.
+const MIN_TERM := 2
 
 var me: int = NOBODY
 var room: Dictionary = {}
@@ -11,19 +13,20 @@ var board: Dictionary = {}
 var view: Dictionary = {}
 ## Board space of each property, in the order the server uses.
 var property_spaces: Array = []
+## What the bank pays to whoever goes past the start.
+var salary := 0
 
-var _looks: Dictionary[int, Appearance] = {}
 
 
 func start(match_start: Dictionary) -> void:
 	board = match_start["board"]
 	property_spaces = match_start["property_spaces"]
+	salary = match_start["salary"]
 	view = match_start["view"]
 
 
 func set_room(next: Dictionary) -> void:
 	room = next
-	_looks.clear()
 
 
 # --- People ---
@@ -48,19 +51,17 @@ func you_or_name(id: int) -> String:
 	return "Você" if id == me else player_name(id)
 
 
+func character(id: int) -> int:
+	return member(id).get("character", NOBODY)
+
+
 func player_color(id: int) -> Color:
-	return Palette.person(member(id).get("color", NOBODY))
-
-
-func look(id: int) -> Appearance:
-	if not _looks.has(id):
-		_looks[id] = Appearance.from(member(id).get("appearance", {}))
-	return _looks[id]
+	return Cast.color(character(id))
 
 
 ## What the acting needs to put somebody on the scene.
 func person(id: int) -> Dictionary:
-	return {"id": id, "name": player_name(id), "look": look(id), "color": player_color(id)}
+	return {"id": id, "name": player_name(id), "character": character(id), "color": player_color(id)}
 
 
 func is_connected_now(id: int) -> bool:
@@ -242,6 +243,11 @@ func is_jailed(id: int) -> bool:
 
 func city() -> Dictionary:
 	return view.get("city", {"weather": "clear", "events": []})
+
+
+func longest_term() -> int:
+	var credit: Dictionary = view.get("my_credit", {})
+	return credit.get("max_installments", MIN_TERM)
 
 
 func name_of(who: Variant) -> String:

@@ -3,6 +3,7 @@
 mod city;
 mod credit;
 mod deck;
+mod dev;
 mod dues;
 mod hand;
 mod jail;
@@ -34,6 +35,7 @@ use crate::{
 
 use city::ActiveEvent;
 use deck::Deck;
+pub use dev::TableChange;
 use dues::Claim;
 pub use dues::Debt;
 use hand::{Attack, Mark};
@@ -376,6 +378,25 @@ impl Game {
         &self.negotiations
     }
 
+    pub(crate) fn content(&self) -> &Content {
+        &self.content
+    }
+
+    pub(crate) fn owner_of(&self, property: PropertyId) -> Option<PlayerId> {
+        self.title(property).ok()?.owner
+    }
+
+    pub(crate) fn owned_by(&self, player: PlayerId) -> Vec<PropertyId> {
+        let titles = self.property_ids().zip(&self.titles);
+        let mine = titles.filter(|(_, title)| title.owner == Some(player));
+        mine.map(|(id, _)| id).collect()
+    }
+
+    pub(crate) fn has_building(&self, property: PropertyId) -> bool {
+        self.title(property)
+            .is_ok_and(|title| title.building.is_some())
+    }
+
     pub(crate) fn permit_requests(&self) -> &[PermitRequest] {
         &self.permit_requests
     }
@@ -555,8 +576,12 @@ impl Game {
         }
         let limit = usize::from(self.content.rules.hand_limit);
         for player in &self.players {
-            // A match may end between drawing and discarding.
-            let may_exceed = self.phase == Phase::AwaitingDiscard || self.is_finished();
+            // A debt comes before discarding, and a match may end between the two.
+            let is_waiting = matches!(
+                self.phase,
+                Phase::AwaitingDiscard | Phase::AwaitingPayment { .. }
+            );
+            let may_exceed = is_waiting || self.is_finished();
             let is_discarding = may_exceed && player.id == self.turn;
             if player.hand.len() > limit + usize::from(is_discarding) {
                 return Err(format!("{:?} has too many cards", player.id));
@@ -588,7 +613,7 @@ impl Game {
             .ok_or(RuleError::NotInMatch)
     }
 
-    fn property_ids(&self) -> impl Iterator<Item = PropertyId> + use<> {
+    pub(crate) fn property_ids(&self) -> impl Iterator<Item = PropertyId> + use<> {
         (0..).map(PropertyId).take(self.titles.len())
     }
 

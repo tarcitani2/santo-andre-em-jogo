@@ -1,6 +1,6 @@
 class_name GoalsText
 extends RefCounted
-## The conditions of victory in Portuguese. Every line completes "Vence primeiro quem…".
+## The conditions of victory in Portuguese.
 
 const MINUTE_MS := 60_000
 const REASONS: Dictionary[String, String] = {
@@ -9,18 +9,6 @@ const REASONS: Dictionary[String, String] = {
 	"net_worth": "Chegou primeiro à meta de patrimônio.",
 	"neighborhoods": "Completou primeiro os bairros da meta.",
 }
-
-
-static func lines(goals: Dictionary) -> Array[String]:
-	var result: Array[String] = []
-	if goals["time_limit_ms"] != null:
-		result.append("tiver mais patrimônio em %d min" % (int(goals["time_limit_ms"]) / MINUTE_MS))
-	if goals["net_worth"] != null:
-		result.append("juntar %s em patrimônio" % GameClient.short_money(goals["net_worth"]))
-	if goals["neighborhoods"] != null:
-		result.append("completar %s" % neighborhoods(goals["neighborhoods"]))
-	result.append("ficar sozinho na mesa")
-	return result
 
 
 ## One line for the match, where the clock already tells the time limit.

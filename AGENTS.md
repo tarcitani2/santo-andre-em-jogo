@@ -37,6 +37,7 @@ O GDD (`docs/game-design/gdd.md`) manda nas regras. O que ele marca **Em aberto*
 |---|---|
 | Primeira vez | `.\dev.cmd setup` e `.\dev.cmd build` |
 | Durante a tarefa | `.\dev.cmd test` |
+| Ver uma tela, janela ou animação | `.\dev.cmd dev` ou `.\dev.cmd tour -Windowed` |
 | Mexeu em cliente, ponte ou rede | `.\dev.cmd e2e` |
 | Antes de concluir | `.\dev.cmd check` |
 

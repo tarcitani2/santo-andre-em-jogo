@@ -17,14 +17,14 @@ sa_domain::error_codes! {
         NotEnoughPlayers => "not_enough_players",
         MatchPaused => "match_paused",
         NoMatch => "no_match",
-        ColorUnavailable => "color_unavailable",
-        InvalidAppearance => "invalid_appearance",
+        CharacterUnavailable => "character_unavailable",
         CannotVote => "cannot_vote",
         VoteTooEarly => "vote_too_early",
         StaleCommand => "stale_command",
         MalformedMessage => "malformed_message",
         RateLimited => "rate_limited",
         SessionReplaced => "session_replaced",
+        DevOnly => "dev_only",
         RoomClosed => "room_closed",
     }
 }
