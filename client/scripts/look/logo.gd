@@ -1,9 +1,13 @@
 class_name Logo
 extends Control
-## The name of the game, as large as fits here without losing the proportion. To change it, change
-## the picture: art/logo.png, with a transparent ground.
+## The crest of the city in white, as large as fits here without losing the proportion. To change
+## it, change the picture: art/crest.png, with a transparent ground.
 
-const PICTURE: Texture2D = preload("res://art/logo.png")
+const PICTURE: Texture2D = preload("res://art/crest.png")
+const PLATE_MARGIN := 0.08
+
+## The black the crest was drawn on, for where the ground is not dark already.
+var has_plate := false
 
 
 func _init() -> void:
@@ -13,7 +17,14 @@ func _init() -> void:
 
 
 func _draw() -> void:
-	draw_texture_rect(PICTURE, fit(Rect2(Vector2.ZERO, size)), false)
+	var area := Rect2(Vector2.ZERO, size)
+	if has_plate:
+		var side := minf(size.x, size.y)
+		area = Rect2((size - Vector2(side, side)) / 2.0, Vector2(side, side))
+		draw_rect(area, Color.BLACK)
+		draw_rect(area.grow(-2.0), Palette.PAPER, false, 4.0)
+		area = area.grow(-side * PLATE_MARGIN)
+	draw_texture_rect(PICTURE, fit(area), false)
 
 
 static func fit(area: Rect2) -> Rect2:

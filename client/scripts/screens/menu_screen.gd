@@ -12,10 +12,13 @@ signal character_requested
 signal settings_requested
 signal credits_requested
 signal quit_requested
+## The secret code was typed here.
+signal secret_typed
 
 ## Only while each one is open.
 var host: HostForm
 var join: JoinForm
+var code := SecretCode.new()
 
 var _host_key: VerbKey
 var _join_key: VerbKey
@@ -35,6 +38,8 @@ func _ready() -> void:
 	_tag.write(_places.title())
 	resized.connect(_lay_out)
 	_blur.hide()
+	code.typed.connect(secret_typed.emit)
+	add_child(code)
 	_lay_out()
 
 
@@ -65,6 +70,20 @@ func _lay_out() -> void:
 		key.size_flags_horizontal = SIZE_SHRINK_BEGIN
 		key.custom_minimum_size.x = MenuPanel.edge_at(middle) - _verbs.position.x - (22.0 if key.rank != VerbKey.Rank.MINOR else 40.0)
 		top += key.custom_minimum_size.y
+
+
+## Whether there is nothing over the list of the menu.
+func is_bare() -> bool:
+	return visible and _form() == null and not get_children().any(func(child: Node) -> bool: return child is Overlay)
+
+
+## The floor trembles with the last keys of the code.
+func _process(_delta: float) -> void:
+	var tremor := code.tremor()
+	position = Vector2(sin(Time.get_ticks_msec() * 0.09), cos(Time.get_ticks_msec() * 0.075)) * tremor if tremor > 0.2 else Vector2.ZERO
+	# A little larger, so that nothing shows behind its edges.
+	pivot_offset = size / 2.0
+	scale = Vector2.ONE * (1.0 + 2.6 * position.length() / maxf(size.y, 1.0))
 
 
 func show_status(text: String) -> void:

@@ -7,15 +7,15 @@
 [ext_resource type="Script" path="res://scripts/hud/people_strip.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/match/dice_view.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/hud/impact.gd" id="7"]
-[ext_resource type="Script" path="res://scripts/hud/wallet.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/hud/my_card.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/hud/dossier.gd" id="9"]
 [ext_resource type="Script" path="res://scripts/hud/moment_bar.gd" id="10"]
 [ext_resource type="Script" path="res://scripts/screens/result_poster.gd" id="11"]
-[ext_resource type="Script" path="res://scripts/hud/turn_plate.gd" id="12"]
 [ext_resource type="Script" path="res://scripts/hud/round_plate.gd" id="13"]
 [ext_resource type="Script" path="res://scripts/hud/city_tags.gd" id="14"]
 [ext_resource type="Script" path="res://scripts/hud/card_reveal.gd" id="15"]
 [ext_resource type="Script" path="res://scripts/hud/more_key.gd" id="16"]
+[ext_resource type="Script" path="res://scripts/hud/drawer.gd" id="17"]
 
 [node name="Match" type="Control"]
 layout_mode = 3
@@ -33,48 +33,43 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("2")
 
-[node name="Turn" type="Control" parent="."]
+[node name="Mine" type="Button" parent="."]
 unique_name_in_owner = true
 layout_mode = 3
 anchors_preset = 0
 offset_left = 14.0
 offset_top = 14.0
-offset_right = 330.0
-offset_bottom = 112.0
-script = ExtResource("12")
+offset_right = 218.0
+offset_bottom = 158.0
+script = ExtResource("8")
 
 [node name="Round" type="Control" parent="."]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_left = 330.0
+layout_mode = 3
+anchors_preset = 0
+offset_left = 400.0
 offset_top = 16.0
-offset_right = -560.0
+offset_right = 760.0
 offset_bottom = 76.0
 script = ExtResource("13")
 
 [node name="City" type="Control" parent="."]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -598.0
+layout_mode = 3
+anchors_preset = 0
+offset_left = 682.0
 offset_top = 16.0
-offset_right = -380.0
+offset_right = 900.0
 offset_bottom = 112.0
 script = ExtResource("14")
 
 [node name="More" type="Button" parent="."]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -366.0
+layout_mode = 3
+anchors_preset = 0
+offset_left = 914.0
 offset_top = 16.0
-offset_right = -328.0
+offset_right = 952.0
 offset_bottom = 54.0
 script = ExtResource("16")
 
@@ -82,22 +77,20 @@ script = ExtResource("16")
 unique_name_in_owner = true
 layout_mode = 3
 anchors_preset = 0
-offset_left = 16.0
-offset_top = 142.0
+offset_left = 14.0
+offset_top = 176.0
 offset_right = 218.0
 offset_bottom = 554.0
 script = ExtResource("5")
 
 [node name="View" type="Control" parent="."]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 224.0
-offset_top = 112.0
-offset_right = -338.0
-offset_bottom = -156.0
+layout_mode = 3
+anchors_preset = 0
+offset_left = 218.0
+offset_top = 106.0
+offset_right = 952.0
+offset_bottom = 572.0
 mouse_filter = 2
 
 [node name="Dice" type="Control" parent="View"]
@@ -131,7 +124,8 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("3")
 
-[node name="Side" type="VBoxContainer" parent="Desk"]
+[node name="Drawer" type="Control" parent="Desk"]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 11
 anchor_left = 1.0
@@ -142,44 +136,35 @@ offset_top = 14.0
 offset_right = -10.0
 offset_bottom = -12.0
 mouse_filter = 2
-theme_override_constants/separation = 18
+script = ExtResource("17")
 
-[node name="Wallet" type="Control" parent="Desk/Side"]
+[node name="Sheet" type="MarginContainer" parent="Desk/Drawer"]
 unique_name_in_owner = true
-layout_mode = 2
-script = ExtResource("8")
-
-[node name="Sheet" type="MarginContainer" parent="Desk/Side"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 script = ExtResource("9")
 
 [node name="Moment" type="HBoxContainer" parent="Desk"]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 220.0
-offset_top = -150.0
-offset_right = -330.0
-offset_bottom = -82.0
+layout_mode = 3
+anchors_preset = 0
+offset_left = 218.0
+offset_top = 576.0
+offset_right = 952.0
+offset_bottom = 644.0
 mouse_filter = 2
 script = ExtResource("10")
 
-[node name="Tools" type="HBoxContainer" parent="Desk"]
+[node name="Tools" type="BoxContainer" parent="Desk"]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 220.0
-offset_top = -70.0
-offset_right = -330.0
-offset_bottom = -13.0
+layout_mode = 3
+anchors_preset = 0
+offset_left = 218.0
+offset_top = 650.0
+offset_right = 952.0
+offset_bottom = 707.0
 mouse_filter = 2
 theme_override_constants/separation = 4
 alignment = 1

@@ -3,11 +3,11 @@
 
 - Arquivos: `client/`, `crates/godot-bridge/`, `tools/`
 - Testes: `client/scripts/diagnostics/e2e_driver.gd`, `scripts/e2e.ps1`, `client/scripts/dev/dev_tour.gd`, `scripts/tour.ps1`, `crates/protocol/tests/translations.rs`
-- Visual: `docs/design/direcao-visual.md`
+- Em `docs/design/`, veja `direcao-visual.md`, `elenco-conceitos.md` e `pranchas-novas/` (SZ Boys). Trailer em `docs/trailer/`.
 
 ## Como funciona
 
-`main.gd` liga os sinais de `GameClient` (ponte Rust) às telas. O 3D existe só em `table/`: `TableView` desenha a mesa sob a partida inteira e recebe o retângulo que o tabuleiro deve ocupar. Menus e sala têm o fundo 2D `Backdrop`. `MatchData` lê o que o servidor mandou; `Orders` envia intenções. A ponte converte JSON preservando inteiros; por isso o JSON do Godot não é usado.
+`main.gd` liga `GameClient` às telas. Só `table/` usa 3D. `TableView` recebe a área do tabuleiro e desenha a mesa sob a partida. Menus e sala usam `Backdrop` em 2D. `MatchData` lê os dados do servidor e `Orders` envia intenções. A ponte Rust converte o JSON para preservar inteiros.
 
 | Pasta em `client/scripts/` | Conteúdo |
 |---|---|
@@ -15,16 +15,17 @@
 | `casting/` | Escolha do personagem: `CastStage` (palco animado), `CastSheet`, `CastTile` |
 | `menu/` | Peças do menu (`Places`, `PlaceShow`, `MenuPanel`, `PlaceTag`) e os formulários `HostForm` e `JoinForm`, sobre `RoomForm` |
 | `screens/` | Menu, escolha do personagem, sala, partida, resultado |
-| `table/` | `Table` (câmera e peões), `BoardFace` (casas, pintadas em 2D e coladas no tampo), `Pawn`, `Centerpiece`, `MeshKit` |
-| `hud/` | Peças da partida, uma por lugar da tela (tabela em `docs/design/direcao-visual.md`); `Desk` (papel e ação), `Director` (evento vira cena), `Impact` (cut-in em tela cheia com corte diagonal e raio), `CardReveal` (cutscene pública de cartas/eventos), `MoreKey` (botão compacto no canto), `News` (chat translúcido no canto inferior esquerdo), `Dossier` (a folha da direita), `DebtLine`, `Bid` |
+| `table/` | `Table` (câmera e peões), `BoardFace` (casas, pintadas em 2D e coladas no tampo), `Pawn`, `Centerpiece`, `MeshKit`, `Season` (data) e `TableDecor` (vinheta e luzes da borda, em 2D) |
+| `hud/` | Peças da partida, uma por lugar da tela (tabela em `docs/design/direcao-visual.md`); `Desk` (papel e ação), `Drawer` (gaveta), `Director` (evento vira cena), `Impact` (cena), `CardReveal` (cartas), `News`, `Dossier` (a folha) |
 | `dialogs/` | `Modal` (moldura das janelas da partida) e uma janela por arquivo: `TradeDialog`, `InboxDialog`, `HandDialog`, `BankDialog`, `WorksDialog`, `PersonDialog`; as pequenas em `Dialogs`; `SettingsDialog`, `CreditsDialog` |
-| `actor/` | `Acting` (ocasião vira sentimento, imagem e movimento), `Lines` |
+| `actor/` | `Acting` (ocasião vira sentimento, imagem e movimento), `Lines`, `Banter` (tédio e provocações das fotinhos) |
 | `look/` | `Cast` (nome, cor, ritmo e imagens), `Cutout` (encaixe), retratos, `Model`, fundo, `Grain` (papel), paleta, preferências |
+| `secret/` | Código do menu e animação que liberam os SZ Boys. Falas em `actor/voices.gd` |
 | `dev/` | Modo desenvolvedor: `DevMode` (ações), `DevPanel` (janela), `DevSituations` (mesas prontas), `DevSteps`, `DevTour` |
 | `audio/` | `Music` (trilha), `Sounds` (efeitos do projeto) e `MenuSounds` (todo botão responde sozinho; o papel muda com `mark`) |
 | `match/`, `net/`, `text/` | Dados e cartas, comandos, textos |
 
-As imagens ficam em `client/art/`: `fichas/`, `fichas_hd/` (telas grandes) e `cast/` (reserva e `joy`). O índice do personagem em `Cast.PEOPLE` é o mesmo do protocolo (`CHARACTER_COUNT`).
+Imagens em `client/art/`: `fichas/`, `fichas_hd/` e `cast/`. `Cast.REACTIONS`: 6 base + `bored`, `laugh`, `sweat`, `cheer`. Índice em `Cast.PEOPLE` = protocolo (`CHARACTER_COUNT`); de `Cast.SECRET_FROM` em diante são secretos.
 
 ## Cuidados
 
@@ -33,10 +34,8 @@ As imagens ficam em `client/art/`: `fichas/`, `fichas_hd/` (telas grandes) e `ca
 - Papel e ação são escolhidos em separado (`_choose_paper`, `_choose_actions`). Proposta recebida nunca toma o botão principal.
 - O tampo do tabuleiro só é repintado quando algo muda nele.
 - Desenho não segura a textura: `load` dentro de `_draw` sem guardar vira quadro branco. Peça imagens a `Cast`.
-- Arte em `client/art/` precisa de `mipmaps/generate=true` no `.import`, senão serrilha pequena.
-- Nome de função não pode se repetir como variável: aviso é erro.
+- Arte nova em `client/art/`: importe e rode `docs/design/pranchas-novas/importar.py` (BC7 e `mipmaps`), senão serrilha pequena e come memória.
 - Propriedade mínima de um nó com script vai **depois** de `script` no `.tscn`, senão o `_init` a apaga.
-- Lambda do GDScript guarda o valor da variável local no momento em que nasce.
 - `client/sounds/local/` tem sons de menu de outro jogo que a pessoa trouxe. Fica fora do git e do jogo exportado: não são do projeto. O padrão são os sons próprios; neste computador, Ajustes → Som deixa escolher os dela.
 - Música que se repete: o Godot só volta ao ponto exato se o arquivo acaba no fim de uma página Ogg. `tools/music/ogg.py` corta assim e `Music.turning` calcula a volta por compassos e andamento (`Music.SHAPES`, iguais aos de `tools/music/songs.py`).
 - Ajuste novo: um valor em `Preferences.DEFAULTS`, com a variável de mesmo nome, e uma linha em `SettingsDialog`. O Godot não muda os Hz do monitor; o jogo oferece sincronia e limite de quadros.
@@ -44,8 +43,8 @@ As imagens ficam em `client/art/`: `fichas/`, `fichas_hd/` (telas grandes) e `ca
 - Foco: use `has_focus(true)`; sem isso o contorno aparece também para quem clicou.
 - Dentro de um `clip_contents`, `Control` sem tamanho some quando o canto dele sai da área, mesmo que o desenho ainda apareça. Dê o tamanho real a quem desenha.
 - Peça nova na partida ganha um lugar próprio na cena ou entra na `MomentBar`, que é uma fila. Nada desenhado por cima de outra peça.
-- Classe com `_init` que herda de outra com `_init` precisa chamar `super()`.
 - Mudou o Rust? Rode `.\dev.cmd build` antes do `e2e`, senão o jogo usa a ponte velha.
+- `MatchData` é o mesmo objeto entre um estado e outro. Para comparar com o anterior, guarde uma cópia do que interessa, como `Director._hand`.
 - Animação presa ao próprio nó, senão sobrevive à saída.
 - Sair só por `main.quit_game`: o motor precisa de um ciclo para soltar os sons.
 - Valor exato vem do servidor (obra, parcela, fiança). O cliente só formata com `GameClient.format_money`.

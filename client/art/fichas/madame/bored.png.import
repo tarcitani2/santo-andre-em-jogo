@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ct0oqrxxg8i5h"
-path="res://.godot/imported/bored.png-6c9217a6e751bb914e6bbf590a29d79b.ctex"
+path.bptc="res://.godot/imported/bored.png-6c9217a6e751bb914e6bbf590a29d79b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/fichas/madame/bored.png"
-dest_files=["res://.godot/imported/bored.png-6c9217a6e751bb914e6bbf590a29d79b.ctex"]
+dest_files=["res://.godot/imported/bored.png-6c9217a6e751bb914e6bbf590a29d79b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

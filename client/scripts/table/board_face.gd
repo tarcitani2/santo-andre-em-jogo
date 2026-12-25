@@ -3,9 +3,12 @@ extends Control
 ## The printed face of the board: forty spaces and the middle. It is painted into a texture
 ## only when something on it changes, and the table lays that texture on the 3D board.
 
-const CELL := Vector2(72, 80)
+const CELL := Vector2(79, 78)
 const GAP := 3.0
-const TIGHT: Font = preload("res://fonts/sinalizacao_estreita.tres")
+const NAMES: Font = preload("res://fonts/sinalizacao_nomes.tres")
+## Largest and smallest letters of a name.
+const NAME_MOST := 16
+const NAME_LEAST := 12
 const LETTERS: Font = preload("res://fonts/trilho.ttf")
 const SLANTED: Font = preload("res://fonts/trilho_inclinado.tres")
 const SPECIAL_COLORS: Dictionary[String, Color] = {
@@ -118,9 +121,15 @@ func _draw_cell(space: int, area_: Rect2) -> void:
 		draw_rect(Rect2(area_.position, Vector2(area_.size.x, band)), _data.property_color(property))
 		draw_rect(Rect2(area_.position + Vector2(0, band), Vector2(area_.size.x, 2)), Palette.INK)
 	var icon: String = item["neighborhood"] if is_street else (item["sector"] if kind == "company" else kind)
-	var side := area_.size.x * 0.4
-	Icons.draw(self, icon, Rect2(area_.get_center() + Vector2(-side / 2.0, -side * 0.8), Vector2(side, side)), Palette.INK, 3.0)
-	_draw_caption(SPECIAL_NAMES.get(kind, item.get("short", item["name"])), area_)
+	var caption: String = SPECIAL_NAMES.get(kind, item.get("short", item["name"]))
+	# Where there are works, the building stands in the place of the drawing.
+	if property == MatchData.NOBODY or _data.level(property) == 0:
+		# Between the band and the name, which may have two lines.
+		var is_long := _lines(caption, _letters_for(caption, area_.size.x - 7.0), area_.size.x - 7.0) > 1
+		var side := area_.size.y * (0.29 if is_long else 0.36)
+		var y := area_.position.y + area_.size.y * ((0.35 if is_street else 0.29) if is_long else 0.43)
+		Icons.draw(self, icon, Rect2(Vector2(area_.get_center().x, y) - Vector2.ONE * side / 2.0, Vector2(side, side)), Palette.INK, 3.0)
+	_draw_caption(caption, area_)
 	if property == MatchData.NOBODY:
 		return
 	var holder := _data.owner_of(property)
@@ -142,19 +151,56 @@ func _draw_owner(area_: Rect2, holder: int) -> void:
 	draw_string(LETTERS, corner + Vector2(-17, 17), _data.player_name(holder).left(1).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 16, 16, Palette.PAPER)
 
 
+## One or two lines, as large as they fit, and never a word broken in half.
 func _draw_caption(text: String, area_: Rect2) -> void:
-	var room := area_.size.x - 8.0
-	var letters := 15
-	var box := TIGHT.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, room, letters)
-	# Two lines at most, and never a word broken in half.
-	while letters > 11 and (box.y > letters * 2.7 or _longest_word(text, letters) > room):
+	var room := area_.size.x - 7.0
+	var letters := _letters_for(text, room)
+	var step := letters * 1.02
+	var count := _lines(text, letters, room)
+	var foot := area_.end.y - 5.0 - letters * 0.12
+	var line := ""
+	var row := 0
+	for word: String in text.split(" "):
+		var longer := word if line.is_empty() else line + " " + word
+		if not line.is_empty() and _wide(longer, letters) > room:
+			_write_name(line, foot - step * (count - 1 - row), letters, area_)
+			line = word
+			row += 1
+		else:
+			line = longer
+	_write_name(line, foot, letters, area_)
+
+
+func _letters_for(text: String, room: float) -> int:
+	var letters := NAME_MOST
+	while letters > NAME_LEAST and (_longest_word(text, letters) > room or _lines(text, letters, room) > 2):
 		letters -= 1
-		box = TIGHT.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, room, letters)
-	draw_multiline_string(TIGHT, Vector2(area_.position.x + 4.0, area_.end.y - box.y - 3.0 + letters * 0.92), text, HORIZONTAL_ALIGNMENT_CENTER, room, letters, 2, Palette.INK)
+	return letters
+
+
+func _write_name(line: String, y: float, letters: int, area_: Rect2) -> void:
+	draw_string(NAMES, Vector2(area_.position.x, y), line, HORIZONTAL_ALIGNMENT_CENTER, area_.size.x, letters, Palette.INK)
+
+
+func _lines(text: String, letters: int, room: float) -> int:
+	var count := 1
+	var line := ""
+	for word: String in text.split(" "):
+		var longer := word if line.is_empty() else line + " " + word
+		if not line.is_empty() and _wide(longer, letters) > room:
+			count += 1
+			line = word
+		else:
+			line = longer
+	return count
 
 
 func _longest_word(text: String, letters: int) -> float:
 	var longest := 0.0
 	for word: String in text.split(" "):
-		longest = maxf(longest, TIGHT.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x)
+		longest = maxf(longest, _wide(word, letters))
 	return longest
+
+
+func _wide(text: String, letters: int) -> float:
+	return NAMES.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x

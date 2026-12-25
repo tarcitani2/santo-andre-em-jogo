@@ -105,7 +105,7 @@ static func _describe_rest(event: Dictionary, data: MatchData, who: String) -> S
 		"attack_opened":
 			return "%s jogou %s em %s!" % [data.player_name(event["by"]), Cards.title(event["code"]), _target(event, data)]
 		"attack_blocked":
-			return "%s mostrou Tá no papel. Nada aconteceu." % data.player_name(event["by"])
+			return "%s bloqueou a sabotagem!" % data.player_name(event["by"])
 		"attack_landed":
 			return "%s pegou em %s." % [Cards.title(event["code"]), _target(event, data)]
 		"card_effect":

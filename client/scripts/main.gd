@@ -6,6 +6,8 @@ const RECONNECT_SECONDS := 2.0
 const LAST_SOUND_SECONDS := 0.1
 ## The crest stays longer before a match than between menus.
 const MATCH_HOLD_SECONDS := 0.9
+## Over the grain and under the curtain.
+const SECRET_LAYER := 90
 ## Failures of the network, as opposed to refusals. Only these are worth retrying.
 const RETRY_CODES: Array[String] = ["connection_lost", "unreachable"]
 
@@ -16,6 +18,8 @@ var _reconnecting: bool = false
 var question: Modal
 ## Only in debug builds.
 var dev: DevMode
+## Only while the secret cast is being unlocked.
+var secret: SecretReveal
 
 @onready var client: GameClient = $Client
 @onready var backdrop: Backdrop = $Backdrop
@@ -47,6 +51,9 @@ func _ready() -> void:
 	menu.settings_requested.connect(SettingsDialog.open.bind(menu))
 	menu.credits_requested.connect(CreditsDialog.open.bind(menu))
 	menu.quit_requested.connect(quit_game)
+	menu.secret_typed.connect(reveal_secret)
+	menu.code.may_listen = func() -> bool:
+		return menu.is_bare() and secret == null and not character.visible and not curtain.visible and not overlay.visible
 	character.done.connect(_on_character_done)
 	lobby.setup(client)
 	lobby.leave_requested.connect(_ask_to_leave)
@@ -248,6 +255,31 @@ func _go_to_menu(reason: String) -> void:
 	match_screen.close_result()
 	menu.show_status(reason)
 	_show(menu)
+
+
+## The code of the menu opens the secret cast, for good, and this is how it is celebrated.
+func reveal_secret() -> void:
+	if secret != null:
+		return
+	Preferences.secret_cast = true
+	Preferences.save()
+	var layer := CanvasLayer.new()
+	layer.layer = SECRET_LAYER
+	secret = SecretReveal.new()
+	if DisplayServer.get_name() != "headless":
+		secret.picture = ImageTexture.create_from_image(get_viewport().get_texture().get_image())
+	menu.code.clear()
+	Music.cut()
+	add_child(layer)
+	layer.add_child(secret)
+	var wants_cast: bool = await secret.done
+	curtain.change(func() -> void:
+		layer.queue_free()
+		secret = null
+		if wants_cast:
+			character.open([] as Array[int])
+			character.visit(Cast.open_count())
+		Music.play(Music.MENU))
 
 
 ## `-- --e2e=<role>` runs a scripted player. See scripts/diagnostics/e2e_driver.gd.

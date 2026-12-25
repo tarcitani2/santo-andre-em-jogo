@@ -13,6 +13,14 @@ func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
+## Width that the tags take, from the right.
+func reach() -> float:
+	var most := 0.0
+	for line: String in _lines:
+		most = maxf(most, minf(Kit.wide(Kit.STRONG, line, LETTERS) + 54.0, size.x))
+	return most
+
+
 func refresh(data: MatchData) -> void:
 	_lines.clear()
 	for event: Dictionary in data.city().get("events", []):

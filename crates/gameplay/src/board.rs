@@ -20,10 +20,10 @@ pub struct Neighborhood {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Sector {
-    Auto,
+    Cleaning,
     Rail,
     Mall,
-    Chemical,
+    Food,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

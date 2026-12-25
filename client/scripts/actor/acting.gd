@@ -50,7 +50,7 @@ static func scene(occasion: StringName, person: Dictionary, language: int, salt:
 	result.character = person["character"]
 	result.feeling = FEELINGS[occasion]
 	result.burst = BURSTS[result.feeling]
-	result.lines = Lines.pick(occasion, Cast.temper(result.character), language, salt)
+	result.lines = Lines.pick(occasion, result.character, language, salt)
 	return result
 
 

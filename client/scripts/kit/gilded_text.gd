@@ -3,6 +3,9 @@ extends Control
 ## One line of large letters going from cream to gold, with a thick line of ink. It shrinks to fit
 ## the width.
 
+const DEFAULT_UPPER := Color(1.0, 0.965, 0.894, 1.0)
+const DEFAULT_LOWER := Color(0.957, 0.66, 0.11, 1.0)
+
 var text := "":
 	set(value):
 		if text != value:
@@ -12,6 +15,8 @@ var text := "":
 var letters := 30
 
 var _gold := Control.new()
+var _upper := DEFAULT_UPPER
+var _lower := DEFAULT_LOWER
 
 
 static func create(letters_: int) -> GildedText:
@@ -32,6 +37,17 @@ func _init() -> void:
 		var fitted := _fitted()
 		_gold.draw_string(Kit.UPRIGHT, _base(fitted), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted))
 	add_child(_gold)
+
+
+func set_tint(upper: Color, lower: Color) -> void:
+	if _upper.is_equal_approx(upper) and _lower.is_equal_approx(lower):
+		return
+	_upper = upper
+	_lower = lower
+	var paint := _gold.material as ShaderMaterial
+	paint.set_shader_parameter(&"upper", _upper)
+	paint.set_shader_parameter(&"lower", _lower)
+	_gold.queue_redraw()
 
 
 func _fitted() -> int:

@@ -9,6 +9,9 @@ const LETTERS: Font = preload("res://fonts/trilho_inclinado.tres")
 const RAYS := 40
 const WORD_TILT := -0.055
 const SMALL_SECONDS := 1.35
+## The small strip stays over the foot of the board, clear of everything to read or press.
+const SMALL_TALL := 0.25
+const SMALL_GAP := 12.0
 ## A second person waits at most this long. Older news is not worth a scene.
 const QUEUE := 2
 ## The far shoulder falls in a slant instead of ending in a straight wall.
@@ -25,6 +28,9 @@ class Cue:
 	var big := true
 	var asked_at_ms := 0
 
+
+## Where the board is, for the small strip.
+var board := Rect2()
 
 var _queue: Array[Cue] = []
 var _now: Cue
@@ -79,6 +85,11 @@ func clear() -> void:
 ## Nobody shows up during this time. Whoever comes waits for the end of it.
 func wait(seconds: float) -> void:
 	_held = seconds
+
+
+## What had the board to itself is over.
+func release() -> void:
+	_held = minf(_held, 0.05)
 
 
 func is_busy() -> bool:
@@ -143,8 +154,8 @@ func _blow() -> Vector2:
 func _room() -> Rect2:
 	if _now.big:
 		return Rect2(Vector2(-24.0, size.y * 0.14), Vector2(size.x + 48.0, size.y * 0.72))
-	var share := Rect2(0.14, 0.62, 0.72, 0.25)
-	return Rect2(share.position * size, share.size * size)
+	var tall := size.y * SMALL_TALL
+	return Rect2(board.position.x + SMALL_GAP, board.end.y - tall - SMALL_GAP, board.size.x - SMALL_GAP * 2.0, tall)
 
 
 func _slant() -> float:

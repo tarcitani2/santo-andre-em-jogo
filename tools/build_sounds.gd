@@ -14,6 +14,8 @@ func _init() -> void:
 	_dice()
 	_step()
 	_cash()
+	_money_in()
+	_money_out()
 	_poster()
 	_whistle()
 	_tick()
@@ -52,6 +54,48 @@ func _cash() -> void:
 		for partial: Vector2 in [Vector2(1568, 0.3), Vector2(2093, 0.22), Vector2(3136, 0.14), Vector2(4710, 0.07)]:
 			_tone(strike, 0.7, partial.x, partial.y, 7.0)
 	_save("cash")
+
+
+## Bright rising coin and register arpeggio for money entering the wallet.
+func _money_in() -> void:
+	_start(0.85)
+	_noise(0.0, 0.04, 0.38, 0.65)
+	for note: Vector2 in [Vector2(0.03, 1046.5), Vector2(0.10, 1318.5)]:
+		for partial: Vector2 in [Vector2(1.0, 0.34), Vector2(2.0, 0.18), Vector2(3.0, 0.08)]:
+			_tone(note.x, 0.42, note.y * partial.x, partial.y, 8.5)
+	for partial: Vector2 in [Vector2(1.0, 0.36), Vector2(2.0, 0.19), Vector2(3.0, 0.09)]:
+		_tone(0.18, 0.62, 1568.0 * partial.x, partial.y, 6.2)
+	for partial: Vector2 in [Vector2(1.0, 0.22), Vector2(1.5, 0.11)]:
+		_tone(0.18, 0.58, 2093.0 * partial.x, partial.y, 6.8)
+	_tone(0.18, 0.26, 196.0, 0.28, 12.0)
+	_save("money_in")
+
+
+## Paper slip, soft wallet thump and descending brassy drop for money leaving.
+func _money_out() -> void:
+	_start(0.72)
+	_noise(0.0, 0.06, 0.42, 0.58)
+	for index: int in int(0.16 * RATE):
+		var time := float(index) / RATE
+		var sweep := lerpf(115.0, 60.0, time / 0.16)
+		_mix(time, 0.42 * exp(-18.0 * time) * sin(TAU * sweep * time))
+	var steps := [
+		Vector3(0.06, 0.20, 311.0),
+		Vector3(0.24, 0.44, 261.6),
+	]
+	for step_index: int in steps.size():
+		var note: Vector3 = steps[step_index]
+		var target_bend := 235.0 if step_index == 1 else 292.0
+		for index: int in int(note.y * RATE):
+			var time := float(index) / RATE
+			var share := time / note.y
+			var pitch := lerpf(note.z, target_bend, share)
+			var wave := fposmod(pitch * time, 1.0) * 2.0 - 1.0
+			var body := 0.26 * wave + 0.18 * sin(TAU * pitch * time)
+			var env := minf(1.0, time * 70.0) * exp(-4.8 * time) * minf(1.0, (note.y - time) * 16.0)
+			_mix(note.x + time, body * env)
+	_soften(0.32)
+	_save("money_out")
 
 
 ## Paper slapped on a wall.

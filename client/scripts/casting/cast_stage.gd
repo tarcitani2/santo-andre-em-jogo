@@ -65,7 +65,7 @@ func present(character: int) -> void:
 func celebrate() -> void:
 	_chosen_for = 0.0
 	_time = maxf(_time, RUN_SECONDS)
-	_bubble.say(" ".join(Lines.pick(&"buys", Cast.temper(_who), Preferences.language, randi())))
+	_bubble.say(" ".join(Lines.pick(&"buys", _who, Preferences.language, randi())))
 
 
 ## Nobody was here before: the next one arrives from nothing.

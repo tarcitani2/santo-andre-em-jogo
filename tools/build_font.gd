@@ -1,13 +1,9 @@
 extends SceneTree
-## Draws "Trilho", the display lettering of the game, and writes client/fonts/trilho.ttf,
-## the icon of the game and the icon of the installer.
+## Draws "Trilho", the display lettering of the game, and writes client/fonts/trilho.ttf.
 ## Every letter is a skeleton swept by one leaning slab, so all of them end in the same cut.
 ## Run: .\dev.cmd art
 
 const OUTPUT := "res://fonts/trilho.ttf"
-const ICON := "res://icon.svg"
-const WINDOWS_ICON := "res://icon.ico"
-const ICON_SIZES: Array[int] = [256, 64, 48, 32, 16]
 const FAMILY := "Trilho Santo Andre"
 const UNITS := 1000
 const ASCENT := 960
@@ -109,49 +105,7 @@ func _init() -> void:
 		codes[String(pair[0]).unicode_at(0)] = codes[String(pair[1]).unicode_at(0)]
 	_store(OUTPUT, _font_file(glyphs, codes))
 	print("%s: %d desenhos" % [OUTPUT, glyphs.size()])
-	_write_icons(glyphs[codes["S".unicode_at(0)]], glyphs[codes["A".unicode_at(0)]])
 	quit()
-
-
-## The initials over the three bars, on ink.
-func _write_icons(first: Glyph, second: Glyph) -> void:
-	var letters := ""
-	var left := 0
-	for glyph: Glyph in [first, second]:
-		for contour: PackedVector2Array in glyph.contours:
-			for index: int in contour.size():
-				letters += "%s%d %d" % ["M" if index == 0 else "L", left + int(contour[index].x), -int(contour[index].y)]
-			letters += "Z"
-		left += glyph.advance
-	var drawing := """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-<path d="M8 20L248 8V236L8 248Z" fill="#141625"/>
-<path d="M34 247L78 17H116L72 245ZM98 244L142 14H180L136 242ZM162 241L206 11H244L200 239Z" fill="#ff493b"/>
-<path transform="translate(33 199) scale(%.4f) skewX(-8)" fill="#141625" stroke="#141625" stroke-width="86" stroke-linejoin="round" d="%s"/>
-<path transform="translate(33 199) scale(%.4f) skewX(-8)" fill="#ffd34d" fill-rule="evenodd" d="%s"/>
-</svg>
-""" % [176.0 / left, letters, 176.0 / left, letters]
-	_store(ICON, drawing.to_utf8_buffer())
-	var pictures: Array[PackedByteArray] = []
-	for side: int in ICON_SIZES:
-		var image := Image.new()
-		image.load_svg_from_string(drawing, side / 256.0)
-		pictures.append(image.save_png_to_buffer())
-	var out := StreamPeerBuffer.new()
-	for value: int in [0, 1, pictures.size()]:
-		out.put_u16(value)
-	var start := 6 + pictures.size() * 16
-	for index: int in pictures.size():
-		for value: int in [ICON_SIZES[index] % 256, ICON_SIZES[index] % 256, 0, 0]:
-			out.put_u8(value)
-		out.put_u16(1)
-		out.put_u16(32)
-		out.put_u32(pictures[index].size())
-		out.put_u32(start)
-		start += pictures[index].size()
-	for picture: PackedByteArray in pictures:
-		out.put_data(picture)
-	_store(WINDOWS_ICON, out.data_array)
-	print("%s e %s" % [ICON, WINDOWS_ICON])
 
 
 func _store(path: String, content: PackedByteArray) -> void:

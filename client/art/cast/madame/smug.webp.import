@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqpegfbd2mkmo"
-path="res://.godot/imported/smug.webp-c8936f849ed1f8d5c0eb710aca620057.ctex"
+path.bptc="res://.godot/imported/smug.webp-c8936f849ed1f8d5c0eb710aca620057.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/cast/madame/smug.webp"
-dest_files=["res://.godot/imported/smug.webp-c8936f849ed1f8d5c0eb710aca620057.ctex"]
+dest_files=["res://.godot/imported/smug.webp-c8936f849ed1f8d5c0eb710aca620057.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

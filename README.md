@@ -42,16 +42,23 @@ Da cobertura da Oliveira Lima ao relógio ferroviário de Paranapiacaba, a cidad
 
 ## As figuras do ABC
 
-Seis personagens fictícios, inspirados no cotidiano de Santo André. Cada um tem sua personalidade, suas provocações e um jeito próprio de reagir ao caos da partida.
+Treze personagens fictícios, inspirados no cotidiano de Santo André. Cada um tem sua personalidade, suas provocações e um jeito próprio de reagir ao caos da partida.
 
 | Personagem | Quem é |
 | --- | --- |
+| **Seu Valdir da Vólquis** | 35 anos de firma. Jura que tudo aqui era mato. |
 | **Zé do Pastel** | O ambulante oficial do ABC. Sempre tem um negócio para oferecer. |
-| **Operário do ABC** | Direto ao ponto, pragmático e pronto para negociar. |
 | **O Barão** | O aristocrata que está sempre um passo à frente. |
 | **Doidinho do Centro** | O autoproclamado prefeito da Oliveira Lima. Conhece o dono de tudo. |
 | **Rei do Rolê** | O playboy da Portugal. Seu pai faz o Pix. |
 | **Madame da Figueiras** | Elegante, ambiciosa e pronta para comprar a rua inteira. |
+| **Cadu do BCT** | O eterno quadrimestre. Calcula o aluguel por integral tripla e erra o troco. |
+| **Seu Tonho da C.P.T.R.E.M.** | Maquinista veterano. Todo negócio atrasa por falha de sinalização. |
+| **Dona Lurdes da Neblina** | A bruxa do cambuci. Negocia terreno na neblina de Paranapiacaba. |
+| **Cleiton do Panfleto** | Ninguém cruza o calçadão sem levar sete cartõezinhos. |
+| **Rô do Beco Diana** | A dona da madrugada. Sabe o segredo de todo mundo. |
+| **Gilvão da Obra** | Corta fita até de tampa de bueiro e grava para o Reels. |
+| **Biel do Liceuzão** | Resolve dívida ameaçando ligar para o pai. |
 
 ## Jogue com os amigos
 
@@ -63,7 +70,7 @@ Uma pessoa abre a sala, compartilha o endereço, e o restante da turma entra. É
 
 ## Desenvolvimento e acesso
 
-O jogo está em desenvolvimento ativo, na versão 0.3. As capturas acima foram registradas em uma sessão multiplayer de testes; a capa e os cenários são artes ilustrativas. A interface, as regras e os valores do jogo ainda podem mudar.
+O jogo está em desenvolvimento ativo, na versão 0.4. As capturas acima foram registradas em uma sessão multiplayer de testes; a capa e os cenários são artes ilustrativas. A interface, as regras e os valores do jogo ainda podem mudar.
 
 O projeto é gratuito, independente e de código aberto. O instalador não pede senha de administrador. Como ele não tem assinatura digital, o Windows pode mostrar um aviso na primeira vez.
 

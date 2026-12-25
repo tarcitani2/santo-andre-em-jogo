@@ -148,6 +148,8 @@ func _sound() -> void:
 func _game() -> void:
 	_choice("Boca dos personagens", "gossip", ["Educada", "Leve", "Sem filtro, com palavrão"], Preferences.language,
 		func(index: int) -> void: Preferences.language = index, "Só muda o que você lê.")
+	_choice("Provocações", "megaphone", ["Desligadas", "Ligadas"], int(Preferences.banter),
+		func(index: int) -> void: Preferences.banter = index == 1, "As fotinhos falam quando a mesa demora.")
 	_choice("Movimento", "motion", ["Completo", "Reduzido"], int(Preferences.calm),
 		func(index: int) -> void: Preferences.calm = index == 1, "Reduzido deixa a câmera quieta.")
 

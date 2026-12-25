@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjifb6wksylsn"
-path="res://.godot/imported/loss.png-568f18ac35b73a5a6ef93cc79b26f42c.ctex"
+path.bptc="res://.godot/imported/loss.png-568f18ac35b73a5a6ef93cc79b26f42c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/fichas/rei/loss.png"
-dest_files=["res://.godot/imported/loss.png-568f18ac35b73a5a6ef93cc79b26f42c.ctex"]
+dest_files=["res://.godot/imported/loss.png-568f18ac35b73a5a6ef93cc79b26f42c.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

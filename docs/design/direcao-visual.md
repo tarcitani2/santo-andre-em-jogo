@@ -27,7 +27,7 @@ Cor nunca trabalha sozinha: dono tem inicial, bairro tem pictograma, estado tem 
 - **Bahnschrift**, a letra de sinalização do Windows: valores, botões e texto. Reserva: Segoe UI.
 - **Placa de rua**: igual à placa azul real de Santo André. “Rua” pequeno, nome grande, filete branco, bairro à direita.
 
-A logo é da pessoa: `client/art/logo.png`, no menu, na partida, nos créditos e no centro do tabuleiro. O brasão branco, `client/art/crest.png`, aparece na abertura e nas passagens. As três barras `///` ficam no verso das cartas e no contrato.
+A logo é o brasão branco da pessoa, `client/art/crest.png`: menu, créditos (sobre placa preta), abertura, passagens e ícone. A versão colorida com o nome do jogo ficou guardada em `docs/design/logo-colorida.png` e não vai no jogo. As três barras `///` ficam no verso das cartas e no contrato.
 
 ## A tela da partida
 
@@ -37,23 +37,25 @@ Feita sobre o desenho da pessoa, `docs/design/partida-desenho.webp`. **Cada peç
 
 | Lugar | Peça em `client/scripts/hud/` | O que mostra |
 |---|---|---|
-| Alto, à esquerda | `TurnPlate` | De quem é a vez e o que falta fazer |
+| Alto, à esquerda | `MyCard` | Meu rosto, se é minha vez e o que falta fazer, dinheiro e patrimônio. Só eu vejo o dinheiro |
 | Alto, no meio | `RoundPlate` | Rodada, meta e relógio, que pisca no último minuto |
 | Alto, ao lado | `CityTags` | Eventos da cidade em vigor |
-| Alto, ao lado da carteira | `MoreKey` | Botão compacto de engrenagem (`Mais` / `Esc`) |
-| Esquerda | `PeopleStrip` | As pessoas. Nunca mostra o dinheiro dos outros |
+| Alto, ao lado da gaveta | `MoreKey` | Botão compacto de engrenagem (`Mais` / `Esc`) |
+| Esquerda | `PeopleStrip` | Os outros (`SeatCard`), na ordem em que jogam depois de mim. Nunca mostra o dinheiro deles |
 | Canto inferior esquerdo | `News` | Log estilo chat translúcido com os 6 últimos eventos |
 | Meio | `Table` e `Dice` | Tabuleiro 3D com a estação e os baralhos; dados 2.5D com quiques e selo de soma/`DUPLA!` |
 | Tela cheia (sobre a partida) | `Impact` e `CardReveal` | Cut-in de corte diagonal em tela cheia (eventos fortes) e cutscene pública de cartas (`Sorte ou Revés`, eventos da cidade e efeitos públicos) |
 | Sob o tabuleiro | `MomentBar` | Recado, relógio da disputa e no máximo duas teclas, em fila |
 | Pé | `ToolKey` | Negociar, Propostas, Cartas e Banco |
-| Direita | `Wallet` e `Dossier` | Meu dinheiro e uma folha por vez, com o número importante no pé |
+| Direita, de cima a baixo | `Drawer` | A gaveta com uma folha (`Dossier`) por vez |
 
+- Quem está na vez tem o cartão maior, dourado e com brilho que respira, o nome numa faixa vermelha e o que falta fazer (`TurnText`). O meu cartão não muda de tamanho, para o dinheiro ficar sempre no mesmo ponto.
 - Dourado é “sua jogada”: as ferramentas ficam douradas quando nada é pedido e creme quando há uma tecla principal.
 - O papel mais urgente ganha a folha: sabotagem, casa em consulta, disputa, proposta, cobrança, título.
 - Botão que acabou de mudar de sentido não aceita clique por 0,35 s. Proposta recebida na própria vez traz os botões dela na folha, para ninguém aceitar um negócio ao tentar lançar os dados.
 - Recusa e pausa aparecem na `MomentBar`, junto das teclas, nunca por cima.
 - Tudo no meio do tabuleiro tem contorno de tinta: `MeshKit.ink` desenha a mesma forma maior e do avesso.
+- A borda da mesa (`TableDecor`) fica sobre o 3D e atrás do HUD: vinheta suave o ano todo e, no fim do ano, fios de luzes paradas em três camadas de desfoque. Natal colorido de 1/12 a 26/12, Ano Novo dourado e branco de 27/12 a 6/1. `Season` lê a data do computador de cada um.
 
 ## Personagens
 
@@ -70,19 +72,21 @@ Seis pessoas fixas, sem personalização: uma para cada lugar da mesa. Cada uma 
 | O Rei do Rolê | O playboy da Portugal | `#37A2C6` | Explosivo |
 | Madame da Figueiras | Dona da rua | `#9450A0` | Dramático |
 
-As artes são as das pranchas, pixel a pixel; o jogo nunca redesenha nem reduz a paleta delas.
+As artes são as das pranchas; o jogo nunca redesenha ninguém. Elas são só ampliadas.
 
 | Pasta em `client/art/` | O que tem | Onde aparece |
 |---|---|---|
-| `fichas/<nome>/` | Tamanho da prancha: seis reações, corpo, outras vistas e ações | Retratos e peças do tabuleiro |
-| `fichas_hd/<nome>/` | As reações e o corpo, ampliados 3× pelo pacote da pessoa | Menu, sala, escolha, reação e resultado |
+| `fichas/<nome>/` | Dez reações e corpo, em 2× a prancha; outras vistas e ações no tamanho dela | Retratos e peças do tabuleiro |
+| `fichas_hd/<nome>/` | As reações e o corpo, em 4× | Menu, sala, escolha, reação e resultado |
 | `cast/<nome>/` | Recortes antigos | Reserva, e `joy`, que não existe entre as seis reações |
 
 `Cast` procura nessa ordem. Reações: `calm`, `wary`, `rage`, `shock`, `smug` e `loss`. Todas usam a mesma escala (`Cast.face_room`), para ninguém mudar de tamanho ao mudar de cara. Vistas `front`, `profile`, `back34`, `back` e as ações ainda não têm uso.
 
-`docs/design/pranchas/limpar.py` prepara essas pastas a partir do pacote `Santo-Andre.zip`, que fica fora do projeto. Só mexe na transparência: tira o fio de papel da borda, devolve o que a máscara automática comeu e tira o painel vermelho atrás do Operário e do Zé, porque no jogo o fundo é a cor de quem joga. O corpo do Operário usa a vista de frente: na outra, a figura grande da prancha cobre a perna. `recortar.py` fez os recortes antigos.
+`limpar.py` e o `recortar.py` de `docs/design/pranchas/` fizeram os recortes da 0.3.0, hoje usados só nas vistas e ações sem uso. O corpo do Valdir usa a vista de frente: na outra, a figura grande da prancha cobre a perna.
 
-Todos olham para a direita. Por isso quem fala entra pela esquerda e o balão fica à direita.
+Os 22 personagens saem de `docs/design/pranchas-novas/recortar.py`: a prancha é ampliada 4× pelo Real-ESRGAN, que só amplia, e recortada depois. O fundo só entra por onde o traço está aberto; vãos fechados, falhas do traço e o que sai são anotados à mão no próprio script. Com `--ver <pasta>` ele grava folhas de conferência. Figura nova: deixe o Godot importar e rode `importar.py`, da mesma pasta, que liga a compressão BC7 e os `mipmaps`; sem ela o elenco passaria de 1 GB de memória. `docs/design/pranchas/ampliar.py` cuida do que Zé, Barão, Rei e Madame têm fora das pranchas: o palco e `bored`, `laugh`, `sweat` e `cheer`. O passeio `.\scripts\tour.ps1 -Windowed -Part elenco` fotografa cada um no palco.
+
+Quase todos olham para a direita. Por isso quem fala entra pela esquerda e o balão fica à direita.
 
 ### A escolha do personagem
 
@@ -106,11 +110,50 @@ O ritmo muda a espera antes do golpe, o balanço e algumas falas: explosivo é i
 
 `Acting` liga 19 ocasiões a 5 sentimentos; cada sentimento é uma imagem. Espera, golpe e pausa somam 2 s. Só evento público vira cena: o rosto nunca entrega saldo nem carta.
 
+### O elenco secreto
+
+Os nove **SZ Boys** só aparecem na escolha depois de digitar no menu, sem nenhuma janela aberta: cima, cima, baixo, baixo, direita, esquerda, espaço, Enter. Fica liberado naquele computador (`Preferences.secret_cast`). Quem não digitou vê os nove normalmente quando outra pessoa joga com um deles.
+
+| Peça em `client/scripts/secret/` | O que faz |
+|---|---|
+| `SecretCode` | Ouve o teclado do menu. Nada denuncia o segredo até a quinta tecla; daí em diante cada acerto é um carimbo. As duas últimas não chegam ao botão escolhido |
+| `SecretReveal` | O relógio, a música, o atalho Esc e a saída |
+| `SecretShatter` | Batidas 0 a 8: três golpes quebram o menu e um redemoinho engole os cacos |
+| `SecretLock` | 8 a 12: a chave cai no escuro, entra e gira; o escuro abre como porta |
+| `SecretParade` | 12 a 34: um por um, a mão com a chave sai da tela sobre um caleidoscópio do próprio rosto; depois os nove de uma vez |
+| `SecretParty` | 34 em diante: túnel feito das fotos da cidade, letreiro e dança, em volta que não acaba |
+
+Tudo é desenhado a partir de uma batida da música (130 por minuto), então qualquer instante pode ser fotografado: `.\scripts\tour.ps1 -Windowed -Part segredo`. A música é `sz`, em `tools/music/baile.py`. Mudou um tempo num lado, mude no outro. Com movimento reduzido, vai direto para o fim, sem tremor nem clarão. Há um só clarão por golpe, nunca pisca-pisca.
+
+Cada um tem voz própria em `Voices`: 19 ocasiões e 7 conversas, nas três forças de linguagem. O passeio confere se falta alguma ou se passa do tamanho.
+
 **Falas** (`Lines`): educada, leve (padrão) ou sem filtro. Cada computador escolhe a sua. O palavrão mais forte só volta depois de 45 s. Ofensa de identidade não entra em nenhum nível.
+
+### Rostos vivos
+
+As fotinhos dos cartões respiram e trocam de cara (`Portrait.feel`). `Banter` decide quando, só com o que todos veem:
+
+| Quando | O que acontece |
+|---|---|
+| Algo acontece com alguém | O rosto guarda o sentimento por uns 4 s; em metade dos azares, um rival debocha |
+| 8 s sem jogada | Quem está na vez fica pensativo |
+| 17 s | Um rival apressa, e a pessoa responde |
+| 27 s | Alguém põe a mão no rosto, entediado |
+| 38 s, e depois a cada 13 s | Dois se provocam, ou o ciclo recomeça |
+
+A fala ocupa o lugar do nome dentro do próprio cartão, então nunca cobre outra peça. As frases ficam em `Lines.TALK`, nos mesmos três níveis dos gritos. Nada é redesenhado: são as reações das pranchas. Ajustes → Jogo desliga as provocações.
+
+### Cartas
+
+![Uma carta que foi para a mão](carta.jpg)
+
+A carta fica na tela pelo tempo de leitura (até 11 s), com uma barra, e um clique ou Enter fecha. Diz o efeito, o valor em dinheiro e, se vai para a mão, **quando** e **em quem** se usa (`Cards.usage`). A que vai para a mão só aparece para o dono. O peão espera a leitura antes de andar. Se começa uma disputa, a carta sai na hora. Em `HandDialog` a tecla diz por que não dá para usar agora, e `TargetDialog` mostra os alvos possíveis e a jogada em palavras.
 
 ## Câmera e ritmo
 
-A câmera fica parada sobre o tabuleiro e só se inclina um pouco para a casa que importa: disputa, rua à venda ou em consulta. Acontecimento forte dá um tranco. Os peões andam casa por casa, pulando.
+As obras (`Works`) têm uma forma por tipo e crescem com o nível; o último ganha ouro no topo. Ficam inclinadas para a câmera, que olha quase de cima, e tomam o lugar do desenho da casa.
+
+A câmera fica parada sobre o tabuleiro e só se inclina um pouco para a casa que importa: disputa, rua à venda ou em consulta. Acontecimento forte dá um tranco. A rodinha aproxima até 1,6 vez, no ponto do mouse, e o botão direito arrasta; a vista nunca sai do tabuleiro. Os peões andam casa por casa, pulando.
 
 Reação com mais de 2,6 s de atraso é descartada e vira só uma linha de texto. Quem perdeu a dianteira vê o próprio rosto; os outros veem quem cobriu.
 
@@ -127,7 +170,7 @@ O menu segue um desenho da pessoa: faixa preta rasgada à esquerda e a cidade à
 | Para mudar | Faça |
 |---|---|
 | Lugares da cidade | Ponha a imagem 16:9 em `client/art/places/` e escreva uma linha em `client/scripts/menu/places.gd`. O assunto fica à direita, porque a faixa cobre a esquerda |
-| Logo e brasão | Troque `client/art/logo.png` e `client/art/crest.png`, com fundo transparente |
+| Logo e ícone | Troque `client/art/crest.png`, com fundo transparente, e rode `.\dev.cmd art` para refazer o ícone |
 | Itens do menu | Uma linha em `_build_verbs`, em `menu_screen.gd`, com texto, ícone, ação e som |
 | Forma da faixa preta | A lista `EDGE` em `client/scripts/menu/menu_panel.gd`. Os botões se ajustam sozinhos |
 | Créditos | A lista `CREDITS` em `client/scripts/dialogs/credits_dialog.gd` |
@@ -180,6 +223,8 @@ Cores e camadas da moldura ficam em `Frame.BORDERS`: mudar ali muda todas as jan
 ![Propostas](janela-propostas.jpg)
 
 `Modal` junta moldura, conteúdo que rola e teclas no pé. Com `hugs`, a janela só tem a altura do que está escrito. Dourado é a ação principal, creme a alternativa e vermelho o que é disputa ou não tem volta. Um ícone de `Icons` já serve de desenho do título. São as peças dos menus com a disposição combinada; a pessoa ainda pode mandar artes próprias.
+
+**Gaveta** (`Drawer`): uma ponta da folha fica sempre na tela, para mostrar que há mais. Ela entra sozinha quando há o que ler ou responder (compra minha, depois que o peão chega; proposta para mim; disputa; sabotagem; dívida minha ou comigo; casa clicada) e sai quando acaba. Quem puxa sem motivo a mantém aberta até empurrar. Fechada com algo pendente, a aba fica vermelha. `Desk.reason()` decide o motivo. Com ela fechada, o tabuleiro cresce, e as ferramentas vão para o lado dele quando isso o deixa maior (`MatchScreen._lay_out`).
 
 **Folha da direita** (`Dossier`): o que se lê vem de cima para baixo, as teclas ficam juntas embaixo e o número que importa vai no pé. Se não couber tudo, o desenho da rua sai antes de a folha rolar.
 

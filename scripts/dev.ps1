@@ -116,7 +116,7 @@ try {
         }
         'simulate' { Invoke-Checked 'cargo' (@('run', '--locked', '--release', '--quiet', '-p', 'sa-gameplay', '--example', 'simulate', '--') + $Rest) }
         'art' {
-            foreach ($tool in 'build_font', 'build_sounds') {
+            foreach ($tool in 'build_font', 'build_icon', 'build_sounds') {
                 Invoke-Checked (Get-GodotExe) @('--headless', '--path', $ClientDir, '--script', (Join-Path $RepoRoot "tools\$tool.gd"))
             }
         }

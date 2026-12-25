@@ -9,22 +9,30 @@ const STEP_SECONDS := 0.26
 const HURRY_AFTER := 8
 ## Units of the face that make one unit of the world.
 const PRINT := 100.0
-const PITCH := 1.06
-const LENS := 26.0
+const PITCH := 1.17
+## A long lens from far away: the names on the last row are almost as large as on the first one.
+const LENS := 13.0
 ## How far the frame goes beyond the printed face, and how thick the board is.
-const RIM := 0.2
+const RIM := 0.11
 const THICK := 0.22
 const FRAME := Color("3f5568")
-## Part of the middle kept for the news, in shares of its half: under the decks and above the
-## heads of whoever stands on the lowest row.
-const NEWS_FROM := 0.07
-const NEWS_TO := 0.64
+## The works stand over the drawing of the street, clear of its name.
+const WORKS_AT := -0.14
+## Width of the board for each unit of its height, as the camera sees it.
+const RATIO := 1.567
+## The wheel brings the camera this much closer at most, and one notch at a time.
+const NEAREST := 1.6
+const NOTCH := 1.1
+## How fast the camera follows, by itself and after the wheel or the interface moved.
+const PACE := 4.0
+const HURRY := 11.0
+const HURRY_SECONDS := 0.6
+## So little that the board never touches what is around it.
+const LEAN_ASIDE := 0.012
+const LEAN_IN := 0.004
 
 var circuit: Circuit
 var face := BoardFace.new()
-
-## Where the news go, in pixels of the viewport, with the camera at rest.
-var news_area := Rect2()
 
 var _paint := SubViewport.new()
 var _camera := Camera3D.new()
@@ -35,16 +43,24 @@ var _pawns: Dictionary[int, Pawn] = {}
 var _spots: Dictionary[int, int] = {}
 var _walks: Dictionary[int, Tween] = {}
 var _arrivals: Dictionary[int, int] = {}
+## Who stays where they are until a walk that is still to come.
+var _on_hold: Dictionary[int, bool] = {}
 var _works: Array[Node3D] = []
 var _seen: Array[String] = []
 var _property_spaces: Array = []
 ## Where the camera rests, and how it looks at one space when something asks.
 var _rest_at := Vector3.ZERO
-var _rest_distance := 20.0
+var _rest_distance := 40.0
+## Pixels between the lower corners of the board, seen from there.
+var _shown := 0.0
 var _lean_space := MatchData.NOBODY
 var _lean := 0.0
 var _at := Vector3.ZERO
-var _distance := 20.0
+var _distance := 40.0
+## What the person did with the wheel: how much closer, and where to look then.
+var _closer := 1.0
+var _aside := Vector3.ZERO
+var _hurry := 0.0
 var _kick := 0.0
 var _time := 0.0
 
@@ -74,12 +90,13 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_kick = move_toward(_kick, 0.0, delta * 3.2)
-	var goal_at := _rest_at
-	var goal_distance := _rest_distance
-	if _lean_space != MatchData.NOBODY and circuit != null and not Preferences.calm:
-		goal_at = _rest_at.lerp(world_of(_lean_space), 0.05 * _lean)
-		goal_distance = _rest_distance * (1.0 - 0.02 * _lean)
-	var share := 1.0 - exp(-4.0 * delta)
+	_hurry = maxf(0.0, _hurry - delta)
+	var goal_at := _rest_at + _aside
+	var goal_distance := _rest_distance / _closer
+	if _closer <= 1.0 and _lean_space != MatchData.NOBODY and circuit != null and not Preferences.calm:
+		goal_at = _rest_at.lerp(world_of(_lean_space), LEAN_ASIDE * _lean)
+		goal_distance = _rest_distance * (1.0 - LEAN_IN * _lean)
+	var share := 1.0 - exp(-(HURRY if _hurry > 0.0 else PACE) * delta)
 	_at = _at.lerp(goal_at, share)
 	_distance = lerpf(_distance, goal_distance, share)
 	_place_camera(_at, _distance)
@@ -97,9 +114,12 @@ func build(data: MatchData) -> void:
 	_spots.clear()
 	_walks.clear()
 	_arrivals.clear()
+	_on_hold.clear()
 	_works.clear()
 	_seen.clear()
 	_lean_space = MatchData.NOBODY
+	_closer = 1.0
+	_aside = Vector3.ZERO
 	_property_spaces = data.property_spaces
 	face.start(data)
 	circuit = face.circuit
@@ -109,7 +129,7 @@ func build(data: MatchData) -> void:
 	_draw_props()
 	for property: int in data.property_count():
 		var works := Node3D.new()
-		works.position = world_of(data.space_of(property)) + Vector3(0, 0, -0.29)
+		works.position = world_of(data.space_of(property)) + Vector3(0, 0, WORKS_AT)
 		_built.add_child(works)
 		_works.append(works)
 		_seen.append("")
@@ -130,7 +150,7 @@ func refresh(data: MatchData, focus: int) -> void:
 	if face.refresh(data, focus):
 		_repaint()
 	for property: int in _works.size():
-		var key := "%d %d" % [data.owner_of(property), data.level(property)]
+		var key := "%d %d %s" % [data.owner_of(property), data.level(property), data.title(property).get("building")]
 		if _seen[property] != key:
 			var first := _seen[property].is_empty()
 			_seen[property] = key
@@ -140,7 +160,7 @@ func refresh(data: MatchData, focus: int) -> void:
 		var pawn := _pawns[id]
 		pawn.visible = not player["bankrupt"]
 		pawn.set_turn(data.turn() == id)
-		if not is_walking(id) and _spots[id] != int(player["position"]):
+		if not is_walking(id) and not _on_hold.has(id) and _spots[id] != int(player["position"]):
 			_put(id, player["position"])
 
 
@@ -151,6 +171,7 @@ func set_hover(space: int) -> void:
 
 ## Goes space by space, hopping. Returns how long it takes, in seconds.
 func walk(player: int, from: int, to: int, backwards := false) -> float:
+	_on_hold.erase(player)
 	var pawn := _pawns[player]
 	if _walks.has(player):
 		_walks[player].kill()
@@ -174,6 +195,11 @@ func walk(player: int, from: int, to: int, backwards := false) -> float:
 	return steps * pace
 
 
+## The next refresh does not move this person: a walk is on its way.
+func hold(player: int) -> void:
+	_on_hold[player] = true
+
+
 ## People talk about a place only after getting there.
 func seconds_until_arrival() -> float:
 	var latest := 0
@@ -184,6 +210,11 @@ func seconds_until_arrival() -> float:
 
 func is_walking(player: int) -> bool:
 	return _walks.has(player) and _walks[player].is_running()
+
+
+## On the way, or about to go.
+func is_travelling(player: int) -> bool:
+	return is_walking(player) or _on_hold.has(player)
 
 
 ## A little jump for whoever is being talked about.
@@ -219,15 +250,57 @@ func punch(strength := 1.0) -> void:
 		_kick = strength
 
 
-## Makes the whole board fill `area`, in pixels of the viewport this node is in.
-func fit(area: Rect2) -> void:
+## Width that the board would have inside a space of this size.
+static func width_in(room: Vector2) -> float:
+	return minf(room.x, room.y * RATIO)
+
+
+## Brings the camera closer, or away with less than zero, keeping what is under `point` there. It
+## never goes further than the whole board nor much closer than it.
+func zoom(notches: float, point: Vector2) -> void:
+	if circuit == null:
+		return
+	_aim_at_goal()
+	var held := _ground(point)
+	_closer = clampf(_closer * pow(NOTCH, notches), 1.0, NEAREST)
+	_aim_at_goal()
+	_look_aside(held - _ground(point))
+	_size_paint()
+
+
+func is_zoomed() -> bool:
+	return _closer > 1.001
+
+
+## Moves what is seen along with the hand, only while it is closer.
+func drag(from: Vector2, to: Vector2) -> void:
+	if is_zoomed():
+		_aim_at_goal()
+		_look_aside(_ground(from) - _ground(to))
+
+
+func _aim_at_goal() -> void:
+	_place_camera(_rest_at + _aside, _rest_distance / _closer)
+
+
+## The view never leaves the board.
+func _look_aside(by: Vector3) -> void:
+	var reach := face.area() / PRINT / 2.0 * (1.0 - 1.0 / _closer)
+	_aside = Vector3(clampf(_aside.x + by.x, -reach.x, reach.x), 0.0, clampf(_aside.z + by.z, -reach.y, reach.y))
+	_hurry = HURRY_SECONDS
+	_place_camera(_at, _distance)
+
+
+## Makes the whole board fill `area`, in pixels of the viewport this node is in. The camera goes
+## there at once, or glides.
+func fit(area: Rect2, glides := false) -> void:
 	if circuit == null or area.size.x < 10.0 or area.size.y < 10.0:
 		return
 	var half := face.area() / PRINT / 2.0 + Vector2.ONE * (RIM + 0.04)
 	var corners: Array[Vector3] = [
 		Vector3(-half.x, 0, -half.y), Vector3(half.x, 0, -half.y), Vector3(half.x, -THICK, half.y), Vector3(-half.x, -THICK, half.y)]
 	var target := Vector3.ZERO
-	var distance := 24.0
+	var distance := 48.0
 	for attempt: int in 8:
 		_place_camera(target, distance)
 		var bounds := Rect2(_camera.unproject_position(corners[0]), Vector2.ZERO)
@@ -237,18 +310,22 @@ func fit(area: Rect2) -> void:
 		distance *= maxf(bounds.size.x / area.size.x, bounds.size.y / area.size.y)
 	_rest_at = target
 	_rest_distance = distance
-	_at = target
-	_distance = distance
 	_place_camera(target, distance)
-	var inner := face.middle().size / PRINT / 2.0
-	news_area = Rect2(_camera.unproject_position(Vector3(-inner.x, 0, inner.y * NEWS_FROM)), Vector2.ZERO)
-	news_area = news_area.expand(_camera.unproject_position(Vector3(inner.x, 0, inner.y * NEWS_FROM)))
-	news_area.end.y = _camera.unproject_position(Vector3(0, 0, inner.y * NEWS_TO)).y
-	# The face is painted at about the pixels it takes on the screen.
-	var shown := _camera.unproject_position(corners[2]).x - _camera.unproject_position(corners[3]).x
-	var zoom := clampf(shown / face.area().x * 1.25, 1.0, 3.0)
+	_shown = _camera.unproject_position(corners[2]).x - _camera.unproject_position(corners[3]).x
+	_size_paint()
+	if glides and not Preferences.calm:
+		_hurry = HURRY_SECONDS
+	else:
+		_at = target + _aside
+		_distance = distance / _closer
+	_place_camera(_at, _distance)
+
+
+## The face is painted at about the pixels it takes on the screen.
+func _size_paint() -> void:
+	var sharpness := clampf(_shown * _closer / face.area().x * 1.25, 1.0, 3.0)
 	_paint.size_2d_override = Vector2i(face.area())
-	_paint.size = Vector2i(face.area() * zoom)
+	_paint.size = Vector2i(face.area() * sharpness)
 	_repaint()
 
 
@@ -302,11 +379,11 @@ func _build_works(property: int, data: MatchData, animated: bool) -> void:
 		child.queue_free()
 	var holder := data.owner_of(property)
 	var level := data.level(property)
-	for step: int in level:
-		var house := Centerpiece.house(data.player_color(holder) if holder != MatchData.NOBODY else Palette.NEUTRAL).node()
-		house.position.x = (step - (level - 1) / 2.0) * 0.21
-		works.add_child(house)
-	if animated and level > 0:
+	if level == 0:
+		return
+	var color := data.player_color(holder) if holder != MatchData.NOBODY else Palette.NEUTRAL
+	works.add_child(Works.build(data.title(property)["building"]["kind"], level, color))
+	if animated:
 		works.scale = Vector3(1.4, 0.1, 1.4)
 		works.create_tween().tween_property(works, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 

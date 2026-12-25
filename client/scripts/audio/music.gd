@@ -55,6 +55,15 @@ static func stop() -> void:
 	play(&"")
 
 
+## Stops in the middle of a note, for whatever breaks into the scene.
+static func cut() -> void:
+	if _instance != null:
+		_instance._name = &""
+		_instance._player = null
+		for player: Node in _instance.get_children():
+			player.queue_free()
+
+
 ## Before closing the game, without waiting for any fade.
 static func silence() -> void:
 	if _instance != null:

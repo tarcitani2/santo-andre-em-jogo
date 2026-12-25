@@ -11,7 +11,7 @@ O que o servidor aplica hoje. O [GDD](gdd.md) manda; o número entre parênteses
 | 0 | Início |
 | 1–3, 5–7, 9–11 | Bairros 1, 2 e 3 |
 | 4, 18, 24, 38 | Sorte ou Revés |
-| 8, 14, 28, 34 | Companhias: automóveis, ferrovia, shopping, química |
+| 8, 14, 28, 34 | Companhias: Nova Limp, ferrovia, shopping, Ponto da Esfirra |
 | 12 | Prisão, só visita |
 | 13, 33 | Evento municipal |
 | 15–17 | Bairro 4 |

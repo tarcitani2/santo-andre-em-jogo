@@ -66,7 +66,7 @@ static func _loan(modal: Modal, data: MatchData, orders: Orders, loan: Dictionar
 		keys = [
 			["Recusar", "back", modal.then(orders.answer_loan.bind(id, false))],
 			["Assinar", "check", modal.then(orders.answer_loan.bind(id, true)), SolidKey.Tone.GOLD]]
-	var note := "%d parcelas de %s" % [int(loan["installments"]), GameClient.format_money(loan["installment"])]
+	var note := "%d parcelas de %s, %s no total" % [int(loan["installments"]), GameClient.format_money(loan["installment"]), GameClient.format_money(int(loan["installments"]) * int(loan["installment"]))]
 	if loan["collateral"] != null:
 		note += ", com %s em garantia" % data.property_short(loan["collateral"])
 	_card(modal, "Empréstimo", Color("c79bff"), data.character(loan["lender"]),

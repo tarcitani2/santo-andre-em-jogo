@@ -49,7 +49,7 @@ func show_result(data: MatchData, event: Dictionary) -> void:
 	var winner: int = event["winner"]
 	_name = data.player_name(winner)
 	_color = data.player_color(winner)
-	_words = " ".join(Lines.pick(&"wins", Cast.temper(data.character(winner)), Preferences.language, event.hash()))
+	_words = " ".join(Lines.pick(&"wins", data.character(winner), Preferences.language, event.hash()))
 	_model.character = data.character(winner)
 	_build_frame(data, event)
 	_time = 0.0

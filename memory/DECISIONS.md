@@ -25,6 +25,15 @@ As 40 decisões de jogo estão no GDD. Aqui ficam as técnicas, os provisórios 
 | D17 | 2026-12-25 | Modo desenvolvedor sobre o servidor real, com sala `dev` só local e só em debug; protocolo 4 mantido | Testa as regras verdadeiras em vez de uma imitação. Mensagem nova, que servidor comum recusa. |
 | D18 | 2026-12-25 | Aluguel mantido; empréstimo passa a até 12 parcelas e 25% do patrimônio | Simulação: 2,9 de 3 falências vinham da parcela do banco e quase nenhuma do aluguel. Baixar o aluguel só alongava a partida. |
 | D19 | 2026-12-25 | Trilha e sons de menu originais, sintetizados em Python; Ogg gravado pelo próprio Godot | Pedido da pessoa. Sem licença de terceiros, sem baixar programa, e o git guarda 5 MB em vez de 50. |
+| D20 | 2026-12-25 | Parcela entre amigos calculada pelo valor, prazo e juros no total; antes a pessoa digitava a parcela | Retorno do primeiro jogo real: ninguém entendia. O protocolo segue igual, o cliente faz a conta e o servidor confere. |
+| D21 | 2026-12-25 | Ruas Nápoli, Baependi e Visconde de Mauá e a empresa Nova Limp no tabuleiro, nos preços de quem saiu; protocolo 5 | Pedido da pessoa. O setor `auto` virou `cleaning`, que a 0.3.0 não entende: a recusa clara é melhor que uma partida quebrada. |
+| D22 | 2026-12-25 | Logo única: o brasão branco no preto, também no ícone (`tools/build_icon.gd`) | Pedido da pessoa. Substitui a logo colorida e o ícone “SA”. |
+| D23 | 2026-12-25 | Folha da direita em gaveta, com ponta visível; zoom de até 1,6 vez | Pedido da pessoa: a folha ocupava a tela toda hora. Vale só para a tela, o protocolo não muda. |
+| D24 | 2026-12-25 | Vez e carteira num cartão só, no alto à esquerda; a gaveta ocupa a altura toda | Pedido da pessoa. Quem joga sai da lista, que segue a ordem depois dele. |
+| D25 | 2026-12-25 | Pranchas novas ampliadas 4× com o Real-ESRGAN antes do recorte | A pessoa pediu recorte melhor e mais resolução, e aprovou baixar o programa. Ele só amplia; ninguém é redesenhado. |
+| D26 | 2026-12-25 | SZ Boys: nove personagens secretos, liberados por um código no menu, com voz própria | Pedido da pessoa. O servidor aceita 22 personagens, mas nunca sorteia um secreto. Só “SZ Boys” aparece no jogo, como nas artes. |
+| D27 | 2026-12-25 | Luzes desfocadas na borda da mesa: Natal 1/12 a 26/12, Ano Novo 27/12 a 6/1, pela data do computador; vinheta suave o ano todo | Pedido da pessoa, que trocou os enfeites 3D por isto. Os dias exatos são provisórios, em `season.gd`. |
+| D28 | 2026-12-25 | Ponto da Esfirra no lugar da Química Guarará, mesmo preço; setor `chemical` virou `food` | Pedido da pessoa. Ainda protocolo 5, que não tinha sido publicado. |
 
 ## Provisórias (trocar exige só decidir)
 

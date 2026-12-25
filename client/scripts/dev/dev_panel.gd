@@ -6,17 +6,22 @@ extends Window
 const SIZE := Vector2i(470, 880)
 const GAP := 8
 const MARGIN := 14
+## Of the largest room.
+const SEATS := 6
 const STRENGTHS: Array[String] = ["Como nos ajustes", "Limpo", "Leve", "Pesado"]
 const PACES: Dictionary[String, float] = {"10%": 0.1, "25%": 0.25, "50%": 0.5, "100%": 1.0}
 const DIALOGS: Dictionary[StringName, String] = {
-	&"trade": "Negociar", &"sale": "Anunciar venda", &"counter": "Contraproposta", &"cover": "Eu cubro!", &"inbox": "Propostas", &"hand": "Cartas",
+	&"trade": "Negociar", &"sale": "Anunciar venda", &"counter": "Contraproposta", &"cover": "Eu cubro!", &"inbox": "Propostas", &"hand": "Cartas", &"target": "Em quem jogar",
 	&"bank": "Banco", &"works": "Obras", &"permit": "Pedir licença", &"person": "Outra pessoa", &"person_me": "Eu mesmo", &"history": "Histórico",
 	&"more": "Mais", &"settings": "Ajustes", &"bankruptcy": "Declarar falência",
 }
 const SCREENS: Dictionary[StringName, String] = {
 	&"opening": "Abertura do jogo", &"curtain": "Passagem com o brasão", &"menu": "Menu", &"host": "Abrir sala", &"join": "Entrar na sala",
-	&"cast": "Elenco", &"settings": "Ajustes", &"credits": "Créditos", &"lobby": "Sala de espera",
+	&"cast": "Elenco", &"secret": "Segredo dos SZ Boys", &"settings": "Ajustes", &"credits": "Créditos", &"lobby": "Sala de espera",
 	&"guest": "Sala vista por convidado", &"offline": "Conexão caiu", &"table": "Mesa",
+}
+const PARTIES: Dictionary[String, int] = {
+	"Natal": Season.Party.CHRISTMAS, "Ano Novo": Season.Party.NEW_YEAR, "Sem enfeite": Season.Party.NONE, "Pelo calendário": -1,
 }
 const EFFECTS: Dictionary[StringName, String] = {
 	&"dice": "Dados", &"step": "Passo do peão", &"cash": "Dinheiro", &"poster": "Cartaz", &"whistle": "Apito", &"tick": "Relógio", &"stamp": "Carimbo",
@@ -164,6 +169,7 @@ func _build_pictures(body: VBoxContainer) -> void:
 	for occasion: StringName in DevMode.OCCASIONS:
 		var word: String = DevMode.OCCASIONS[occasion][0]
 		_key(grid, word, func() -> void: _do(word, func() -> void: _dev.show_occasion(occasion, _target, _strength)))
+	_key(body, "Mesa parada: próxima fase do tédio", func() -> void: _do("Tédio", func() -> void: _dev.table.banter.skip()))
 	_text(body, "Dados", &"Heading")
 	var line := _grid(body, 3)
 	for pair: Array in [[3, 5], [6, 6], [1, 2]]:
@@ -185,6 +191,10 @@ func _build_screens(body: VBoxContainer) -> void:
 	grid = _grid(body, 2)
 	for which: StringName in SCREENS:
 		_key(grid, SCREENS[which], func() -> void: _do(SCREENS[which], _dev.show_screen.bind(which)))
+	_text(body, "Enfeites da mesa", &"Heading")
+	grid = _grid(body, 2)
+	for party: String in PARTIES:
+		_key(grid, party, func() -> void: _do(party, _dev.show_season.bind(PARTIES[party])))
 	_text(body, "Avisos", &"Heading")
 	grid = _grid(body, 2)
 	_key(grid, "Alguém caiu / voltou", func() -> void: _do("Pausa", func() -> void: _dev.show_pause(_target)))
@@ -274,7 +284,7 @@ func _refresh() -> void:
 		_learn_board(data)
 	for group: Array[Button] in [_seats, _targets]:
 		for index: int in group.size():
-			var player := index % Cast.count()
+			var player := index % SEATS
 			var key := group[index]
 			key.visible = not has_match or player < data.members().size()
 			key.icon = Cast.face(data.character(player) if has_match else player)
@@ -384,9 +394,9 @@ func _switch(on: Control, text: String, action: Callable) -> Button:
 
 
 func _people(on: Control, action: Callable) -> Array[Button]:
-	var line := _grid(on, Cast.count())
+	var line := _grid(on, SEATS)
 	var keys: Array[Button] = []
-	for player: int in Cast.count():
+	for player: int in SEATS:
 		var key := _switch(line, "", func(_on: bool) -> void:
 			action.call(player)
 			_refresh())

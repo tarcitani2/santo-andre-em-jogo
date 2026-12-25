@@ -39,16 +39,16 @@ Capuava aparece depois de Vila Luzita no percurso porque a ordem entre os dois m
 | | Avenida Nova Zelândia | Só a localização foi confirmada; o fato é do bairro |
 | Utinga | Avenida Utinga | [DGABC, imobiliária](https://www.dgabc.com.br/Noticia/4264872/dr-custodio-roberto-simonsen-x-curupaiti-padaria-sao-pedro-lenha-e-carvao-na-vila-sao-jose-bar-e-cafe-aurea-custodio-imobiliaria) |
 | | Rua Comendador Júlio Pignatari | [ABCD Jornal](https://abcdjornal.com.br/?p=107066) |
-| | Rua Londres | [DGABC, grupo escolar](https://www.dgabc.com.br/Noticia/4208542/u-t-i-n-g-a-quase-70-anos-depois-o-reencontro-com-a-professora-os-alunos-em-santo-andre-a-mestra-em-araraquara) |
+| | Rua Nápoli (popular “Nápoles”) | [CEP, Vila Metalúrgica](https://cepsbrasil.com.br/sp/santo-andre/vila-metalurgica). A Rua Cairo fica a uns 300 m |
 | Santa Teresinha | Alameda Vieira de Carvalho | [DGABC, Santa Terezinha](https://www.dgabc.com.br/Noticia/139999/santa-terezinha-e-ponto-de-diversidade) |
 | | Alameda Martins Fontes | [ABC do ABC](https://www.abcdoabc.com.br/mudanca-no-viario-do-bairro-santa-terezinha/) |
 | | Rua Mato Grosso | Mesma reportagem da Vieira de Carvalho |
 | Centro | Rua Coronel Oliveira Lima | [DGABC, calçadão](https://www.dgabc.com.br/Noticia/4131014/oliveira-lima-se-destaca-como-o-epicentro-comercial-de-sto-andre) |
 | | Rua Senador Fláquer | [DGABC, rua dos bancos](https://www.dgabc.com.br/Noticia/3554835/senador-flaquer-a-rua-dos-bancos) |
-| | Avenida Portugal (até o nº 349) | [DGABC, Avenida Portugal](https://www.dgabc.com.br/Noticia/3511663/uma-avenida-chamada-portugal) |
+| | Avenida Portugal (até o nº 349; a via segue até perto do Shopping ABC) | [DGABC, Avenida Portugal](https://www.dgabc.com.br/Noticia/3511663/uma-avenida-chamada-portugal) |
 | Vila Assunção | Avenida João Ramalho | [Vila Mansueto](https://abcdoabc.com.br/vila-mansueto-vira-patrimonio-cultural-de-santo-andre/) |
-| | Rua Guilherme Marconi | [DGABC, memória](https://www.dgabc.com.br/Noticia/4343053/o-trofeu-dos-angeli-a-rua-guilherme-marconi-o-exemplo-de-milton-ferriani-joao-ramalho-e-adoniran-uma-corrida-centenaria-com-os-bolidos-na-paulista) |
-| | Avenida dos Andradas | [DGABC, memória](https://www.dgabc.com.br/Noticia/4348182) |
+| | Rua Baependi (popular “Baipendi”) | [CEP, Vila Alzira e Vila Helena](https://www.qualocep.com/cep/sp/santo-andre/vila-helena/); o nome vem da [monografia do IBGE](https://biblioteca.ibge.gov.br/visualizacao/periodicos/113/col_mono_n298_baependi.pdf), que dá a origem como controvertida |
+| | Rua Visconde de Mauá | [CEP, Vila Assunção](https://guiafacil.com/cep/09030530); a [ferrovia de 1867](https://www.infoescola.com/sao-paulo/sao-paulo-railway/) |
 | Jardim | Rua das Figueiras (até o nº 1499) | [Prefeitura](https://web.santoandre.sp.gov.br/portal/noticias/0/3/17065/rua-das-figueiras-ganha-espaco-gastronomico-no-conceito-food-park) |
 | | Avenida Dom Pedro II (até o nº 1499) | [DGABC, caminhos](https://www.dgabc.com.br/Noticia/304508/caminhos-bondinho-e-o-palacio-de-marmore) |
 | | Rua Catequese | [DGABC, bairros centenários](https://www.dgabc.com.br/Noticia/4245903/bairros-centenarios-1-campestre-industrial-jardim-santa-maria) |
@@ -61,4 +61,7 @@ Capuava aparece depois de Vila Luzita no percurso porque a ordem entre os dois m
 
 - Ficaram na reserva: Campestre, Parque das Nações e as ruas Vitória Régia, Oratório, Suíça e Japão.
 - A Avenida Presidente Costa e Silva existe em Capuava e não entrou: o jogo não homenageia ditador.
-- As quatro companhias são inventadas. Os fatos sobre os setores são reais: [ferrovia](http://www.estacoesferroviarias.com.br/s/stoandre.htm), [polo petroquímico](https://www.abcdoabc.com.br/santo-andre-completa-464-anos-e-polo-petroquimico-faz-parte-da-historia/), [pneus](https://www.dgabc.com.br/Noticia/3038781/a-firestone-historia-escondida), [shoppings](https://www.dgabc.com.br/Noticia/4215485/shoppings-movimentam-economia-e-oferecem-servicos-diferenciados).
+- Ruas pedidas pela pessoa em 25/12/2026: Nápoli, Visconde de Mauá e Baependi. A Baependi fica em bairros vizinhos, a uns 500 m da Visconde de Mauá, e entrou no grupo Vila Assunção. Saíram Londres, Guilherme Marconi e Andradas.
+- A [Nova Limp](https://www.novalimp.com.br/empresa) é uma empresa real da cidade, a pedido da pessoa, e tomou o lugar da Autopeças Tamanduateí. O ano e a quantidade de itens vêm do site dela. O jogo usa só o nome, com ícone próprio (ver K14 em `memory/KNOWN_ISSUES.md`).
+- O Ponto da Esfirra entrou no lugar da Química Guarará, a pedido da pessoa. O jogo usa só o nome, sem dizer nada sobre um lugar real.
+- As outras duas companhias são inventadas. Os fatos sobre os setores são reais: [ferrovia](http://www.estacoesferroviarias.com.br/s/stoandre.htm), [shoppings](https://www.dgabc.com.br/Noticia/4215485/shoppings-movimentam-economia-e-oferecem-servicos-diferenciados).

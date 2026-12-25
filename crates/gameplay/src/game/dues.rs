@@ -241,7 +241,10 @@ impl Game {
                 self.set_owner(property, None);
             }
         }
-        if self.attack.is_some_and(|attack| attack.by == player) {
+        if self.attack.is_some_and(|attack| {
+            attack.by == player
+                || (attack.property.is_none() && attack.target_player == Some(player))
+        }) {
             self.attack = None;
         }
         if let Some(owner) = self.players.iter_mut().find(|it| it.id == player) {

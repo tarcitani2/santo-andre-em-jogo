@@ -16,9 +16,9 @@ const STAGE := "res://art/stage/%s/%s.webp"
 const CALM := &"calm"
 const REACTIONS: Array[StringName] = [CALM, &"wary", &"rage", &"shock", &"smug", &"loss", &"bored", &"laugh", &"sweat", &"cheer"]
 const PEOPLE: Array[Dictionary] = [
-	{"slug": "operario", "name": "Operário do ABC", "short": "Operário", "color": Color("5266b8"), "temper": Temper.HOT,
-		"tag": "Força industrial", "note": "Pragmático, esperto e sempre disposto a negociar (ou peitar) quando preciso.", "says": "Aqui é raiz!",
-		"traits": [["Trabalho", "gear"], ["Raça", "arm"], ["Resiliência", "factory"]]},
+	{"slug": "operario", "name": "Seu Valdir da Vólquis", "short": "Seu Valdir", "color": Color("5266b8"), "temper": Temper.HOT,
+		"tag": "35 anos de firma", "note": "Veterano da linha de montagem do ABC. Toma café no copo americano e jura que tudo era mato.", "says": "35 anos de firma!",
+		"traits": [["Montagem", "gear"], ["Hora Extra", "arm"], ["Churrasco", "factory"]]},
 	{"slug": "ze", "name": "Zé do Pastel", "short": "Zé do Pastel", "color": Color("f0a81c"), "temper": Temper.CYNIC,
 		"tag": "O ambulante oficial do ABC", "note": "Carismático, malandro, negociador e político.", "says": "Vai um pastelzinho?!",
 		"traits": [["Comércio", "mall"], ["Negociação", "trade"], ["Carisma", "megaphone"]]},
@@ -27,14 +27,66 @@ const PEOPLE: Array[Dictionary] = [
 		"traits": [["Estratégia", "rook"], ["Persuasão", "gossip"], ["Influência", "medal"]]},
 	{"slug": "doidinho", "name": "Doidinho do Centro", "short": "Doidinho", "color": Color("1f8f77"), "temper": Temper.DREAMY,
 		"tag": "O prefeito da Oliveira Lima", "note": "Conhece todo mundo, tem a chave de tudo e sempre sabe de um atalho.", "says": "Eu conheço o dono!",
-		"traits": [["Contatos", "people"], ["Improviso", "bulb"], ["Lábia", "megaphone"]]},
+		"traits": [["Contatos", "people"], ["Matilha", "bulb"], ["Lábia", "megaphone"]]},
 	{"slug": "rei", "name": "O Rei do Rolê", "short": "Rei do Rolê", "color": Color("37a2c6"), "temper": Temper.HOT,
 		"tag": "O playboy da Portugal", "note": "Sempre ostentando, resolvendo tudo no crédito e pronto para fechar o rolê.", "says": "Meu pai faz o Pix!",
 		"traits": [["Ostentação", "star"], ["Network", "network"], ["Sorte", "dice"]]},
 	{"slug": "madame", "name": "Madame da Figueiras", "short": "Madame", "color": Color("9450a0"), "temper": Temper.DRAMATIC,
 		"tag": "Dona da rua", "motto": "Sofisticação e poder", "low": 36.0, "note": "Elegante, exigente e sempre pronta para arrematar o imóvel mais caro.", "says": "Eu compro a rua!",
 		"traits": [["Luxo", "gem"], ["Astúcia", "mask"], ["Capital", "bag"]]},
+	{"slug": "cadu", "name": "Cadu do BCT", "short": "Cadu", "color": Color("2e7d32"), "temper": Temper.DRAMATIC,
+		"tag": "O eterno quadrimestre", "note": "Militante de assembleia da UF-ABÊCÊ. Calcula o aluguel por integral tripla e ainda erra o troco.", "says": "Tô sofrendo no BCT!",
+		"traits": [["Assembleia", "megaphone"], ["Bandejão", "bag"], ["BCT", "bulb"]]},
+	{"slug": "tonho", "name": "Seu Tonho da C.P.T.R.E.M.", "short": "Seu Tonho", "color": Color("0097a7"), "temper": Temper.HOT,
+		"tag": "Linha 10 Turquesa", "note": "Maquinista veterano. Todo negócio atrasa por falha de sinalização entre Utinga e Saladino.", "says": "Maiores intervalos!",
+		"traits": [["Linha 10", "rail"], ["Apito", "megaphone"], ["Atraso", "history"]]},
+	{"slug": "lurdes", "name": "Dona Lurdes da Neblina", "short": "Dona Lurdes", "color": Color("4e6e3a"), "temper": Temper.CYNIC,
+		"tag": "A bruxa do cambuci", "note": "De Paranapiacaba, negocia terreno na neblina com um golinho de cambuci e um sorriso maroto.", "says": "Golinho de cambuci!",
+		"traits": [["Cambuci", "sparkle"], ["Mandiga", "mask"], ["Neblina", "flood"]]},
+	{"slug": "cleiton", "name": "Cleiton do Panfleto", "short": "Cleiton", "color": Color("ef6c00"), "temper": Temper.HOT,
+		"tag": "Puxador da Oliveira Lima", "note": "Ninguém cruza o calçadão sem levar sete cartãozinhos no bolso e entrar na galeria.", "says": "Entra sem compromisso!",
+		"traits": [["Panfleto", "cards"], ["Calçadão", "road"], ["Insistência", "megaphone"]]},
+	{"slug": "ro", "name": "Rô do Beco Diana", "short": "Rô do Beco", "color": Color("c2185b"), "temper": Temper.CYNIC,
+		"tag": "A dona da madrugada", "note": "Conhece todos os segredos da Travessa Diana. Ninguém tem coragem de recusar uma oferta dela.", "says": "Custa só essa rua!",
+		"traits": [["Madrugada", "star"], ["Segredos", "mask"], ["Olho Clínico", "inspector"]]},
+	{"slug": "gilvao", "name": "Gilvão da Obra", "short": "Gilvão", "color": Color("1976d2"), "temper": Temper.DRAMATIC,
+		"tag": "O prefeito do asfalto", "note": "Corta fita até de tampa de bueiro com tesoura dourada e já grava o vídeo pro Reels.", "says": "Grava pro Reels!",
+		"traits": [["Inauguração", "works"], ["Asfalto", "road"], ["Reels", "sparkle"]]},
+	{"slug": "biel", "name": "Biel do Liceuzão", "short": "Biel", "color": Color("283593"), "temper": Temper.CYNIC,
+		"tag": "O herdeiro do Jardim", "note": "Acha tudo cringe, nunca pegou ônibus e resolve dívida ameaçando ligar pro pai.", "says": "Fala com meu pai!",
+		"traits": [["Mensalidade", "bag"], ["Cartão Black", "gem"], ["SUV", "auto"]]},
+	# From here on, only for who knows the code of the menu. See SecretCode and Voices.
+	{"slug": "vitor", "name": "Vitor", "short": "Vitor", "color": Color("6c7ae0"), "temper": Temper.DREAMY, "scene": SECRET_SCENE,
+		"tag": "A mochila com pernas", "note": "Carrega a casa inteira nas costas e ainda derruba o dado. Pede desculpa até quando ganha.", "says": "Caraca, sou eu?!",
+		"traits": [["Mochila", "bag"], ["Milkshake", "party"], ["Dado voador", "dice"]]},
+	{"slug": "juninho", "name": "Juninho", "short": "Juninho", "color": Color("e5484d"), "temper": Temper.HOT, "scene": SECRET_SCENE,
+		"tag": "O monstro da tortinha", "note": "Treina peito, costas e aluguel. Só larga o halter por uma tortinha de morango.", "says": "Bora, monstro!",
+		"traits": [["Shape", "arm"], ["Morango", "gift"], ["Mais uma", "rate_up"]]},
+	{"slug": "lucas", "name": "Lucas Alonso", "short": "Lucas", "color": Color("5b7d68"), "temper": Temper.CYNIC, "scene": SECRET_SCENE,
+		"tag": "O fiscal da vírgula", "note": "Ajusta os óculos, corrige o seu português e fecha negócio entre um lámen e outro.", "says": "Tecnicamente, é meu.",
+		"traits": [["Blazer", "bank"], ["Lámen", "party"], ["Tecnicamente", "doc"]]},
+	{"slug": "baiano", "name": "Baiano", "short": "Baiano", "color": Color("a9794f"), "temper": Temper.DRAMATIC, "scene": SECRET_SCENE,
+		"tag": "O último romântico", "note": "Coração de novela das nove. Cada aluguel é uma traição e cada compra, um casamento.", "says": "Oxe, me apaixonei!",
+		"traits": [["Romance", "star"], ["Drama", "mask"], ["Filosofia", "bulb"]]},
+	{"slug": "suzu", "name": "Suzu", "short": "Suzu", "color": Color("d39a4a"), "temper": Temper.CYNIC, "scene": SECRET_SCENE,
+		"tag": "O dono do palco", "note": "Fala pouco e toca alto. Trata a cidade como palco e o seu aluguel como couvert.", "says": "Solta o som.",
+		"traits": [["Guitarra", "music"], ["Palco", "sound"], ["Troféu", "medal"]]},
+	{"slug": "matheus", "name": "Matheus Sodré", "short": "Matheus", "color": Color("1b7a50"), "temper": Temper.HOT, "scene": SECRET_SCENE,
+		"tag": "O camisa dez", "note": "Leva até par ou ímpar a sério. Entra em campo para levantar a taça, nunca para competir.", "says": "Respeita o campeão!",
+		"traits": [["Camisa 10", "star"], ["Dados", "dice"], ["Taça", "crown"]]},
+	{"slug": "chines", "name": "Chinês", "short": "Chinês", "color": Color("5f78a8"), "temper": Temper.DREAMY, "scene": SECRET_SCENE,
+		"tag": "O rei da batata", "note": "Rei coroado com batata frita. Ninguém sabe o que ele está pensando, nem ele.", "says": "Tem batata aí?",
+		"traits": [["Coroa", "crown"], ["Fome", "party"], ["Caos", "sparkle"]]},
+	{"slug": "stone", "name": "Stone", "short": "Stone", "color": Color("8d7bb0"), "temper": Temper.CYNIC, "scene": SECRET_SCENE,
+		"tag": "O coração de pedra", "note": "Coração de pedra e ângulo perfeito. Para no meio da negociação para tirar uma foto.", "says": "Pega o meu melhor lado.",
+		"traits": [["Selfie", "screen"], ["Terno lilás", "gem"], ["Pedra", "shield"]]},
+	{"slug": "tarcitani", "name": "Tarcitani", "short": "Tarcitani", "color": Color("3f6a88"), "temper": Temper.CYNIC, "scene": SECRET_SCENE,
+		"tag": "O dono do código", "note": "Fone no ouvido, garrafinha na mão e a calma de quem escreveu as regras do jogo.", "says": "Calma. Eu fiz o jogo.",
+		"traits": [["Fone", "music"], ["Hidratado", "flood"], ["Código", "code"]]},
 ]
+## Where the secret ones begin. They come last, so a room never deals one by itself.
+const SECRET_FROM := 13
+const SECRET_SCENE := "sz"
 
 ## Pictures already asked for. A drawing keeps no hold on its texture, so somebody must.
 static var _pictures: Dictionary[String, Texture2D] = {}
@@ -43,6 +95,20 @@ static var _rooms: Dictionary[int, Vector2] = {}
 
 static func count() -> int:
 	return PEOPLE.size()
+
+
+## Those that anybody may choose, right after installing.
+static func open_count() -> int:
+	return SECRET_FROM
+
+
+static func is_secret(character: int) -> bool:
+	return character >= SECRET_FROM and is_valid(character)
+
+
+## Whether this computer may choose that one. Everybody sees the ones that others choose.
+static func is_open(character: int) -> bool:
+	return is_valid(character) and (not is_secret(character) or Preferences.secret_cast)
 
 
 static func is_valid(character: int) -> bool:
@@ -106,7 +172,16 @@ static func name_drop(character: int) -> float:
 
 
 static func scenery(character: int) -> Texture2D:
-	return _kept(STAGE % [_slug(character), "back"])
+	return _kept(STAGE % [PEOPLE[character].get("scene", _slug(character)), "back"])
+
+
+## The fist with the key, held out to whoever is looking. Only the secret ones have it.
+static func key_picture(character: int) -> Texture2D:
+	return _kept(FOLDER % [_slug(character), "key.webp"])
+
+
+static func slug(character: int) -> String:
+	return _slug(character)
 
 
 ## In the same frame as the scenery, twice as large.
@@ -133,15 +208,25 @@ static func face_room(character: int, pose: StringName) -> Vector2:
 	return _rooms[character]
 
 
+const BANTER_FALLBACK: Dictionary[String, String] = {
+	"bored": "loss", "laugh": "smug", "sweat": "wary", "cheer": "calm",
+}
+
+
 ## The sheets come first; the older cut-outs answer for what the sheets do not have.
 static func _picture(character: int, file: String, otherwise: String, large: bool) -> Texture2D:
-	for sheet: String in ([SHEETS_HD, SHEETS] if large else [SHEETS]):
-		var png := sheet % [_slug(character), file.get_basename()]
-		if _pictures.has(png):
-			return _pictures[png]
-		if ResourceLoader.exists(png):
-			_pictures[png] = load(png)
-			return _pictures[png]
+	var stem := file.get_basename()
+	var tries: Array[String] = [stem]
+	if BANTER_FALLBACK.has(stem):
+		tries.append(BANTER_FALLBACK[stem])
+	for candidate: String in tries:
+		for sheet: String in ([SHEETS_HD, SHEETS] if large else [SHEETS]):
+			var png := sheet % [_slug(character), candidate]
+			if _pictures.has(png):
+				return _pictures[png]
+			if ResourceLoader.exists(png):
+				_pictures[png] = load(png)
+				return _pictures[png]
 	var path := FOLDER % [_slug(character), file]
 	if not _pictures.has(path):
 		_pictures[path] = load(path if ResourceLoader.exists(path) else FOLDER % [_slug(character), otherwise])

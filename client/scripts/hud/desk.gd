@@ -1,14 +1,23 @@
 class_name Desk
 extends Control
-## What is mine to read and to press: my wallet and one paper at a time on the right, the row of
+## What is mine to read and to press: one paper at a time on the right, the row of
 ## the moment under the board and the tools at the foot, always in the same place. The paper is
-## chosen by what matters most right now.
+## chosen by what matters most right now, and its drawer opens only when it concerns me or the table.
 
 ## Something that needs a dialog: its name and what it is about.
 signal wants(dialog: StringName, about: Variant)
 signal last_seconds(second: int)
 
 const QUIET_MS := 350
+const MOMENT_TALL := 68.0
+const TOOLS_TALL := 57.0
+const TOOLS_WIDE := 158.0
+const FOOT := 13.0
+## What the board leaves below it: both rows, or only the row of the moment while the tools stand
+## at its side.
+const UNDER_ROWS := 148.0
+const UNDER_ROW := 84.0
+const PLACE_SECONDS := 0.3
 const KIND_NAMES: Dictionary[String, String] = {
 	"residential": "Residencial", "commercial": "Comercial", "industrial": "Industrial", "entertainment": "Entretenimento",
 }
@@ -37,14 +46,16 @@ var _main_icon := ""
 var _quiet_until_ms := 0
 var _window_length: Dictionary[int, int] = {}
 
-@onready var wallet: Wallet = %Wallet
-@onready var tools: HBoxContainer = %Tools
+@onready var tools: BoxContainer = %Tools
+@onready var drawer: Drawer = %Drawer
 @onready var paper: Dossier = %Sheet
 @onready var moment: MomentBar = %Moment
 @onready var clock := moment.clock
 @onready var main_button := moment.main_key
 @onready var second_button := moment.second_key
 
+var _placing: Tween
+var _turning: Tween
 var _cards_key: ToolKey
 var _inbox_key: ToolKey
 
@@ -65,7 +76,6 @@ func start(data: MatchData) -> void:
 	_data = data
 	_selected = MatchData.NOBODY
 	_window_length.clear()
-	wallet.start(data)
 	refresh(data, false)
 
 
@@ -94,10 +104,67 @@ func focus_space() -> int:
 	return _data.player(_data.turn()).get("position", 0)
 
 
+## Why the paper should be on the screen now, or nothing. It follows the order of the papers.
+func reason() -> String:
+	if _data.view.get("attack") != null:
+		return "attack"
+	if _selected != MatchData.NOBODY:
+		return "space %d" % _selected
+	var hot := _data.hot_negotiation()
+	if not hot.is_empty():
+		return "deal %d %s" % [int(hot["id"]), hot["stage"]["stage"]]
+	var asked := _offer_for_me()
+	if not asked.is_empty():
+		return "offer %d" % int(asked["id"])
+	match _data.phase_kind():
+		"awaiting_payment" when _data.me in [_data.turn(), _data.debt_creditor()]:
+			return "debt %s" % _data.debt().get("proposed_installments")
+		"awaiting_purchase" when _data.is_my_turn():
+			return "buy %d" % int(_data.phase()["property"])
+	return ""
+
+
+## Puts the row of the moment under the board and the tools below it, or standing at its side.
+func arrange(board: Rect2, tools_stand: bool, glides: bool) -> void:
+	var under := UNDER_ROW if tools_stand else UNDER_ROWS
+	var row := Rect2(board.position.x, size.y - under + 4.0, board.size.x, MOMENT_TALL)
+	if _placing != null:
+		_placing.kill()
+	if glides:
+		_placing = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_placing.tween_property(moment, "position", row.position, PLACE_SECONDS)
+		_placing.tween_property(moment, "size", row.size, PLACE_SECONDS)
+	else:
+		moment.position = row.position
+		moment.size = row.size
+	if _turning != null:
+		_turning.kill()
+	if glides and tools.vertical != tools_stand:
+		# Nobody presses a tool that has just come under the mouse.
+		tools.mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED
+		_turning = create_tween()
+		_turning.tween_property(tools, "modulate:a", 0.0, PLACE_SECONDS * 0.3)
+		_turning.tween_callback(_place_tools.bind(board, tools_stand))
+		_turning.tween_property(tools, "modulate:a", 1.0, PLACE_SECONDS * 0.7)
+		_turning.tween_callback(func() -> void: tools.mouse_behavior_recursive = MOUSE_BEHAVIOR_INHERITED)
+	else:
+		tools.modulate.a = 1.0
+		tools.mouse_behavior_recursive = MOUSE_BEHAVIOR_INHERITED
+		_place_tools(board, tools_stand)
+
+
+func _place_tools(board: Rect2, stand: bool) -> void:
+	tools.vertical = stand
+	var tall := TOOLS_TALL
+	if stand:
+		tall = tools.get_child_count() * (TOOLS_TALL + tools.get_theme_constant(&"separation"))
+	tools.position = Vector2(board.end.x if stand else board.position.x, size.y - FOOT - tall)
+	tools.size = Vector2(TOOLS_WIDE if stand else board.size.x, tall)
+
+
 func refresh(data: MatchData, paused: bool) -> void:
 	_data = data
 	_paused = paused
-	wallet.refresh(data)
 	_cards_key.badge = data.my_cards().size()
 	_inbox_key.badge = waiting_for_me().size()
 	clock.hide()
@@ -365,11 +432,18 @@ func _write_attack(attack: Dictionary) -> void:
 func _offer_defense() -> void:
 	var left: int = _data.view["attack"]["remaining_ms"]
 	clock.start(left, maxi(left, 10_000), _paused, "Alguém defende?")
+	var chosen: Dictionary = {}
 	for card: Dictionary in _data.my_cards():
-		if card["code"] == "ta_no_papel":
-			_set_actions("Usar Tá no papel", "shield", orders.use_defense.bind(int(card["id"])))
-			return
-	moment.hint("Quem tiver a carta Tá no papel pode anular.")
+		if card["code"] == "chumbo_trocado":
+			chosen = card
+			break
+		if card["code"] == "ta_no_papel" and chosen.is_empty():
+			chosen = card
+	if not chosen.is_empty():
+		var label := "Usar Chumbo trocado" if chosen["code"] == "chumbo_trocado" else "Usar Tá no papel"
+		_set_actions(label, "shield", orders.use_defense.bind(int(chosen["id"])))
+		return
+	moment.hint("Quem tiver Tá no papel ou Chumbo trocado pode anular.")
 
 
 # --- Action of the moment ---

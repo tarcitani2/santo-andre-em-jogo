@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c3if0amfuw084"
-path="res://.godot/imported/wary.webp-4c37b7c0445fa43c1295ee337bdfeaaf.ctex"
+path.bptc="res://.godot/imported/wary.webp-4c37b7c0445fa43c1295ee337bdfeaaf.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/cast/barao/wary.webp"
-dest_files=["res://.godot/imported/wary.webp-4c37b7c0445fa43c1295ee337bdfeaaf.ctex"]
+dest_files=["res://.godot/imported/wary.webp-4c37b7c0445fa43c1295ee337bdfeaaf.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

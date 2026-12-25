@@ -7,6 +7,8 @@ const EFFECTS: Dictionary[StringName, AudioStream] = {
 	&"dice": preload("res://sounds/dice.wav"),
 	&"step": preload("res://sounds/step.wav"),
 	&"cash": preload("res://sounds/cash.wav"),
+	&"money_in": preload("res://sounds/money_in.wav"),
+	&"money_out": preload("res://sounds/money_out.wav"),
 	&"poster": preload("res://sounds/poster.wav"),
 	&"whistle": preload("res://sounds/whistle.wav"),
 	&"tick": preload("res://sounds/tick.wav"),

@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://blof3lbtr8eri"
-path="res://.godot/imported/shock.webp-e6333866798df3da0f5302dcd08a1f63.ctex"
+path.bptc="res://.godot/imported/shock.webp-e6333866798df3da0f5302dcd08a1f63.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/cast/operario/shock.webp"
-dest_files=["res://.godot/imported/shock.webp-e6333866798df3da0f5302dcd08a1f63.ctex"]
+dest_files=["res://.godot/imported/shock.webp-e6333866798df3da0f5302dcd08a1f63.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -27,6 +27,18 @@ func refresh(data: MatchData, running: bool) -> void:
 	queue_redraw()
 
 
+func reach() -> float:
+	return _words_wide() + _time_wide()
+
+
+func _words_wide() -> float:
+	return maxf(Kit.wide(Kit.UPRIGHT, "RODADA %d" % _round, LETTERS), Kit.wide(Kit.STRONG, _goal, GOAL_LETTERS)) + 44.0
+
+
+func _time_wide() -> float:
+	return Kit.wide(Kit.UPRIGHT, "00:00", LETTERS) + 40.0 if _left_ms >= 0.0 else 0.0
+
+
 func _process(delta: float) -> void:
 	if _left_ms <= 0.0 or not _running:
 		return
@@ -39,8 +51,8 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var title := "RODADA %d" % _round
 	var clock := GoalsText.clock(int(_left_ms)) if _left_ms >= 0.0 else ""
-	var words := maxf(Kit.wide(Kit.UPRIGHT, title, LETTERS), Kit.wide(Kit.STRONG, _goal, GOAL_LETTERS)) + 44.0
-	var time := Kit.wide(Kit.UPRIGHT, "00:00", LETTERS) + 40.0 if not clock.is_empty() else 0.0
+	var words := _words_wide()
+	var time := _time_wide()
 	var tall := TALL + (14.0 if not _goal.is_empty() else 0.0)
 	var left := (size.x - words - time) / 2.0
 	var whole := Rect2(left, 0, words + time, tall)

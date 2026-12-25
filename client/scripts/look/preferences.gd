@@ -11,12 +11,12 @@ const DEFAULTS: Dictionary[StringName, Variant] = {
 	&"screen": Screen.WINDOW, &"window_size": Vector2i.ZERO, &"monitor": -1, &"vsync": true, &"frame_limit": 0,
 	&"table_sharpness": 1.0, &"table_smoothing": Viewport.MSAA_4X,
 	&"volume": 0.7, &"music_volume": 0.7, &"menu_volume": 1.0, &"effects_volume": 1.0, &"own_sounds": false,
-	&"calm": false, &"player_name": "", &"language": Lines.LIGHT, &"character": -1,
+	&"calm": false, &"banter": true, &"player_name": "", &"language": Lines.LIGHT, &"character": -1, &"secret_cast": false,
 }
 ## What "Restaurar" brings back. The name and the character are not settings.
 const PICTURE: Array[StringName] = [&"screen", &"window_size", &"monitor", &"vsync", &"frame_limit", &"table_sharpness", &"table_smoothing"]
 const SOUND: Array[StringName] = [&"volume", &"music_volume", &"menu_volume", &"effects_volume", &"own_sounds"]
-const GAME: Array[StringName] = [&"calm", &"language"]
+const GAME: Array[StringName] = [&"calm", &"banter", &"language"]
 const MENU_BUS := &"Menus"
 const EFFECTS_BUS := &"Efeitos"
 const MUSIC_BUS := &"Trilha"
@@ -40,10 +40,14 @@ static var effects_volume := 1.0
 static var own_sounds := false
 ## Fewer camera moves and gestures.
 static var calm := false
+## The small faces talk to each other.
+static var banter := true
 static var player_name := ""
 ## Strength of what the characters shout here. See Lines.
 static var language := Lines.LIGHT
 static var character := -1
+## Somebody typed the code of the menu here. See SecretCode.
+static var secret_cast := false
 ## Automated runs neither read nor change what the person chose.
 static var frozen := false
 
@@ -64,8 +68,8 @@ static func restore() -> void:
 		if not file.has_section_key(SECTION, "screen") and file.get_value(SECTION, "fullscreen", false) == true:
 			screen = Screen.BORDERLESS
 	# Nobody starts without a face.
-	if not Cast.is_valid(character):
-		character = randi() % Cast.count()
+	if not Cast.is_open(character):
+		character = randi() % Cast.open_count()
 
 
 static func save() -> void:

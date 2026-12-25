@@ -6,7 +6,10 @@ extends Control
 const SIDE := 72.0
 const DEPTH := 12.0
 const TUMBLE_SECONDS := 0.85
-const HOLD_SECONDS := 1.9
+const HOLD_SECONDS := 2.4
+const TOTAL_TALL := 62.0
+const TOTAL_LETTERS := 56
+const WORD_LETTERS := 34
 const PIPS: Array[Array] = [
 	[Vector2(0, 0)], [Vector2(-1, -1), Vector2(1, 1)], [Vector2(-1, -1), Vector2(0, 0), Vector2(1, 1)],
 	[Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)],
@@ -125,22 +128,30 @@ func _draw() -> void:
 
 	draw_set_transform(Vector2.ZERO)
 
-	# Pop-in total / DUPLA badge once settled.
 	if not tumbling:
-		var pop := 1.0 if calm else clampf((_time - TUMBLE_SECONDS) / 0.14, 0.0, 1.0)
-		var is_double := _dice[0] == _dice[1]
-		var total_text := "DUPLA! %d!" % (_dice[0] + _dice[1]) if is_double else "%d!" % (_dice[0] + _dice[1])
-		var letters := 32 if is_double else 36
-		var wide := Kit.wide(Kit.LETTERS, total_text, letters) + 42.0
-		var badge_h := 44.0
-		var badge_center := Vector2(size.x * 0.5, size.y * 0.85)
-		var scale_pop := lerpf(0.55, 1.0, _ease_out_back(pop))
-		draw_set_transform(badge_center, -0.06, Vector2.ONE * scale_pop)
-		var slab := Kit.slab(Rect2(-wide / 2.0, -badge_h / 2.0, wide, badge_h), 9.0)
-		Kit.plate(self, slab, Palette.STRIKE if is_double else Palette.CLOCK, 3.5, Vector2(4, 5))
-		draw_string_outline(Kit.LETTERS, Vector2(-wide / 2.0, letters * 0.34), total_text, HORIZONTAL_ALIGNMENT_CENTER, wide, letters, 6, Palette.INK)
-		draw_string(Kit.LETTERS, Vector2(-wide / 2.0, letters * 0.34), total_text, HORIZONTAL_ALIGNMENT_CENTER, wide, letters, Kit.CREAM if is_double else Palette.INK)
-		draw_set_transform(Vector2.ZERO)
+		_draw_total(1.0 if calm else clampf((_time - TUMBLE_SECONDS) / 0.14, 0.0, 1.0))
+
+
+## The number everybody is waiting for: large and cream over red, or over ink when it is a double,
+## with a thick line of ink so it reads over anything.
+func _draw_total(pop: float) -> void:
+	var is_double := _dice[0] == _dice[1]
+	var number := str(_dice[0] + _dice[1])
+	var word := "DUPLA!" if is_double else ""
+	var number_wide := Kit.wide(Kit.UPRIGHT, number, TOTAL_LETTERS)
+	var word_wide := Kit.wide(Kit.LETTERS, word, WORD_LETTERS) + 16.0 if is_double else 0.0
+	var wide := number_wide + word_wide + 64.0
+	draw_set_transform(Vector2(size.x * 0.5, size.y * 0.84), -0.05, Vector2.ONE * lerpf(0.55, 1.0, _ease_out_back(pop)))
+	var plate := Rect2(-wide / 2.0, -TOTAL_TALL / 2.0, wide, TOTAL_TALL)
+	Kit.plate(self, Kit.slab(plate.grow(5.0), 13.0), Palette.CLOCK, 3.5, Vector2(5, 7))
+	Kit.plate(self, Kit.slab(plate, 12.0), Palette.INK if is_double else Palette.STRIKE, 3.0, Vector2.ZERO)
+	var left := -(number_wide + word_wide) / 2.0
+	if is_double:
+		draw_string(Kit.LETTERS, Vector2(left, WORD_LETTERS * 0.36), word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_LETTERS, Palette.CLOCK)
+	var base := Vector2(left + word_wide, TOTAL_LETTERS * 0.36)
+	draw_string_outline(Kit.UPRIGHT, base + Vector2(0, 3), number, HORIZONTAL_ALIGNMENT_LEFT, -1, TOTAL_LETTERS, 12, Palette.INK)
+	draw_string(Kit.UPRIGHT, base, number, HORIZONTAL_ALIGNMENT_LEFT, -1, TOTAL_LETTERS, Kit.CREAM)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## Three damped bounces from 0..1.

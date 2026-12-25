@@ -15,7 +15,7 @@ Fases: `AwaitingRoll` → `AwaitingPurchase` ou `AwaitingPayment` → `AwaitingE
 
 ## Invariantes
 
-- `check_invariants` roda a cada passo de 300 partidas aleatórias: dinheiro conservado, título só com dono ativo, uma janela por vez.
+- `check_invariants` roda a cada passo de 360 partidas aleatórias: dinheiro conservado, título só com dono ativo, uma janela por vez.
 - Mesma semente, mesma partida.
 - Falência só com dívida que o caixa não cobre. O caixa restante vai ao credor e as ruas voltam ao banco.
 - Patrimônio alheio só aparece no evento `MatchFinished`.

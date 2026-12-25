@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bph0str5qurwu"
-path="res://.godot/imported/segredo.png-19659815b94b96a2b2807a957f302bba.ctex"
+path.bptc="res://.godot/imported/segredo.png-19659815b94b96a2b2807a957f302bba.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/fichas/doidinho/segredo.png"
-dest_files=["res://.godot/imported/segredo.png-19659815b94b96a2b2807a957f302bba.ctex"]
+dest_files=["res://.godot/imported/segredo.png-19659815b94b96a2b2807a957f302bba.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

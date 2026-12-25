@@ -141,13 +141,3 @@ static func deck(color: Color, word: String) -> Node3D:
 	label.position.y = DECK_TALL + 0.014
 	pile.add_child(label)
 	return pile
-
-
-static func house(color: Color) -> MeshKit:
-	var kit := MeshKit.new()
-	kit.ink = 0.014
-	kit.box(Vector3.ZERO, Vector3(0.17, 0.12, 0.17), color.lightened(0.35))
-	kit.roof(Vector3(0, 0.12, 0), Vector3(0.2, 0.13, 0.22), color)
-	kit.ink = 0.0
-	kit.box(Vector3(0, 0.0, 0.086), Vector3(0.05, 0.075, 0.006), Palette.INK)
-	return kit

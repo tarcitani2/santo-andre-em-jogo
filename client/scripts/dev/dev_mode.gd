@@ -241,9 +241,12 @@ func show_occasion(occasion: StringName, player: int, strength := -1) -> void:
 
 func show_card(code: String, player: int) -> void:
 	await _reach_table()
-	var is_city := Cards.face(code).family == Cards.Family.CITY
-	var who := data().player_name(player)
-	table.director.show_card(code, "" if is_city else who, -1 if is_city else data().character(player), "Evento da cidade!" if is_city else "%s tirou Sorte ou Revés!" % who)
+	table.card_layer.clear()
+	var family := Cards.face(code).family
+	var is_city := family == Cards.Family.CITY
+	var is_private := family not in [Cards.Family.CITY, Cards.Family.LUCK]
+	var headline := "Evento da cidade!" if is_city else ("Você guardou uma carta. Só você vê!" if is_private else "%s tirou Sorte ou Revés!" % data().player_name(player))
+	table.director.show_card(CardReveal.Notice.new(code, headline, -1 if is_city else data().character(player), "", is_private))
 	Sounds.play(&"siren" if is_city else &"card")
 
 
@@ -254,6 +257,13 @@ func show_dice(first: int, second: int) -> void:
 
 
 ## Somebody away, as everybody else sees it.
+## Another time of the year on the rim of the table, or the one of the calendar with less than zero.
+func show_season(party: int) -> void:
+	await _reach_table()
+	Season.forced = party
+	table.table_view.decor.queue_redraw()
+
+
 func show_pause(player: int) -> void:
 	await _reach_table()
 	var room := data().room.duplicate()
@@ -265,6 +275,9 @@ func show_pause(player: int) -> void:
 func show_screen(which: StringName) -> void:
 	var menu: MenuScreen = main.get("menu")
 	var character: CharacterScreen = main.get("character")
+	var secret := main.get("secret") as SecretReveal
+	if secret != null:
+		secret.done.emit(false)
 	character.hide()
 	(main.get("overlay") as CanvasLayer).hide()
 	for place: Node in [menu, table.dialogs]:
@@ -303,6 +316,8 @@ func show_screen(which: StringName) -> void:
 					menu.open_host_form()
 				&"join":
 					menu.open_join_form()
+				&"secret":
+					main.call("reveal_secret")
 				&"cast":
 					character.open([] as Array[int])
 				&"settings":
@@ -353,6 +368,11 @@ func _subject_of(dialog: StringName) -> Variant:
 			return {}
 		&"sale":
 			return mine[0] if not mine.is_empty() else false
+		&"target":
+			for card: Dictionary in data().my_cards():
+				if Cards.needs_street(card["code"]):
+					return card
+			return false
 		&"works":
 			for property: int in mine:
 				if not (data().title(property).get("build_options", []) as Array).is_empty():

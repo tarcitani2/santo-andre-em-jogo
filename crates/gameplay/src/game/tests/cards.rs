@@ -461,3 +461,299 @@ fn an_attack_dies_with_the_target_or_the_attacker() {
     game.clear_estate(ANA);
     assert!(game.attack.is_none());
 }
+
+const fn play_on(card: CardId, target_player: PlayerId) -> GameCommand {
+    GameCommand::PlayCard {
+        card,
+        target_property: None,
+        target_player: Some(target_player),
+    }
+}
+
+#[test]
+fn new_immediate_money_and_transfer_cards_work() {
+    let start = table().balance(ANA).cents();
+    let mut game = table();
+    game.draw("bilhete_premiado");
+    assert_eq!(game.balance(ANA).cents() - start, 12_000_000);
+
+    let mut game = table();
+    game.draw("rodizio_na_figueiras");
+    assert_eq!(start - game.balance(ANA).cents(), 11_000_000);
+
+    let mut game = table();
+    game.draw("pix_errado");
+    assert_eq!(game.balance(ANA).cents() - start, 8_000_000);
+    let lost = (start - game.balance(BIA).cents()) + (start - game.balance(CAIO).cents());
+    assert_eq!(lost, 8_000_000);
+
+    let mut game = table();
+    game.draw("golpe_do_pix");
+    assert_eq!(start - game.balance(ANA).cents(), 8_000_000);
+    let gained = (game.balance(BIA).cents() - start) + (game.balance(CAIO).cents() - start);
+    assert_eq!(gained, 8_000_000);
+}
+
+#[test]
+fn chaotic_immediate_cards_move_swap_and_flip_cleanly() {
+    for seed in 1..20 {
+        let mut game = Game::new(
+            Arc::new(Content::embedded().unwrap()),
+            Goals::default(),
+            &[ANA, BIA, CAIO],
+            seed,
+        )
+        .unwrap();
+        game.land(4);
+        let events = game.draw("desvio_do_gps");
+        let pos = position(&game, ANA);
+        assert_ne!(pos, 0);
+        assert_ne!(pos, 4);
+        assert!(!matches!(
+            game.content.board.spaces[pos],
+            Space::Chance { .. } | Space::Start { .. }
+        ));
+        assert!(
+            events
+                .iter()
+                .any(|ev| matches!(ev, GameEvent::PlayerMoved { player: ANA, .. }))
+        );
+    }
+
+    let mut game = table();
+    game.move_to(BIA, 15);
+    game.move_to(CAIO, 21);
+    let events = game.draw("danca_das_cadeiras");
+    let new_pos = position(&game, ANA);
+    assert!(new_pos == 15 || new_pos == 21);
+    assert_eq!(
+        events
+            .iter()
+            .filter(|ev| matches!(ev, GameEvent::PlayerMoved { .. }))
+            .count(),
+        2
+    );
+
+    let mut game = table();
+    game.send_to_jail(BIA, &mut Vec::new()).unwrap();
+    game.send_to_jail(CAIO, &mut Vec::new()).unwrap();
+    game.draw("danca_das_cadeiras");
+    assert_eq!(position(&game, ANA), 4, "no free rival to swap with");
+
+    let mut game = table();
+    let street_id = street(2, 0);
+    game.give(BIA, &[street_id]);
+    let bia_before = game.balance(BIA);
+    game.draw("carona_furada");
+    assert_eq!(
+        position(&game, ANA),
+        game.content.board.properties()[street_id.index()].space
+    );
+    assert!(game.balance(BIA) > bia_before);
+
+    let mut game = table();
+    game.draw("carona_furada");
+    let last_street = game
+        .content
+        .board
+        .properties()
+        .iter()
+        .rfind(|p| matches!(p.kind, crate::PropertyKind::Street { .. }))
+        .unwrap()
+        .space;
+    assert_eq!(position(&game, ANA), last_street);
+
+    let (mut saw_win, mut saw_loss) = (false, false);
+    for seed in 1..40 {
+        let mut game = Game::new(
+            Arc::new(Content::embedded().unwrap()),
+            Goals::default(),
+            &[ANA, BIA, CAIO],
+            seed,
+        )
+        .unwrap();
+        game.move_to(ANA, 4);
+        let before = game.balance(ANA);
+        game.draw("aposta_no_calcadao");
+        if game.balance(ANA) > before {
+            assert_eq!(
+                game.balance(ANA),
+                before.checked_add(money(150_000)).unwrap()
+            );
+            saw_win = true;
+        } else {
+            assert_eq!(
+                game.balance(ANA),
+                before.checked_sub(money(100_000)).unwrap()
+            );
+            saw_loss = true;
+        }
+    }
+    assert!(saw_win && saw_loss);
+}
+
+#[test]
+fn new_street_sabotage_and_advantages_work() {
+    let (mut game, st, card) = target_with("pancadao_na_calcada");
+    let q0 = game.quote(st);
+    let r0 = game.rent(st);
+    game.run(ANA, play(card, Some(st))).unwrap();
+    game.advance(DEADLINE);
+    assert!(game.quote(st) < q0);
+    assert!(game.rent(st) < r0);
+
+    let mut game = table();
+    let mine = street(1, 0);
+    game.give(ANA, &[mine]);
+    let q0 = game.quote(mine);
+    let r0 = game.rent(mine);
+    let card = game.deal(ANA, "hype_no_bairro");
+    game.run(ANA, play(card, Some(mine))).unwrap();
+    assert_eq!(
+        game.quote(mine),
+        q0.scale(sa_domain::BasisPoints(13_000)).unwrap()
+    );
+    assert_eq!(
+        game.rent(mine),
+        game.quote(mine)
+            .scale(sa_domain::BasisPoints(6_000))
+            .unwrap()
+    );
+    assert!(game.rent(mine) > r0);
+
+    let mut game = table();
+    let free = street(3, 1);
+    let owned = street(0, 0);
+    game.give(BIA, &[owned]);
+    let card = game.deal(ANA, "carona_vip");
+    assert_eq!(
+        game.run(ANA, play(card, Some(owned))),
+        Err(RuleError::InvalidTarget.into())
+    );
+    game.run(ANA, play(card, Some(free))).unwrap();
+    assert_eq!(game.phase, Phase::AwaitingPurchase { property: free });
+    assert_eq!(
+        position(&game, ANA),
+        game.content.board.properties()[free.index()].space
+    );
+}
+
+#[test]
+fn player_targeted_troll_sabotages_work() {
+    let mut game = table();
+    let card = game.deal(ANA, "denuncia_anonima");
+    assert_eq!(
+        game.run(ANA, play_on(card, ANA)),
+        Err(RuleError::InvalidTarget.into())
+    );
+    game.run(ANA, play_on(card, BIA)).unwrap();
+    game.advance(DEADLINE);
+    assert_eq!(game.player(BIA).unwrap().jailed, Some(3));
+
+    let mut game = table();
+    let card = game.deal(ANA, "denuncia_anonima");
+    game.send_to_jail(BIA, &mut Vec::new()).unwrap();
+    assert_eq!(
+        game.run(ANA, play_on(card, BIA)),
+        Err(RuleError::InvalidTarget.into())
+    );
+
+    let mut game = table();
+    let card = game.deal(ANA, "puxada_de_tapete");
+    game.move_to(BIA, 10);
+    game.run(ANA, play_on(card, BIA)).unwrap();
+    game.advance(DEADLINE);
+    assert_eq!(position(&game, BIA), 5);
+
+    let mut game = table();
+    let card = game.deal(ANA, "pendurou_no_bar");
+    let (ana0, bia0) = (game.balance(ANA), game.balance(BIA));
+    game.run(ANA, play_on(card, BIA)).unwrap();
+    game.advance(DEADLINE);
+    assert_eq!(game.balance(ANA), ana0.checked_add(money(75_000)).unwrap());
+    assert_eq!(game.balance(BIA), bia0.checked_sub(money(75_000)).unwrap());
+
+    let mut game = table();
+    let card = game.deal(ANA, "pendurou_no_bar");
+    game.set_cash(BIA, 0);
+    game.run(ANA, play_on(card, BIA)).unwrap();
+    game.advance(DEADLINE);
+    game.phase = Phase::AwaitingEndTurn;
+    game.run(ANA, GameCommand::EndTurn).unwrap();
+    assert_eq!(
+        game.phase,
+        Phase::AwaitingPayment {
+            debt: Debt::to(Some(ANA), money(75_000))
+        }
+    );
+}
+
+#[test]
+fn mao_boba_steals_unpromised_card_and_respects_hand_limit() {
+    let mut game = table();
+    let card = game.deal(ANA, "mao_boba");
+    let loot = game.deal(BIA, "propaganda");
+    game.run(ANA, play_on(card, BIA)).unwrap();
+    game.advance(DEADLINE);
+    assert!(game.player(ANA).unwrap().hand.contains(&loot));
+    assert!(game.player(BIA).unwrap().hand.is_empty());
+    game.check_invariants().unwrap();
+
+    // Attacker fills hand during reaction window: stolen card is discarded to keep invariants.
+    let mut game = table();
+    let card = game.deal(ANA, "mao_boba");
+    game.deal(BIA, "passe_livre");
+    game.run(ANA, play_on(card, BIA)).unwrap();
+    game.deal(ANA, "ta_no_papel");
+    game.deal(ANA, "habeas_corpus");
+    game.deal(ANA, "propaganda");
+    game.advance(DEADLINE);
+    assert_eq!(game.player(ANA).unwrap().hand.len(), 3);
+    assert!(game.player(BIA).unwrap().hand.is_empty());
+    game.check_invariants().unwrap();
+
+    // Promised card cannot be targeted by mao_boba.
+    let mut game = table();
+    let card = game.deal(ANA, "mao_boba");
+    let promised = game.deal(BIA, "propaganda");
+    let mut terms = sa_contracts::Terms::default();
+    terms.receives.cards.insert(promised);
+    terms.gives.cash = money(10_000);
+    game.run(BIA, GameCommand::PublishSale { terms }).unwrap();
+    assert_eq!(
+        game.run(ANA, play_on(card, BIA)),
+        Err(RuleError::InvalidTarget.into())
+    );
+}
+
+#[test]
+fn chumbo_trocado_blocks_and_fines_attacker() {
+    let mut game = table();
+    let attack = game.deal(ANA, "pendurou_no_bar");
+    let counter = game.deal(CAIO, "chumbo_trocado");
+    let (ana0, caio0) = (game.balance(ANA), game.balance(CAIO));
+    game.run(ANA, play_on(attack, BIA)).unwrap();
+    game.run(CAIO, GameCommand::UseDefense { card: counter })
+        .unwrap();
+    assert_eq!(game.balance(ANA), ana0.checked_sub(money(50_000)).unwrap());
+    assert_eq!(
+        game.balance(CAIO),
+        caio0.checked_add(money(50_000)).unwrap()
+    );
+    assert!(game.advance(DEADLINE).is_empty());
+
+    // Broke attacker enters AwaitingPayment owing the defender.
+    let mut game = table();
+    let attack = game.deal(ANA, "denuncia_anonima");
+    let counter = game.deal(BIA, "chumbo_trocado");
+    game.set_cash(ANA, 0);
+    game.run(ANA, play_on(attack, BIA)).unwrap();
+    game.run(BIA, GameCommand::UseDefense { card: counter })
+        .unwrap();
+    assert_eq!(
+        game.phase,
+        Phase::AwaitingPayment {
+            debt: Debt::to(Some(BIA), money(50_000))
+        }
+    );
+}

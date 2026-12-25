@@ -47,6 +47,13 @@ func open(taken: Array[int], from_room := false) -> void:
 	MenuSounds.play(&"character")
 
 
+## Shows somebody without choosing.
+func visit(character: int) -> void:
+	_called = -1
+	_sheet.turn_to(character)
+	_bring(character)
+
+
 func _lay_out() -> void:
 	# A little under the red wall, which covers the rest.
 	_stage.size = Vector2(size.x - LAID_OUT + CastSheet.EDGE_TOP, size.y)

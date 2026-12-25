@@ -47,10 +47,14 @@ static func all() -> Dictionary[String, Array]:
 			Situation.new("Meio de jogo, minha vez", "Ruas, obras e cartas espalhadas.", _town()),
 			Situation.new("Comprar uma rua", "Paro numa rua do banco.", _town(), [DevSteps.land(37)]),
 			Situation.new("Comprar sem dinheiro", "A mesma parada, com R$ 50 mil.", _town([DevSteps.cash(ME, 50)]), [DevSteps.land(37)]),
+			Situation.new("Comprar o Ponto da Esfirra", "A empresa do lado de cá, ainda do banco.", [DevSteps.restart(), DevSteps.become(ME)], [DevSteps.land(34)]),
+			Situation.new("Comprar uma empresa", "Paro na Nova Limp, ainda do banco.", [DevSteps.restart(), DevSteps.become(ME)], [DevSteps.land(8)]),
 			Situation.new("Pagar aluguel", "Paro numa rua da Bia.", _town(), [DevSteps.land(26)]),
+			Situation.new("Comprar na Vila Assunção", "Paro na Baependi, ao lado da Visconde de Mauá.", [DevSteps.restart(), DevSteps.become(ME)], [DevSteps.land(30)]),
 			Situation.new("Receber aluguel", "Bia para numa rua minha.", _town([DevSteps.turn(BIA)]), [DevSteps.land(9)]),
 			Situation.new("Construir", "Janela de obras com os quatro tipos.", _town(), [], &"works", 9),
 			Situation.new("Ler uma rua minha", "A folha mais cheia: licença, obra e venda.", _town([DevSteps.works(16, 1)]), [], READ, 16),
+			Situation.new("Obras de todo tipo", "Os quatro tipos, do primeiro ao último nível.", _town(_skyline())),
 			Situation.new("Descartar carta", "Quatro cartas na mão.", _town([DevSteps.card(ME, "passe_livre")]), [DevSteps.draw("habeas_corpus")], &"hand"),
 			Situation.new("Estou preso", "Tentar dupla ou pagar a fiança.", _town(), [DevSteps.jail(ME)]),
 		],
@@ -68,6 +72,8 @@ static func all() -> Dictionary[String, Array]:
 			Situation.new("Sabotagem anulada", "Mostro a carta a tempo.", _town([DevSteps.turn(CAIO), _sabotage()]), [DevSteps.use_card(ME, "ta_no_papel")]),
 			Situation.new("Sabotagem acertou", "Ninguém defendeu.", _town([DevSteps.turn(CAIO), _sabotage()]), [DevSteps.skip(WINDOW_MS)]),
 			Situation.new("Tirar Sorte ou Revés", "A carta aparece para todos.", _town(), [DevSteps.draw("vaquinha_de_aniversario")]),
+			Situation.new("Carta para a mão", "Só eu vejo qual foi.", _town(), [DevSteps.draw("greve_na_porta")]),
+			Situation.new("Carta que faz andar", "O peão espera todo mundo ler.", _town(), [DevSteps.draw("volta_ao_inicio")]),
 			Situation.new("Evento da cidade", "Enchente num bairro sorteado.", _town(), [DevSteps.city_event("enchente")]),
 			Situation.new("Vários eventos valendo", "Etiquetas da cidade cheias.", _town([DevSteps.city_event("enchente"), DevSteps.city_event("apagao"), DevSteps.city_event("festival_de_inverno")])),
 		],
@@ -108,6 +114,16 @@ static func _town(more: Array = []) -> Array:
 	for code: String in ["ta_no_papel", "propaganda"]:
 		steps.append(DevSteps.card(ME, code))
 	return steps + more
+
+
+static func _skyline() -> Array:
+	var steps: Array = []
+	var streets := [0, 1, 2, 3, 4, 5, 13, 14, 15, 21, 22, 23]
+	var kinds := ["residential", "commercial", "industrial", "entertainment"]
+	for index: int in streets.size():
+		steps.append(DevSteps.owner(streets[index], index % 6))
+		steps.append(DevSteps.works(streets[index], index % 3 + 1, kinds[index / 3]))
+	return steps
 
 
 static func _deal(street: int, thousands: int) -> Dictionary:

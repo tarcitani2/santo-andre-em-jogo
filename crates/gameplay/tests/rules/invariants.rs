@@ -23,7 +23,7 @@ fn random_matches_never_break_an_invariant() {
     let content = content();
     let (mut finished, mut by_goal) = (0, 0);
     let mut used = [0; 15];
-    for seed in 0..300 {
+    for seed in 0..360 {
         // A third of the matches can also end by wealth or by neighbourhoods.
         let has_goals = seed % 3 == 0;
         let setup = Setup {

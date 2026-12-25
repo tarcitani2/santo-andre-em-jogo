@@ -1,29 +1,23 @@
 # Estado atual
 
-**25/12/2026 · v0.3.0 publicada no GitHub**
+**25/12/2026 · Santo André em Jogo · v0.4.0**
 
-**Feito por último:**
-- Trilha original (menu, sala, partida, disputa) e 12 sons de menu próprios, em `tools/music/`; volume próprio em Ajustes. A pessoa ainda não ouviu.
-- Versão 0.3.0: instalador em `dist/` (101 MB). Instalado, jogado e desinstalado. Guia do anfitrião atualizado.
-- Balanceamento: robôs que usam todas as regras, empréstimo mais longo (D18) e sócio falido que não recebe mais parte do próprio pagamento.
-- Estilo novo em tudo: folha da direita (`client/scripts/hud/dossier.gd`), sala de espera, fim de jogo e aviso de conexão caída. `Paper` e os botões antigos do tema foram apagados.
-- Janelas da partida (`client/scripts/dialogs/`) e modo desenvolvedor (`docs/development/modo-desenvolvedor.md`), com 4 situações e 2 telas a mais.
+Primeiro jogo real em 25/12: 2 pessoas pelo Radmin VPN (v0.3.0), após liberar o firewall do anfitrião. A 0.4.0 ainda não foi jogada entre redes.
 
-**Artes das janelas:** esta memória citava referências de gibi (1 a 8) e uma folha de recortes. Em 25/12 não estavam em `client/art/`, `docs/design/` nem entre os downloads. As janelas foram feitas sem elas; se a pessoa mandar, é só encaixar.
+## O que a 0.4.0 traz
 
-**Cópia antiga:** o worktree `.claude/worktrees/agent-abc8e555efead8f3e` já foi aproveitado aqui. Só o aluguel menor ficou de fora, de propósito. Apagar só com a pessoa.
+- **Protocolo 5:** quem está na 0.3.0 não entra.
+- **Retorno do jogo real:** parcela entre amigos automática (D20), cartas explicadas, tabuleiro e dados maiores.
+- **Tabuleiro:** ruas novas e Nova Limp (D21), Ponto da Esfirra (D28), 15 cartas novas com escolha de alvo (`TargetDialog`).
+- **Tela:** logo (D22), gaveta e zoom (D23), cartão único (D24), luzes de fim de ano (D27).
+- **Elenco:** 13 personagens, mais os SZ Boys, secretos (D26).
+- **Conferido:** 189 testes, lint, docs, E2E com 3 janelas e passeio completo, tudo no mesmo computador.
 
-**Próxima ação:**
-1. Ouvir a pessoa e o amigo dela sobre a 0.3.0, a trilha e o ritmo.
-2. K10: arte dos personagens em alta.
-3. Jogar uma mesa de verdade para conferir o ritmo; as medidas atuais são de robôs.
+## Fora do git
 
-## Testes reais
+Trailer em `docs/trailer/` (não publicado) e as pranchas originais dos SZ Boys. Cópia em `.claude/worktrees/agent-abc8e555efead8f3e`: só apagar com a pessoa.
 
-25/12/2026 (mesma máquina), depois das telas novas, do balanceamento e da trilha: `.\dev.cmd check` passou inteiro (183 testes Rust, E2E com 3 clientes, passeio com 121 paradas). Fotos conferidas em 1280×720, 1024×768 e 1720×720.
+## Próximos passos
 
-**Jogo instalado (0.3.0):** partida com 3 janelas do executável instalado, reconexão incluída, sem erro; quadro mediano de 1,9 ms com RX 5700 XT. Sem sons de `client/sounds/local/` nem pranchas no pacote.
-
-O instalador final também passou por cima da 0.2.0.
-
-**Não testado:** aviso do firewall e do SmartScreen; painel com o jogo em tela cheia; 6 pessoas reais; 2 PCs; rede virtual; vídeo integrado; trilha e sons ouvidos por uma pessoa.
+1. Ouvir quem jogar a 0.4.0: cartas novas, ritmo e trilha.
+2. Sem teste em campo: SmartScreen, 6 pessoas, tela cheia, vídeo integrado.

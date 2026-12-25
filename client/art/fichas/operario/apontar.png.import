@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfi47hdbty2hc"
-path="res://.godot/imported/apontar.png-3bc89036de68885caccd03dd95411699.ctex"
+path.bptc="res://.godot/imported/apontar.png-3bc89036de68885caccd03dd95411699.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/fichas/operario/apontar.png"
-dest_files=["res://.godot/imported/apontar.png-3bc89036de68885caccd03dd95411699.ctex"]
+dest_files=["res://.godot/imported/apontar.png-3bc89036de68885caccd03dd95411699.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

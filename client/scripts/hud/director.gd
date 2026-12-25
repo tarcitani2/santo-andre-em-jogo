@@ -6,7 +6,8 @@ extends Node
 ## One strong scene at a time. Whatever is late or repeated becomes just a line.
 
 const RAW_EVERY_MS := 45_000
-const CARD_SECONDS := 3.2
+## Between the end of a walk and the card that it brings.
+const CARD_PAUSE := 0.15
 const SOUNDS: Dictionary[String, StringName] = {
 	"property_bought": &"cash", "obligation_paid": &"cash", "refund_paid": &"cash", "salary_paid": &"cash", "offer_published": &"poster",
 	"sale_published": &"poster", "offer_countered": &"poster", "rival_offer": &"poster", "window_opened": &"whistle", "deal_closed": &"stamp",
@@ -30,6 +31,9 @@ class Beat:
 		title = title_
 
 
+## Who had a scene, and of which kind.
+signal starred(player: int, occasion: StringName)
+
 var table: Table
 var impact: Impact
 var news: News
@@ -42,6 +46,8 @@ var _owners: Dictionary[int, int] = {}
 var _last_buyers: Dictionary[int, int] = {}
 var _last_raw_ms := -RAW_EVERY_MS
 var _session := 0
+## My cards in the last state, to know which one has just arrived.
+var _hand: Array[int] = []
 
 
 func start(data: MatchData) -> void:
@@ -51,21 +57,27 @@ func start(data: MatchData) -> void:
 	_last_buyers.clear()
 	impact.clear()
 	card_layer.clear()
+	if not card_layer.closed.is_connected(impact.release):
+		card_layer.closed.connect(impact.release)
 	remember(data)
 
 
 ## Call it with every new state, before the events that came with the next one.
 func remember(data: MatchData) -> void:
 	_data = data
+	_hand.assign(data.my_cards().map(func(card: Dictionary) -> int: return int(card["id"])))
 	for item: Dictionary in data.negotiations():
 		_owners[item["id"]] = item["owner"]
 		_last_buyers[item["id"]] = item["offers"][-1]["buyer"]
 
 
 func perform(events: Array, data: MatchData) -> void:
+	var kept: Variant = _new_card(data)
 	_data = data
 	var delay := 0.0
-	for event: Dictionary in events:
+	var has_card := false
+	for index: int in events.size():
+		var event: Dictionary = events[index]
 		match String(event["event"]):
 			"dice_rolled":
 				var faces: Array = event["dice"]
@@ -73,11 +85,78 @@ func perform(events: Array, data: MatchData) -> void:
 				Sounds.play(&"dice")
 				delay = _walk(event, false)
 				_tell(event, delay)
+			"card_drawn":
+				# The table learns that there is one more card. Only its owner sees which.
+				var code: Variant = event.get("code") if event.get("code") != null else (kept if int(event["player"]) == data.me else null)
+				_tell(event, delay)
+				if code != null:
+					has_card = has_card or event.get("code") != null
+					_show_drawn(code, event, _price(events, index), _is_draw_cost(events, index, code, int(event["player"])), delay)
+			"player_moved" when has_card:
+				# First everybody reads the card, and then it does what it says.
+				table.hold(int(event["player"]))
+				_go_on(events.slice(index), delay + CARD_PAUSE)
+				return
 			"player_moved":
 				delay = _walk(event, true)
 				_tell(event, delay)
 			_:
 				_tell(event, maxf(delay, table.seconds_until_arrival()))
+
+
+## The card that is in my hand now and was not before, or nothing.
+func _new_card(data: MatchData) -> Variant:
+	for card: Dictionary in data.my_cards():
+		if int(card["id"]) not in _hand:
+			return card["code"]
+	return null
+
+
+## The only neighbourhood that feels an event of the city, when it is not all of them.
+func _place_of(event: Dictionary) -> String:
+	return "" if event.get("neighborhood") == null else "Só em %s" % _data.neighborhood(event["neighborhood"])["name"]
+
+
+## What the card drawn at `index` costs or gives, or nothing.
+func _price(events: Array, index: int) -> int:
+	for event: Dictionary in events.slice(index + 1):
+		if event["event"] == "card_effect" and event["code"] == events[index].get("code") and event.get("amount") != null:
+			return int(event["amount"])
+	return 0
+
+
+func _is_draw_cost(events: Array, index: int, code: String, who: int) -> bool:
+	if code == "aposta_no_calcadao":
+		for event: Dictionary in events.slice(index + 1):
+			if event["event"] in ["obligation_paid", "obligation_pending"] and int(event.get("player", -1)) == who:
+				return true
+		return false
+	return Cards.costs(code)
+
+
+func _show_drawn(code: String, event: Dictionary, price: int, is_cost: bool, delay: float) -> void:
+	var session := _session
+	if delay > 0.0:
+		await get_tree().create_timer(delay).timeout
+	if session != _session or not is_inside_tree():
+		return
+	var who := int(event["player"])
+	var is_private: bool = event.get("code") == null
+	var verdict := ""
+	if price > 0:
+		verdict = "%s %s" % ["Paga" if is_cost else "Recebe", GameClient.short_money(price)]
+	var headline := "Você guardou uma carta. Só você vê!" if is_private else "%s tirou Sorte ou Revés!" % _data.player_name(who)
+	show_card(CardReveal.Notice.new(code, headline, _data.character(who), verdict, is_private, is_cost))
+
+
+## The rest of what happened, once the card has been read.
+func _go_on(events: Array, delay: float) -> void:
+	var session := _session
+	await get_tree().create_timer(delay).timeout
+	while session == _session and is_inside_tree() and card_layer.is_busy():
+		await get_tree().process_frame
+	if session == _session and is_inside_tree():
+		perform(events, _data)
 
 
 ## Sound, face and line of one event, after the walk that caused it.
@@ -92,20 +171,29 @@ func _tell(event: Dictionary, delay: float) -> void:
 		return
 	var kind: String = event["event"]
 	news.tell(line, kind)
-	if SOUNDS.has(kind):
+	if SOUNDS.has(kind) and not (SOUNDS[kind] == &"cash" and delay <= 0.0 and _involves_my_cash(event)):
 		Sounds.play(SOUNDS[kind])
 	if kind in ["player_bankrupt", "match_finished"]:
 		impact.clear()
-	if kind == "card_drawn" and event.get("code") != null:
-		var drawer := int(event["player"])
-		show_card(event["code"], _data.player_name(drawer), _data.character(drawer), "%s tirou Sorte ou Revés!" % _data.player_name(drawer))
-	elif kind == "city_event":
-		show_card(event["code"], "", -1, "Evento da cidade!")
-	elif kind == "card_effect" and event.get("code") != null:
+	if kind == "city_event":
+		show_card(CardReveal.Notice.new(event["code"], "Evento da cidade!", -1, _place_of(event)))
+	elif kind == "card_effect" and Cards.face(event["code"]).family in [Cards.Family.BOOST, Cards.Family.DEFENSE]:
 		var actor := int(event["player"])
-		show_card(event["code"], _data.player_name(actor), _data.character(actor), "%s usou %s!" % [_data.player_name(actor), Cards.title(event["code"])])
+		show_card(CardReveal.Notice.new(event["code"], "%s usou uma carta!" % _data.player_name(actor), _data.character(actor)))
 	for beat: Beat in beats:
 		play(beat, str(event).hash())
+
+
+## True when the event directly changes the local player's cash right now.
+func _involves_my_cash(event: Dictionary) -> bool:
+	var kind: String = event["event"]
+	if kind in ["property_bought", "salary_paid", "refund_paid", "released_from_jail"]:
+		return int(event.get("player", -1)) == _data.me
+	if kind == "obligation_paid":
+		if int(event.get("player", -1)) == _data.me:
+			return true
+		return event.get("creditor") != null and int(event["creditor"]) == _data.me
+	return false
 
 
 func _beats(event: Dictionary) -> Array[Beat]:
@@ -171,6 +259,7 @@ func play(beat: Beat, salt: int, strength := -1) -> void:
 	cue.title = beat.title
 	cue.big = beat.big
 	table.cheer(beat.player)
+	starred.emit(beat.player, beat.occasion)
 	impact.play(cue)
 	dice.dismiss()
 	if beat.big:
@@ -194,13 +283,13 @@ func _walk(event: Dictionary, by_card: bool) -> float:
 	var from: int = event["from"]
 	var to: int = event["to"]
 	# A card may send somebody a few spaces back. More than that is a trip around.
-	var backwards := by_card and posmod(from - to, table.circuit.count) <= 3
+	var backwards := by_card and posmod(from - to, table.circuit.count) <= 6
 	return table.walk(player, from, to, backwards)
 
 
 ## The card has the whole screen to itself so every viewer sees it clearly.
-func show_card(code: String, player_name: String, character: int, headline: String) -> void:
+func show_card(notice: CardReveal.Notice) -> void:
 	impact.clear()
-	impact.wait(CARD_SECONDS)
+	impact.wait(CardReveal.LONGEST_SECONDS)
 	dice.dismiss()
-	card_layer.show_card(code, player_name, character, headline)
+	card_layer.tell(notice)

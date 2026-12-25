@@ -1,6 +1,8 @@
 """The songs of the game: samba-rock with brass, for people who are about to fool their friends.
-All of them share the theme and the key of A minor, so one may give way to another."""
+All of them share the theme and the key of A minor, so one may give way to another. The exception
+is the song of the secret cast, which lives in `baile`."""
 
+import baile
 import band as b
 
 # Voicings of the electric piano, close to each other so that the hand barely moves, and roots.
@@ -221,4 +223,4 @@ def dispute():
     return s.tape.master(-20.5, curve=b.SONG_CURVE)
 
 
-SONGS = {"menu": menu, "lobby": lobby, "match": match, "dispute": dispute}
+SONGS = {"menu": menu, "lobby": lobby, "match": match, "dispute": dispute, "sz": baile.sz}

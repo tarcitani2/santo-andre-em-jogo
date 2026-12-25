@@ -35,6 +35,8 @@ func start(crest: Crest) -> void:
 	for index: int in Places.ALL.size():
 		_jobs.append(Places.picture.bind(index))
 	for character: int in Cast.count():
+		if not Cast.is_open(character):
+			continue
 		_jobs.append(Cast.body.bind(character, true))
 		_jobs.append(Cast.scenery.bind(character))
 		_jobs.append(Cast.hero.bind(character))

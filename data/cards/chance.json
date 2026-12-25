@@ -11,15 +11,31 @@
   { "code": "flagrante", "copies": 2, "kind": "immediate", "effect": { "type": "go_to_jail" } },
   { "code": "atalho", "copies": 1, "kind": "immediate", "effect": { "type": "walk", "steps": 3 } },
   { "code": "contramao", "copies": 1, "kind": "immediate", "effect": { "type": "walk", "steps": -3 } },
+  { "code": "bilhete_premiado", "copies": 1, "kind": "immediate", "effect": { "type": "receive", "amount": 12000000 } },
+  { "code": "rodizio_na_figueiras", "copies": 1, "kind": "immediate", "effect": { "type": "pay", "amount": 11000000 } },
+  { "code": "pix_errado", "copies": 1, "kind": "immediate", "effect": { "type": "random_transfer", "amount": 8000000, "incoming": true } },
+  { "code": "golpe_do_pix", "copies": 1, "kind": "immediate", "effect": { "type": "random_transfer", "amount": 8000000, "incoming": false } },
+  { "code": "desvio_do_gps", "copies": 2, "kind": "immediate", "effect": { "type": "teleport_random" } },
+  { "code": "danca_das_cadeiras", "copies": 1, "kind": "immediate", "effect": { "type": "swap_position" } },
+  { "code": "carona_furada", "copies": 1, "kind": "immediate", "effect": { "type": "go_to_random_rival_street" } },
+  { "code": "aposta_no_calcadao", "copies": 1, "kind": "immediate", "effect": { "type": "coin_flip", "win": 15000000, "lose": 10000000 } },
 
-  { "code": "ta_no_papel", "copies": 3, "kind": "defense", "effect": { "type": "block_sabotage" } },
+  { "code": "ta_no_papel", "copies": 5, "kind": "defense", "effect": { "type": "block_sabotage" } },
+  { "code": "chumbo_trocado", "copies": 2, "kind": "defense", "effect": { "type": "counter_sabotage", "fine": 5000000 } },
   { "code": "habeas_corpus", "copies": 2, "kind": "defense", "effect": { "type": "leave_jail" } },
 
   { "code": "obra_parada", "copies": 2, "kind": "sabotage", "effect": { "type": "street", "rounds": 1, "halts_works": true } },
   { "code": "fofoca_no_bairro", "copies": 2, "kind": "sabotage", "effect": { "type": "street", "rounds": 2, "quote": -2000 } },
   { "code": "greve_na_porta", "copies": 2, "kind": "sabotage", "effect": { "type": "street", "rounds": 1, "waives_rent": true } },
   { "code": "fiscal_na_obra", "copies": 2, "kind": "sabotage", "effect": { "type": "fine_per_level", "amount": 5000000 } },
+  { "code": "pancadao_na_calcada", "copies": 1, "kind": "sabotage", "effect": { "type": "street", "rounds": 2, "quote": -3000, "rent": -5000 } },
+  { "code": "denuncia_anonima", "copies": 2, "kind": "sabotage", "effect": { "type": "send_to_jail" } },
+  { "code": "mao_boba", "copies": 2, "kind": "sabotage", "effect": { "type": "steal_card" } },
+  { "code": "pendurou_no_bar", "copies": 2, "kind": "sabotage", "effect": { "type": "drain_cash", "amount": 7500000 } },
+  { "code": "puxada_de_tapete", "copies": 1, "kind": "sabotage", "effect": { "type": "push_back", "steps": 5 } },
 
   { "code": "propaganda", "copies": 2, "kind": "advantage", "effect": { "type": "street", "rounds": 2, "rent": 5000 } },
-  { "code": "passe_livre", "copies": 2, "kind": "advantage", "effect": { "type": "free_rent" } }
+  { "code": "passe_livre", "copies": 2, "kind": "advantage", "effect": { "type": "free_rent" } },
+  { "code": "hype_no_bairro", "copies": 1, "kind": "advantage", "effect": { "type": "street", "rounds": 2, "quote": 3000, "rent": 10000 } },
+  { "code": "carona_vip", "copies": 1, "kind": "advantage", "effect": { "type": "go_to_free_street" } }
 ]

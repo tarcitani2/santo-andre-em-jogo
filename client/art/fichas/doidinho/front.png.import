@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cd1k5dypsokfu"
-path="res://.godot/imported/front.png-d580ca7c6074ef201729aa91ed79d79e.ctex"
+path.bptc="res://.godot/imported/front.png-d580ca7c6074ef201729aa91ed79d79e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/fichas/doidinho/front.png"
-dest_files=["res://.godot/imported/front.png-d580ca7c6074ef201729aa91ed79d79e.ctex"]
+dest_files=["res://.godot/imported/front.png-d580ca7c6074ef201729aa91ed79d79e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

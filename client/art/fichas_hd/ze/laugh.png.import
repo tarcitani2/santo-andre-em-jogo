@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://byeioq1glbkek"
-path="res://.godot/imported/laugh.png-ef2fbf82f5413fb50def56bcaad6a2e8.ctex"
+path.bptc="res://.godot/imported/laugh.png-ef2fbf82f5413fb50def56bcaad6a2e8.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/fichas_hd/ze/laugh.png"
-dest_files=["res://.godot/imported/laugh.png-ef2fbf82f5413fb50def56bcaad6a2e8.ctex"]
+dest_files=["res://.godot/imported/laugh.png-ef2fbf82f5413fb50def56bcaad6a2e8.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -369,6 +369,9 @@ fn the_owner_of_a_managed_room_keeps_the_seat_when_the_match_ends_without_them()
     while table.room_view(GUEST).stage == RoomStage::Match {
         now += 500;
         table.run_until(now - 500, now);
+        if table.room_view(GUEST).stage != RoomStage::Match {
+            break;
+        }
         assert!(now < 3_600_000, "the match never ended");
         let view = table.view(GUEST).clone();
         if view.turn == PlayerId(1) && table.room_view(GUEST).pause.is_none() {
@@ -430,7 +433,7 @@ fn every_character_has_one_owner() {
     assert_eq!(chosen, [4, 0, 1]);
 
     let pick = |character| RoomCommand::SetCharacter { character };
-    for refused in [4, 1, 6, 200] {
+    for refused in [4, 1, sa_protocol::CHARACTER_COUNT, 200] {
         let answer = table.send(GUEST, pick(refused), 0);
         assert_eq!(
             answer,

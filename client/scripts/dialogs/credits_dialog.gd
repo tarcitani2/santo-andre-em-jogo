@@ -31,6 +31,7 @@ func _init() -> void:
 	card.focus_x = 0.56
 	card.at_x = 0.225
 	var logo := Logo.new()
+	logo.has_plate = true
 	logo.position = Vector2(58, 74)
 	logo.size = Vector2(330, 212)
 	card.add_child(logo)
@@ -42,7 +43,7 @@ func _init() -> void:
 	for credit: Array in CREDITS:
 		_frame.body.add_child(InfoRow.create(credit[0], credit[1], credit[2]))
 	var names: Array[String] = []
-	for character: int in Cast.count():
+	for character: int in Cast.open_count():
 		names.append(Cast.title(character))
 	_frame.body.add_child(InfoRow.create("Elenco", ", ".join(names), "people"))
 	var back := SolidKey.create("Voltar ao menu", "back", close)

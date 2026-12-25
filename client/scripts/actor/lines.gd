@@ -96,12 +96,36 @@ const OWN: Dictionary[StringName, Dictionary] = {
 }
 
 
+## Small talk of the faces beside the board, one line each, at most about 26 letters. Same three
+## strengths. The harder ones only say more: they add to the lines before them.
+const TALK: Dictionary[StringName, Array] = {
+	&"think": [["Deixa eu ver…", "Hmm…", "Calma, tô pensando."], ["Peraí, tô calculando.", "É agora ou nunca…"], ["Peraí, porra, tô pensando."]],
+	&"hurry": [["Hoje ainda?", "Bora, sua vez!", "Quer uma cadeira?", "O sinal abriu!"], ["Dormiu aí, foi?", "Joga logo, meu!", "Tá esperando o trem?"], ["Joga logo, caramba!", "Anda, desgraça!"]],
+	&"excuse": [["Já vou, já vou!", "Pressa pra quê?", "Gênio não se apressa."], ["Me deixa, chato!", "Tá com pressa? Vende!"], ["Não enche o saco!"]],
+	&"bored": [["Que demora…", "Vou pegar um café.", "Alguém tem baralho?"], ["Dá tempo de um pastel.", "Criei raiz aqui.", "Me acorda na minha vez."], ["Que porre de espera…"]],
+	&"provoke": [["Essa rua vai ser minha.", "Tá com medo de mim?", "Já escolhi sua rua.", "Você joga bem. Pra perder."], ["Vai chorar no fim?", "Teu dinheiro já é meu.", "Cê é ruim nisso, hein?"], ["Vou te deixar liso, otário."]],
+	&"reply": [["Vai sonhando!", "Veremos.", "Fala menos, joga mais."], ["Tá se achando, né?", "Papo furado!", "Senta lá!"], ["Vai te catar!"]],
+	&"mock": [["Ui, essa doeu.", "Força, guerreiro!", "Quer um lencinho?"], ["Chora mais alto!", "Eu avisei, hein?", "Que fase, amigo…"], ["Se ferrou bonito!"]],
+}
+
+
+static func banter(kind: StringName, character: int, salt: int) -> String:
+	if Voices.has(character):
+		var own := Voices.talk(character, kind, Preferences.language)
+		return own[absi(salt) % own.size()]
+	var options: Array = []
+	for strength: int in clampi(Preferences.language, CLEAN, RAW) + 1:
+		options.append_array(TALK[kind][strength])
+	return options[absi(salt) % options.size()]
+
+
 ## `salt` comes from the event, so the same event always gets the same line here.
-static func pick(occasion: StringName, temper: Cast.Temper, strength: int, salt: int) -> Array[String]:
-	var options: Array = SAID[occasion][clampi(strength, CLEAN, RAW)]
+static func pick(occasion: StringName, character: int, strength: int, salt: int) -> Array[String]:
+	var is_own := Voices.has(character)
+	var options: Array = Voices.said(character, occasion, strength) if is_own else SAID[occasion][clampi(strength, CLEAN, RAW)]
 	var text: String = options[absi(salt) % options.size()]
-	if absi(salt) % 3 == 0:
-		text = OWN.get(occasion, {}).get(temper, text)
+	if absi(salt) % 3 == 0 and not is_own:
+		text = OWN.get(occasion, {}).get(Cast.temper(character), text)
 	var blocks: Array[String] = []
 	blocks.assign(text.split("|"))
 	return blocks

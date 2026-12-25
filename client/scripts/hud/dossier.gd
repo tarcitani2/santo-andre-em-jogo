@@ -94,6 +94,11 @@ func _process(_delta: float) -> void:
 		_spare.hide()
 
 
+## The sheet has just come under the mouse.
+func hush() -> void:
+	_quiet_until_ms = Time.get_ticks_msec() + QUIET_MS
+
+
 func is_quiet() -> bool:
 	return Time.get_ticks_msec() < _quiet_until_ms
 

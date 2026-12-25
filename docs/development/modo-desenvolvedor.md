@@ -20,13 +20,13 @@ Também abre com **F1** em qualquer tela de `.\dev.cmd client`. Não existe no j
 - **Velocidade**: de 10% a 100%, parar e andar um quadro. Os relógios do servidor não mudam.
 - **Situações**: mesas prontas (proposta, disputa, dívida, prisão, sabotagem, falência, vitória…). Cada clique começa do zero.
 - **Animações**: reação de cada personagem, com a força da fala, dados e todas as cartas.
-- **Telas**: cada janela da partida e cada tela do jogo.
+- **Telas**: cada janela da partida e cada tela do jogo; enfeites de Natal e Ano Novo fora da época.
 - **Mesa**: dinheiro, dono e obra das ruas, cartas, próximo dado, casa onde cair, evento, prisão, relógio e vencedor.
 - **Sons**: um botão para cada efeito.
 
 ## Passeio automático
 
-`.\dev.cmd tour` abre tudo isso sozinho e acusa erro de script ou pedido recusado. Faz parte do `check`. Com `-Windowed` salva uma foto de cada parada em `target\tour`; `-Part situacoes`, `animacoes`, `janelas`, `telas` ou `painel` faz só um pedaço, e `-Size 1920x1080` muda a janela.
+`.\dev.cmd tour` abre tudo isso sozinho e acusa erro de script ou pedido recusado. Faz parte do `check`. Com `-Windowed` salva uma foto de cada parada em `target\tour`; `-Part situacoes`, `animacoes`, `janelas`, `telas`, `elenco`, `segredo`, `epocas` ou `painel` faz só um pedaço, e `-Size 1920x1080` muda a janela.
 
 ## Acrescentar
 

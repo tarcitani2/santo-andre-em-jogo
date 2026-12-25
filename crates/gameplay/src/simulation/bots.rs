@@ -61,7 +61,9 @@ pub fn bot_answer(game: &Game, me: PlayerId, mind: Mind, rng: &mut GameRng) -> O
     }
     if game.is_under_attack() {
         let cards = game.cards_of(me);
-        let shield = cards.iter().find(|card| card.code == "ta_no_papel")?;
+        let shield = cards
+            .iter()
+            .find(|card| matches!(card.code.as_str(), "chumbo_trocado" | "ta_no_papel"))?;
         return Some(GameCommand::UseDefense { card: shield.id });
     }
     answer_debtor(game, me, rng)
@@ -367,10 +369,17 @@ fn manage(game: &Game, me: PlayerId, mind: Mind, rng: &mut GameRng) -> Option<Ga
         // Often a wrong target, which has to be refused without any harm.
         let anything: Vec<PropertyId> = game.property_ids().collect();
         let owned = random(rng, &mine).filter(|_| chance(rng, 2));
+        let rivals: Vec<PlayerId> = game
+            .public_players()
+            .iter()
+            .map(|player| player.id)
+            .filter(|&id| id != me && game.is_active(id))
+            .collect();
+        let target_player = random(rng, &rivals).filter(|_| !chance(rng, 3));
         return Some(GameCommand::PlayCard {
             card,
             target_property: owned.or_else(|| random(rng, &anything)),
-            target_player: None,
+            target_player,
         });
     }
     if mind.is_impulsive() && chance(rng, 40) {

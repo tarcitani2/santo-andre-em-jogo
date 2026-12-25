@@ -52,12 +52,32 @@ pub enum ImmediateEffect {
     Walk {
         steps: i8,
     },
+    /// Pays or receives from a random active rival.
+    RandomTransfer {
+        amount: Money,
+        incoming: bool,
+    },
+    /// Moves to a random space, skipping Chance and Start.
+    TeleportRandom,
+    /// Swaps board position with a random free active rival.
+    SwapPosition,
+    /// Jumps straight to a random rival's street without salary.
+    GoToRandomRivalStreet,
+    /// 50/50 gamble against the bank.
+    CoinFlip {
+        win: Money,
+        lose: Money,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum DefenseEffect {
     BlockSabotage,
+    /// Blocks the sabotage and charges the attacker a fine payable to the defender.
+    CounterSabotage {
+        fine: Money,
+    },
     LeaveJail,
 }
 
@@ -69,6 +89,28 @@ pub enum SabotageEffect {
     FinePerLevel {
         amount: Money,
     },
+    /// Sends a free rival straight to jail.
+    SendToJail,
+    /// Steals a random unpromised card from a rival's hand.
+    StealCard,
+    /// Forces a rival to pay the attacker.
+    DrainCash {
+        amount: Money,
+    },
+    /// Pushes a free rival backwards without triggering the landing space.
+    PushBack {
+        steps: u8,
+    },
+}
+
+impl SabotageEffect {
+    #[must_use]
+    pub const fn targets_player(self) -> bool {
+        matches!(
+            self,
+            Self::SendToJail | Self::StealCard | Self::DrainCash { .. } | Self::PushBack { .. }
+        )
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -77,6 +119,8 @@ pub enum AdvantageEffect {
     Street(StreetEffect),
     /// The next rent of whoever played it costs nothing.
     FreeRent,
+    /// Jumps straight to any unowned street without salary to buy it immediately.
+    GoToFreeStreet,
 }
 
 /// Lasts until the turn comes back `rounds` times to whoever caused it.
@@ -170,16 +214,39 @@ mod tests {
             "flagrante",
             "atalho",
             "contramao",
+            "bilhete_premiado",
+            "rodizio_na_figueiras",
+            "pix_errado",
+            "golpe_do_pix",
+            "desvio_do_gps",
+            "danca_das_cadeiras",
+            "carona_furada",
+            "aposta_no_calcadao",
             "ta_no_papel",
+            "chumbo_trocado",
             "habeas_corpus",
             "obra_parada",
             "fofoca_no_bairro",
             "greve_na_porta",
             "fiscal_na_obra",
+            "pancadao_na_calcada",
+            "denuncia_anonima",
+            "mao_boba",
+            "pendurou_no_bar",
+            "puxada_de_tapete",
             "propaganda",
             "passe_livre",
+            "hype_no_bairro",
+            "carona_vip",
         ];
         assert_eq!(codes, BTreeSet::from(expected));
+        let client_cards = include_str!("../../../client/scripts/match/cards.gd");
+        for code in &codes {
+            assert!(
+                client_cards.contains(&format!("\"{code}\": Face.new(")),
+                "missing in client/scripts/match/cards.gd: {code}"
+            );
+        }
     }
 
     #[test]

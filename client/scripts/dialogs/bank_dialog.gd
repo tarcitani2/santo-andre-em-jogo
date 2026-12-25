@@ -3,6 +3,8 @@ extends RefCounted
 ## The bank on the left, friends on the right. Every value comes ready from the server.
 
 const SIDE := Vector2(1060, 624)
+## What a friend may ask for the favour, over the whole amount.
+const INTEREST: Array[int] = [0, 5, 10, 20, 30, 50]
 const NO_STREET := 999
 
 
@@ -27,7 +29,7 @@ static func _bank(on: Control, data: MatchData, orders: Orders, modal: Modal) ->
 	if offers.is_empty():
 		card.write("O banco não empresta para você agora.", &"Strong")
 		return
-	card.write("Limite de %s, juros de %s por parcela." % [GameClient.format_money(credit["limit"]), _percent(credit["rate_bps"])], &"Small")
+	card.write("Até %s. Juros de %s para cada parcela." % [GameClient.format_money(credit["limit"]), _percent(credit["rate_bps"])], &"Small")
 	var sums: Array = []
 	for offer: Dictionary in offers:
 		if sums.is_empty() or sums[-1] != int(offer["amount"]):
@@ -41,7 +43,7 @@ static func _bank(on: Control, data: MatchData, orders: Orders, modal: Modal) ->
 			child.queue_free()
 		for offer: Dictionary in offers:
 			if int(offer["amount"]) == sums[amounts.get_selected_id()] and int(offer["installments"]) == counts.get_selected_id():
-				var plate := NoteBox.create("Uma por turno seu", "%d parcelas de %s" % [int(offer["installments"]), GameClient.format_money(offer["installment"])], "sync")
+				var plate := _bill(int(offer["installments"]), int(offer["installment"]))
 				plate.custom_minimum_size.x = 420.0
 				note.add_child(plate)
 	for choice: OptionButton in [amounts, counts]:
@@ -101,9 +103,25 @@ static func _friends(on: Control, data: MatchData, orders: Orders, friend: Varia
 	else:
 		direction.select(1)
 	var principal := MoneyField.create(100)
-	var each := MoneyField.create(40, [10, 50])
 	var count := Modal.choice(range(2, data.longest_term() + 1).map(func(number: int) -> Array: return ["%d parcelas" % number, number]))
-	count.select(1)
+	count.select(count.get_item_index(data.longest_term() / 2))
+	var interest := Modal.choice(INTEREST.map(func(share: int) -> Array: return ["sem juros" if share == 0 else "%d%% no total" % share, share]))
+	interest.select(INTEREST.find(10))
+	# Nobody does sums: the installment comes from the other three choices.
+	var installment := func() -> int:
+		var total := principal.cents() * (100 + interest.get_selected_id()) / 100
+		# Whole reais, so nobody reads cents.
+		return ceili(float(total) / count.get_selected_id() / 100.0) * 100
+	var bill := CenterContainer.new()
+	var show_bill := func() -> void:
+		for child: Node in bill.get_children():
+			child.queue_free()
+		var plate := _bill(count.get_selected_id(), installment.call())
+		plate.custom_minimum_size.x = 420.0
+		bill.add_child(plate)
+	for choice: OptionButton in [count, interest]:
+		choice.item_selected.connect(show_bill.unbind(1))
+	principal.box.value_changed.connect(show_bill.unbind(1))
 	var collateral := Modal.choice([])
 	var list_streets := func() -> void:
 		collateral.clear()
@@ -130,22 +148,29 @@ static func _friends(on: Control, data: MatchData, orders: Orders, friend: Varia
 	grid.columns = 2
 	grid.add_theme_constant_override(&"h_separation", 12)
 	grid.add_theme_constant_override(&"v_separation", 9)
-	for item: Array in [["Valor", principal], ["Em quantas", count], ["Cada uma", each], ["Garantia", collateral]]:
+	for item: Array in [["Valor", principal], ["Em quantas", count], ["Juros", interest], ["Garantia", collateral]]:
 		var label := CardBox.words(grid, item[0], &"Strong")
 		label.autowrap_mode = TextServer.AUTOWRAP_OFF
 		label.size_flags_horizontal = Control.SIZE_FILL
 		grid.add_child(item[1] as Control)
 	card.body.add_child(grid)
-	card.write("Se a parcela atrasar, quem emprestou pode ficar com a rua da garantia.", &"Small")
+	card.body.add_child(bill)
+	show_bill.call()
+	card.write("Se atrasar, quem emprestou pode ficar com a garantia.", &"Small")
 	var key := SolidKey.create("Propor", "doc", func() -> void:
 		var other := who.get_selected_id()
 		var asks := direction.get_selected_id() == 1
 		var street: Variant = null if collateral.get_selected_id() == NO_STREET else collateral.get_selected_id()
-		var terms: Array = [other if asks else data.me, data.me if asks else other, principal.cents(), count.get_selected_id(), each.cents(), street]
+		var terms: Array = [other if asks else data.me, data.me if asks else other, principal.cents(), count.get_selected_id(), installment.call(), street]
 		modal.close()
 		orders.propose_loan.callv(terms))
 	key.custom_minimum_size.y = 54.0
 	card.body.add_child(key)
+
+
+## What has to be paid at each turn, and what it all adds up to.
+static func _bill(count: int, installment: int) -> NoteBox:
+	return NoteBox.create("Devolve %s no total" % GameClient.format_money(installment * count), "%d parcelas de %s" % [count, GameClient.format_money(installment)], "sync")
 
 
 static func _percent(bps: int) -> String:

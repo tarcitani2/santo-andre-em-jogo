@@ -4,7 +4,7 @@ param(
     # Opens a real window and saves one picture of each stop to target\tour.
     [switch]$Windowed,
     [string]$Size = '1280x720',
-    [ValidateSet('', 'situacoes', 'animacoes', 'janelas', 'telas', 'painel')][string]$Part = ''
+    [ValidateSet('', 'situacoes', 'animacoes', 'janelas', 'telas', 'elenco', 'segredo', 'epocas', 'painel')][string]$Part = ''
 )
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
 
