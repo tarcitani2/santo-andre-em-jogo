@@ -14,4 +14,4 @@
 | K13 | Fechar o jogo durante uma conexão sem resposta (até 5 s) pode dar erro na saída; visto no código, não reproduzido | A ponte é descarregada com a linha de rede ainda viva | Fazer `Connection` esperar a linha, como `Search` já faz |
 | K12 | A logo e a abertura usam o brasão oficial de Santo André | Símbolo do município pode ter regra própria de uso | Publicado na 0.3.0 com a pessoa avisada. Conferir com a prefeitura |
 | K14 | A Nova Limp é uma empresa real no tabuleiro | Nome de terceiro num jogo público | A pessoa disse em 25/12/2026 que os donos autorizaram. Trocar em `data/board/santo-andre.json` se mudarem de ideia |
-| K15 | Os SZ Boys são amigos de verdade: rosto, nome e apelido num repositório público | Imagem de terceiros; o segredo também fica à vista no código | A pessoa disse em 25/12/2026 que todos autorizaram. As pranchas originais ficam fora do git |
+| K15 | Os SZ Boys são amigos de verdade: rosto, nome e apelido num repositório público | Imagem de terceiros; o segredo também fica à vista no código | A pessoa disse em 25/12/2026 que todos autorizaram. As pranchas originais também estão no git, a pedido dela |

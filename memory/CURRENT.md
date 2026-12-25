@@ -15,7 +15,7 @@ Primeiro jogo real em 25/12: 2 pessoas pelo Radmin VPN (v0.3.0), após liberar o
 
 ## Fora do git
 
-Trailer em `docs/trailer/` (não publicado) e as pranchas originais dos SZ Boys. Cópia em `.claude/worktrees/agent-abc8e555efead8f3e`: só apagar com a pessoa.
+Trailer em `docs/trailer/` (não publicado). Cópia em `.claude/worktrees/agent-abc8e555efead8f3e`: só apagar com a pessoa.
 
 ## Próximos passos
 
