@@ -1,8 +1,8 @@
 # Estado atual
 
-**26/12/2026 · Santo André em Jogo · v0.5.1, pronta e ainda não publicada**
+**26/12/2026 · Santo André em Jogo · v0.5.1 publicada**
 
-A 0.5.0 está no ar. Nela, o rosto do Zé do Pastel some quando ele comemora; a 0.5.1 corrige. **Protocolo 7:** quem está na 0.5.0 não entra, mas o jogo oferece a atualização.
+A 0.5.1 está no ar desde 26/12. **Protocolo 7:** quem está na 0.5.0 não entra na sala, mas o jogo oferece a atualização ao abrir.
 
 ## O que a 0.5.1 traz
 
@@ -16,12 +16,14 @@ A 0.5.0 está no ar. Nela, o rosto do Zé do Pastel some quando ele comemora; a 
 
 Testes, clippy, passeios (inclusive `trem`) e `e2e -Train`: quatro jogos na mesma máquina viram o trem juntos. A cena roda a mais de 200 quadros por segundo numa RX 5700 XT; vídeo integrado não foi medido.
 
+Depois de publicar, uma cópia da 0.5.0 instalada foi montada como 0.5.1 pelo código do próprio jogo, baixando 7,6 MB do GitHub em 14 s, com todos os arquivos conferidos. A troca dos arquivos com o jogo fechado só tem teste automático.
+
 ## Fora do git
 
 Trailer em `docs/trailer/` (não publicado). Cópia em `.claude/worktrees/agent-abc8e555efead8f3e`: só apagar com a pessoa.
 
 ## Próximos passos
 
-1. Publicar a 0.5.1, quando a pessoa pedir: será a primeira atualização de verdade pelo jogo.
-2. Na release, subir também `atualizacao.json` e o `.pedacos`, senão ninguém recebe o aviso.
-3. Visto em campo: 8 pessoas numa partida da 0.5.0, rodada 34, em 26/12. Falta: SmartScreen, vídeo integrado e a atualização vinda do GitHub.
+1. Ouvir de quem atualizar: se o aviso apareceu, se a troca funcionou e como foi o trem numa partida de verdade.
+2. Em toda release, subir junto `atualizacao.json` e o `.pedacos`, senão ninguém recebe o aviso.
+3. Falta conferir: duas redes, SmartScreen, vídeo integrado e expulsar com gente de verdade.
