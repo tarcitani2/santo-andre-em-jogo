@@ -22,6 +22,7 @@ const DECK_TALL := 0.2
 ## The square of the station: pool in front, clock tower, a train arriving and some trees.
 static func city() -> MeshKit:
 	var kit := MeshKit.new()
+	kit.takes_snow = true
 	kit.ink = INK
 	kit.box(Vector3.ZERO, Vector3(4.7, 0.03, 1.95), GROUND)
 	kit.ink = 0.0
@@ -38,12 +39,15 @@ static func city() -> MeshKit:
 
 
 static func _pool(kit: MeshKit) -> void:
+	# The water is not white, even in December.
+	kit.takes_snow = false
 	kit.ink = INK * 0.7
 	kit.box(Vector3(-0.65, 0.03, 0.62), Vector3(1.9, 0.025, 0.46), CREAM)
 	kit.ink = 0.0
 	kit.box(Vector3(-0.65, 0.05, 0.62), Vector3(1.76, 0.012, 0.34), Color("4d93b8"))
 	kit.box(Vector3(-0.95, 0.056, 0.56), Vector3(0.6, 0.01, 0.025), Color("a9d6e6"))
 	kit.box(Vector3(-0.35, 0.056, 0.68), Vector3(0.8, 0.01, 0.025), Color("a9d6e6"))
+	kit.takes_snow = true
 
 
 static func _station(kit: MeshKit) -> void:

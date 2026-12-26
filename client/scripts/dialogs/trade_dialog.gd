@@ -12,6 +12,7 @@ const PERKS: Array[Dictionary] = [
 ]
 const TITLES: Dictionary[Mode, String] = {Mode.OFFER: "Negociar", Mode.COUNTER: "Contraproposta", Mode.COVER: "Eu cubro!", Mode.SALE: "Anunciar venda"}
 const EMBLEMS: Dictionary[Mode, StringName] = {Mode.OFFER: &"trade", Mode.COUNTER: &"trade", Mode.COVER: &"megaphone", Mode.SALE: &"megaphone"}
+const HONOR := "Quem oferece tem que honrar: vale por uma rodada inteira e, se faltar dinheiro na hora de fechar, vira dívida."
 const SUBMITS: Dictionary[Mode, String] = {Mode.OFFER: "Publicar proposta", Mode.COUNTER: "Enviar contraproposta", Mode.COVER: "Entrar na disputa", Mode.SALE: "Publicar anúncio"}
 
 var cash: MoneyField
@@ -78,6 +79,9 @@ func _start(on: Node, about: Dictionary) -> void:
 	_left = _side(line)
 	_right = _side(line)
 	_sentence = _modal.sentence()
+	if _mode != Mode.SALE:
+		var warning := CardBox.words(_modal.frame.body, HONOR, &"Small")
+		warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	submit = _modal.keys([["Cancelar", "back", _modal.close], [SUBMITS[_mode], "megaphone", _submit, SolidKey.Tone.RED if _mode == Mode.COVER else SolidKey.Tone.GOLD]])[1]
 	_fill(about.get("property", MatchData.NOBODY))
 
@@ -285,7 +289,15 @@ func _say() -> void:
 	var is_broke := cash.is_over() or change.is_over()
 	if is_broke:
 		_sentence.text = "Você só tem %s. Baixe o valor para enviar." % GameClient.format_money(_data.my_cash())
-	submit.disabled = wants.is_empty() or is_broke
+	# Who covers has to beat the money on the table, or put something else with it.
+	var extras := (deal["gives"] as Dictionary).merged({"cash": 0}, true)
+	var is_low := _mode == Mode.COVER and cash.cents <= _highest_bid() and _data.describe_side(extras).is_empty()
+	if is_low and not is_broke:
+		_sentence.text = "O maior lance é %s. Para cobrir, tem que passar disso." % GameClient.format_money(_highest_bid())
+	var is_out := _mode in [Mode.OFFER, Mode.SALE] and _data.proposals_left() == 0
+	if is_out:
+		_sentence.text = Messages.of("proposal_limit")
+	submit.disabled = wants.is_empty() or is_broke or is_low or is_out
 
 
 func _submit() -> void:

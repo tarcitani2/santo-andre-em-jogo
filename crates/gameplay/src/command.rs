@@ -1,6 +1,7 @@
 use sa_contracts::{Pass, Terms};
 use sa_domain::{
-    CardId, ListingId, Money, NegotiationId, OfferId, PlayerId, PropertyId, ProposalId, RequestId,
+    CardId, ListingId, LoanId, Money, NegotiationId, OfferId, PlayerId, PropertyId, ProposalId,
+    RequestId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -69,6 +70,10 @@ pub enum GameCommand {
     SellBuilding {
         property: PropertyId,
     },
+    /// Hands a street or company to the bank for less than it is worth.
+    SellProperty {
+        property: PropertyId,
+    },
     /// Asks the owner of `neighbor` to allow works on `property`. The fee may be zero, and
     /// `pass` offers visits without rent to a property of the sender.
     RequestPermit {
@@ -102,6 +107,11 @@ pub enum GameCommand {
     /// Takes money from the bank, to pay one installment at the start of each turn.
     Borrow {
         amount: Money,
+        installments: u8,
+    },
+    /// Pays the next installments of a loan before they are due.
+    PayAhead {
+        loan: LoanId,
         installments: u8,
     },
     /// Sent by either side. Only the other one can sign it.

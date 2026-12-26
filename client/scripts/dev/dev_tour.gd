@@ -13,6 +13,8 @@ const STUCK_SECONDS := 6.0
 const TABLE_TAB := 3
 const BLIND_PACE := 6.0
 const GLANCE := 0.12
+## In beats.
+const SWEEP := 0.02
 
 var _refusals: Array[String] = []
 var _count := 0
@@ -36,7 +38,7 @@ func _ready() -> void:
 func _walk() -> void:
 	# Without a real window there is nowhere to put the panel, but it is still built.
 	_dev.show_panel(_sees)
-	var parts: Dictionary[String, Callable] = {"situacoes": _visit_situations, "animacoes": _visit_pictures, "janelas": _visit_dialogs, "telas": _visit_screens, "elenco": _visit_cast, "segredo": _visit_secret, "epocas": _visit_seasons, "painel": _visit_panel}
+	var parts: Dictionary[String, Callable] = {"situacoes": _visit_situations, "animacoes": _visit_pictures, "janelas": _visit_dialogs, "telas": _visit_screens, "elenco": _visit_cast, "segredo": _visit_secret, "trem": _visit_train, "epocas": _visit_seasons, "uso": _visit_use, "painel": _visit_panel}
 	for part: String in parts:
 		if DevMode.argument(PART_FLAG) in ["", part]:
 			await parts[part].call()
@@ -166,6 +168,74 @@ func _visit_cast() -> void:
 
 
 ## The code of the menu, typed as somebody would, and some moments of what it opens.
+## The Christmas train, moment by moment, and then what it leaves on the board.
+func _visit_train() -> void:
+	await _dev.play_situation(DevSituations.find("Mesa com oito"))
+	await _dev.wait(0.5 if _sees else GLANCE)
+	var before: int = _dev.data().view["time_left_ms"] if _dev.data().view.get("time_left_ms") != null else 0
+	_dev.run([DevSteps.train(true)])
+	await _until(func() -> bool: return _dev.table.train_scene() != null, "the train")
+	var show := _dev.table.train_scene()
+	show.is_frozen = true
+	for beat: float in [0.6, 2.2, 3.6, 4.6, 6.0, 7.3, 8.6, 10.5, 12.4, 13.6, 14.6, 16.6, 18.0, 19.5, 20.5, 22.0, 23.5, 24.6, 25.6, 26.3, 26.8, 27.2, 28.2, 28.9, 30.0, 31.7]:
+		if _is_wanted("Trem %04.1f" % beat):
+			show.seek(beat)
+			await _stop("Trem %04.1f" % beat, 0.25)
+	await _sweep(show)
+	show.is_frozen = false
+	show.seek(TrainShow.LENGTH - 0.5)
+	await _until(func() -> bool: return _dev.table.train_scene() == null, "the end of the show")
+	var gifts := _dev.data().gifts()
+	_expect(gifts.size() == 16, "there are %d presents for eight people" % gifts.size())
+	_expect(_dev.table.table_view.table.gifts.spaces().size() == gifts.size(), "the board does not show every present")
+	await _stop("Trem, presentes na mesa", 0.8)
+	# The clock of the server comes back when everybody has seen it.
+	await _until(func() -> bool: return _dev.data().view.get("time_left_ms") == null or int(_dev.data().view["time_left_ms"]) <= before, "the clock")
+	await _dev.wait(16.0)
+	for type: String in ["cash", "works", "rents", "card", "coal", "golden"]:
+		_dev.run([DevSteps.gift(type)])
+		await _dev.wait(0.3)
+		await _stop("Trem, presente %s" % type, 0.6)
+		_dev.table.card_layer.clear()
+		_dev.table.impact.clear()
+	_dev.run([DevSteps.train(false)])
+	await _until(func() -> bool: return _dev.table.train_scene() != null, "the train to come back")
+	show = _dev.table.train_scene()
+	show.is_frozen = true
+	for beat: float in [0.7, 2.5, 5.0, 7.0, 8.4, 9.5]:
+		show.seek(beat)
+		await _stop("Trem de volta %04.1f" % beat, 0.25)
+	await _sweep(show)
+	show.is_frozen = false
+	show.seek(TrainShow.BACK_LENGTH - 0.3)
+	await _until(func() -> bool: return _dev.table.train_scene() == null, "the end of the goodbye")
+	await _stop("Trem, mesa limpa", 0.5)
+	_expect(_dev.table.table_view.table.gifts.spaces().is_empty(), "the train forgot a present")
+	# Whoever asked for less movement sees it from above, without a shake or a flash.
+	var was_calm := Preferences.calm
+	Preferences.calm = true
+	_dev.run([DevSteps.train(true)])
+	await _until(func() -> bool: return _dev.table.train_scene() != null, "the calm train")
+	show = _dev.table.train_scene()
+	show.is_frozen = true
+	for beat: float in [6.0, 14.0, 25.5, 29.5]:
+		show.seek(beat)
+		await _stop("Trem calmo %04.1f" % beat, 0.25)
+	await _sweep(show)
+	show.is_frozen = false
+	show.seek(TrainShow.LENGTH - 0.3)
+	await _until(func() -> bool: return _dev.table.train_scene() == null, "the end of the calm show")
+	Preferences.calm = was_calm
+
+
+## Moment by moment, as close as the frames of a real show: what is wrong for an instant does not
+## appear in a picture.
+func _sweep(show: TrainScene) -> void:
+	for step: int in int(show.length() / SWEEP):
+		show.seek(step * SWEEP)
+		await get_tree().process_frame
+
+
 func _visit_secret() -> void:
 	for fault: String in Voices.faults():
 		_fail(fault)
@@ -216,7 +286,8 @@ func _visit_secret() -> void:
 	_expect((_dev.main.get("menu") as MenuScreen).is_bare(), "it did not go back to the menu")
 	# Who asked for less movement goes straight to the end.
 	Preferences.calm = true
-	_type(SecretCode.KEYS)
+	# The same code on a keyboard without good arrows.
+	_type([KEY_W, KEY_W, KEY_S, KEY_S, KEY_D, KEY_A, KEY_SPACE, KEY_ENTER] as Array[Key])
 	show = _dev.main.get("secret") as SecretReveal
 	_expect(show != null and show.beat >= SecretParty.KEYS_AT, "the calm one is not at the end")
 	await _stop("Segredo sem movimento", 0.4)
@@ -224,6 +295,217 @@ func _visit_secret() -> void:
 	await _until(func() -> bool: return _dev.main.get("secret") == null, "the calm way out")
 	Preferences.calm = false
 	Preferences.secret_cast = false
+
+
+## What people asked for after playing, done with the keyboard and the mouse as they do it.
+func _visit_use() -> void:
+	await _type_amounts()
+	await _build_where_it_stopped()
+	await _skip_who_is_slow()
+	await _answer_a_cover()
+	await _look_at_a_full_table()
+	await _watch_the_draw()
+	await _sell_to_the_bank()
+	await _pay_before_the_time()
+	await _end_the_wait()
+	await _keep_the_foot_in_order()
+
+
+func _type_amounts() -> void:
+	await _dev.play_situation(DevSituations.find(DevMode.HOME))
+	_dev.table.open_dialog(&"trade", {"owner": DevSituations.BIA, "property": 17})
+	await _dev.wait(0.3)
+	var dialog := _dev.table.trade_dialog()
+	var line := dialog.cash.get("_input") as LineEdit
+	var shows := func(text: String, what: String) -> void:
+		# The line tells what changed at the end of the frame.
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_expect(line.text == text and dialog.cash.cents == int(text.replace("R$ ", "").replace(".", "")) * MoneyField.CENTS, "%s left '%s'" % [what, line.text])
+	line.grab_focus()
+	line.select_all()
+	_write_letters("123456")
+	await shows.call("R$ 123.456", "typing")
+	_type([KEY_BACKSPACE, KEY_BACKSPACE] as Array[Key])
+	await shows.call("R$ 1.234", "erasing")
+	# Right after the point: there is no digit there, so the one before it goes.
+	line.caret_column = 5
+	_type([KEY_BACKSPACE] as Array[Key])
+	await shows.call("R$ 234", "erasing over the point")
+	line.caret_column = line.text.length()
+	_write_letters("567,89")
+	await shows.call("R$ 234.567", "typing cents")
+	line.select_all()
+	_write_letters("abc")
+	await shows.call("R$ 0", "typing letters")
+	for key: SolidKey in dialog.cash.find_children("*", "SolidKey", true, false):
+		key.pressed.emit()
+	# Taking away stops at zero, so -100, -50, +50 and +100 leave 150.
+	await shows.call("R$ 150.000", "the four keys")
+	line.select_all()
+	_write_letters(str(_dev.data().my_cash() / MoneyField.CENTS + 1))
+	await _dev.wait(0.1)
+	_expect(dialog.submit.disabled, "an offer above the balance could be sent")
+	await _stop("Uso, sem saldo", 0.4)
+	line.select_all()
+	_write_letters(str(_dev.data().my_cash() / MoneyField.CENTS))
+	await _dev.wait(0.1)
+	_expect(not dialog.submit.disabled, "an offer of the whole balance was refused")
+	dialog.submit.pressed.emit()
+	await _until(func() -> bool: return not _dev.data().negotiations().is_empty(), "the offer")
+
+
+func _build_where_it_stopped() -> void:
+	var desk := _dev.table.desk
+	await _dev.play_situation(DevSituations.find(DevMode.HOME))
+	_expect(desk.second_button.word.is_empty(), "there was a key to build before stopping anywhere")
+	await _dev.play_situation(DevSituations.find("Parei na minha rua"))
+	await _until(func() -> bool: return desk.second_button.word == "CONSTRUIR" and not desk.is_quiet(), "the key to build")
+	desk.second_button.pressed.emit()
+	await _stop("Uso, construir", 0.5)
+	_dev.table.orders.build(9, "commercial")
+	await _until(func() -> bool: return _dev.data().level(9) == 1, "the works")
+	await _dev.wait(0.2)
+	_expect(desk.second_button.word.is_empty(), "there was a second work in the same turn")
+
+
+func _skip_who_is_slow() -> void:
+	var desk := _dev.table.desk
+	await _dev.play_situation(DevSituations.find("Demorou demais"))
+	await _until(func() -> bool: return desk.main_button.word == "PULAR A VEZ" and not desk.is_quiet(), "the key to skip")
+	desk.main_button.pressed.emit()
+	await _until(func() -> bool: return _dev.data().turn() == DevSituations.CAIO, "the next turn")
+
+
+## Whoever loses the lead can answer at once: nothing large over the keys.
+func _answer_a_cover() -> void:
+	var table := _dev.table
+	await _dev.play_situation(DevSituations.find("Cobriram a minha oferta"))
+	await _until(func() -> bool: return table.impact.is_busy(), "the scene of the cover")
+	_expect(not table.impact.is_large(), "a large scene hid the key of who lost the lead")
+	await _stop("Uso, responder", 0.4)
+	await _until(func() -> bool: return not table.desk.is_quiet(), "the keys")
+	table.desk.main_button.pressed.emit()
+	await _until(func() -> bool: return table.trade_dialog() != null, "the window to answer")
+	_expect(table.trade_dialog().cash.cents == 800 * MoneyField.THOUSAND, "it did not start from the highest offer")
+
+
+## Every face inside its card, and nobody over the news at the foot.
+func _look_at_a_full_table() -> void:
+	await _dev.play_situation(DevSituations.find("Mesa com oito"))
+	await _dev.wait(0.3)
+	var people := _dev.table.people
+	_expect(people.get_child_count() == 7, "somebody is missing on a full table")
+	for card: SeatCard in people.get_children():
+		var face := card.find_children("*", "Portrait", true, false)[0] as Control
+		_expect(card.get_global_rect().encloses(face.get_global_rect()), "a face goes out of its card")
+	_expect(not people.get_children()[-1].get_global_rect().intersects(_dev.table.news.get_global_rect()), "the people are over the news")
+
+
+## The light runs, stops on whoever really has the turn and leaves the table free.
+func _watch_the_draw() -> void:
+	await _dev.show_screen(&"starter")
+	var draw := _dev.table.starter_draw()
+	if draw == null:
+		_fail("there was no draw")
+		return
+	var turn := _dev.data().turn()
+	_expect(draw.starter_name() == ("Você" if turn == _dev.data().me else _dev.data().player_name(turn)), "the light will stop on somebody else")
+	var has_landed: Array[bool] = [false]
+	draw.landed.connect(func() -> void: has_landed[0] = true)
+	await _stop("Uso, sorteio correndo", 1.1)
+	await _until(func() -> bool: return has_landed[0], "the light to stop")
+	await _stop("Uso, sorteio", 0.7)
+	await _until(func() -> bool: return _dev.table.starter_draw() == null, "the draw to leave")
+
+
+func _sell_to_the_bank() -> void:
+	await _dev.play_situation(DevSituations.find("Devo e não tenho"))
+	await _until(func() -> bool: return _dev.data().phase_kind() == "awaiting_payment", "the debt")
+	var before := _dev.data().my_cash()
+	var price := _dev.data().bank_price(9)
+	_dev.table.open_dialog(&"bank_sale", 9)
+	await _stop("Uso, vender ao banco", 0.5)
+	var keys := _dev.table.dialogs.find_children("*", "SolidKey", true, false)
+	_expect(not (keys[-1] as SolidKey).disabled, "what was chosen could not be sold")
+	(keys[-1] as SolidKey).pressed.emit()
+	await _until(func() -> bool: return _dev.data().owner_of(9) == MatchData.NOBODY, "the sale")
+	_expect(_dev.data().my_cash() == before + price, "the bank paid something else")
+
+
+func _pay_before_the_time() -> void:
+	await _dev.play_situation(DevSituations.find("Empréstimos correndo"))
+	await _until(func() -> bool: return not _dev.data().my_loans().is_empty(), "the loans")
+	var tab := _dev.table.mine.debt_tab
+	_expect(tab.visible, "nothing on my card tells that I owe")
+	_expect(not _dev.table.people.get_global_rect().intersects(tab.get_global_rect()), "the tab of the debts is over the others")
+	await _stop("Uso, dívidas no banco", 0.5)
+	for child: Node in _dev.table.dialogs.get_children():
+		child.queue_free()
+	await _stop("Uso, aba da dívida", 0.4)
+	tab.pressed.emit()
+	await _stop("Uso, suas dívidas", 0.5)
+	var loan := PayAheadDialog._loan(_dev.data(), null)
+	var before := _dev.data().my_cash()
+	var owed := int(loan["balance"])
+	_dev.table.open_dialog(&"pay_ahead", loan["id"])
+	await _dev.wait(0.2)
+	var dialog := _dev.table.dialogs.get_children()[-1]
+	var count := dialog.find_children("*", "OptionButton", true, false)[0] as OptionButton
+	count.select(count.item_count - 1)
+	count.item_selected.emit(count.selected)
+	await _stop("Uso, adiantar parcelas", 0.5)
+	(dialog.find_children("*", "SolidKey", true, false)[-1] as SolidKey).pressed.emit()
+	await _until(func() -> bool: return _dev.data().my_loans().all(func(item: Dictionary) -> bool: return item["id"] != loan["id"]), "the end of the loan")
+	_expect(_dev.data().my_cash() == before - owed, "it cost something else")
+
+
+## Whoever opened the room does not have to wait for whoever dropped.
+func _end_the_wait() -> void:
+	await _dev.play_situation(DevSituations.find("Alguém paga mais?"))
+	await _dev.show_pause(DevSituations.BIA)
+	var desk := _dev.table.desk
+	_expect(desk.main_button.word == "SEGUIR SEM ESPERAR" and not desk.main_button.disabled, "the host has to wait")
+	await _stop("Uso, seguir sem esperar", 0.5)
+	# A key that has just become something else is deaf for a moment.
+	await _until(func() -> bool: return not desk.is_quiet(), "the key to listen")
+	desk.second_button.pressed.emit()
+	await _stop("Uso, expulsar", 0.5)
+	_dev.table.dialogs.get_children()[-1].queue_free()
+	await _dev.show_pause(DevSituations.BIA)
+	_dev.table.open_dialog(&"cover", _dev.data().hot_negotiation())
+	await _dev.wait(0.2)
+	var cover := _dev.table.trade_dialog()
+	_expect(cover != null and cover.submit.disabled, "a cover that beats nothing may be sent")
+	await _stop("Uso, cobrir", 0.5)
+
+
+## Two tools at each side of what is being said, never over it, whatever it is.
+func _keep_the_foot_in_order() -> void:
+	var desk := _dev.table.desk
+	for title: String in ["Meio de jogo, minha vez", "Demorou demais", "Estou preso", "Parei na minha rua", "Alguém paga mais?"]:
+		await _dev.play_situation(DevSituations.find(title))
+		await _dev.wait(Drawer.LINGER + Drawer.SECONDS + 0.4)
+		var said := Rect2()
+		for part: Control in desk.moment.get_children():
+			if part.visible:
+				said = part.get_global_rect() if said.size == Vector2.ZERO else said.merge(part.get_global_rect())
+		var left := 0
+		for key: ToolKey in desk.tools.find_children("*", "ToolKey", true, false):
+			var place := key.get_global_rect()
+			_expect(not place.intersects(said), "%s: %s is over the row of the moment" % [title, key.word])
+			_expect(Rect2(Vector2.ZERO, _dev.table.size).encloses(place), "%s: %s goes out of the screen" % [title, key.word])
+			left += int(place.get_center().x < said.get_center().x)
+		_expect(left == 2, "%s: %d tools at the left" % [title, left])
+		await _stop("Uso, rodapé %d" % (_count + 1), 0.1)
+
+
+func _write_letters(text: String) -> void:
+	for letter: String in text:
+		var event := InputEventKey.new()
+		event.unicode = letter.unicode_at(0)
+		event.pressed = true
+		get_tree().root.push_input(event)
 
 
 ## What each party leaves on the table. The days of each one are tested with the rules.

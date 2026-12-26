@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use sa_domain::{LogicalTime, PlayerId};
+use sa_domain::{LogicalTime, Money, PlayerId};
 use sa_gameplay::{Game, GameCommand, GameEvent, Phase};
 use sa_protocol::{MatchStart, PauseView, RoomError, ServerMessage};
 
@@ -17,6 +17,9 @@ pub(super) const BOT_PACE_MS: u64 = AUTOPILOT_PACE_MS;
 /// With nobody connected, a standalone server ends after this long. A managed room waits
 /// for as long as the host's game stays open.
 const ABANDONED_AFTER_MS: u64 = 10 * 60_000;
+/// How long everybody watches the Christmas train come, and leave. Nobody loses time to it.
+const TRAIN_ARRIVES_MS: u64 = 16_000;
+const TRAIN_LEAVES_MS: u64 = 5_000;
 
 pub(super) struct Play {
     pub(super) game: Game,
@@ -27,6 +30,10 @@ pub(super) struct Play {
     /// What the table waits for, and since when in match time.
     decision: (u32, PlayerId, Phase),
     decision_since: LogicalTime,
+    /// When the dispute that holds the table started. That time is not of whoever is in turn.
+    window_since: Option<LogicalTime>,
+    /// The whole table watches something until then.
+    hold_until: Option<WallMs>,
     /// Whether the room already knows that it may vote.
     skip_announced: bool,
     pub(super) skip_votes: BTreeSet<PlayerId>,
@@ -64,8 +71,10 @@ impl Play {
             running_since: Some(now),
         };
         Self {
-            decision: (game.round(), game.turn(), game.phase()),
+            decision: decision_of(&game),
             decision_since: LogicalTime::default(),
+            window_since: None,
+            hold_until: None,
             skip_announced: false,
             skip_votes: BTreeSet::new(),
             game,
@@ -82,12 +91,19 @@ impl Play {
     /// Starts counting again when the table waits for something else. Offers and conversation do
     /// not count as a decision. Returns whether a vote was cut short.
     fn note_decision(&mut self, now: WallMs) -> bool {
-        let decision = (self.game.round(), self.game.turn(), self.game.phase());
+        let time = self.time(now);
+        if self.game.window_is_open() {
+            self.window_since.get_or_insert(time);
+        } else if let Some(since) = self.window_since.take() {
+            self.decision_since = self.decision_since.plus(since.millis_until(time));
+        }
+        let decision = decision_of(&self.game);
         if decision == self.decision {
             return false;
         }
         self.decision = decision;
-        self.decision_since = self.time(now);
+        self.decision_since = time;
+        self.window_since = self.window_since.map(|_| time);
         self.skip_votes.clear();
         std::mem::take(&mut self.skip_announced)
     }
@@ -95,6 +111,24 @@ impl Play {
     fn skip_from(&self) -> LogicalTime {
         self.decision_since.plus(LONG_DECISION_MS)
     }
+
+    const fn is_held(&self, now: WallMs) -> bool {
+        matches!(self.hold_until, Some(until) if until > now)
+    }
+}
+
+/// What the table waits for. Asking for installments or for a discount is still the same debt,
+/// or whoever owes could go on asking and never run out of time.
+fn decision_of(game: &Game) -> (u32, PlayerId, Phase) {
+    let phase = match game.phase() {
+        Phase::AwaitingPayment { mut debt } => {
+            debt.proposed_installments = None;
+            debt.amount = Money::ZERO;
+            Phase::AwaitingPayment { debt }
+        }
+        phase => phase,
+    };
+    (game.round(), game.turn(), phase)
 }
 
 impl Room {
@@ -108,7 +142,11 @@ impl Room {
         if self.seats.iter().any(|seat| seat.id != me && !seat.ready) {
             return Err(RoomError::NotReady.code());
         }
-        let players: Vec<PlayerId> = self.seats.iter().map(|seat| seat.id).collect();
+        let mut players: Vec<PlayerId> = self.seats.iter().map(|seat| seat.id).collect();
+        // Whoever opened the room has the first seat. Chance says who plays first, and the others
+        // follow in the order of the table.
+        let first = (self.entropy)() % players.len() as u64;
+        players.rotate_left(usize::try_from(first).unwrap_or(0));
         let seed = (self.entropy)();
         let content = Arc::clone(&self.content);
         let game = Game::new(content, self.goals, &players, seed).map_err(|error| error.code())?;
@@ -159,6 +197,15 @@ impl Room {
             self.output.push_back(Output::Shutdown);
             return;
         }
+        let show_is_over = self
+            .play
+            .as_mut()
+            .and_then(|play| play.hold_until.take_if(|until| *until <= now))
+            .is_some();
+        if show_is_over {
+            // The countdowns stood still meanwhile. Everybody gets the right ones.
+            self.publish(Vec::new(), now);
+        }
         let Some(play) = self.play.as_mut() else {
             return;
         };
@@ -183,7 +230,8 @@ impl Room {
     #[must_use]
     pub fn next_deadline(&self, now: WallMs) -> Option<WallMs> {
         let play = self.play.as_ref()?;
-        if play.clock.running_since.is_none() && self.waiting_for(now).is_none() {
+        let is_held = play.is_held(now);
+        if play.clock.running_since.is_none() && !is_held && self.waiting_for(now).is_none() {
             // The pause ended while another event was being handled.
             return Some(now);
         }
@@ -205,10 +253,12 @@ impl Room {
             .filter(|_| play.clock.running_since.is_some());
         let skip = play.clock.running_since.and(Some(play.skip_from()));
         let skip = skip
-            .filter(|_| !play.skip_announced)
+            .filter(|_| !play.skip_announced && !play.game.window_is_open())
             .map(|at| now + play.clock.now(now).millis_until(at));
         let abandoned = self.abandoned_at();
+        let hold = play.hold_until.filter(|_| is_held);
         pauses
+            .chain(hold)
             .chain(skip)
             .chain(window)
             .chain(autopilot)
@@ -221,7 +271,7 @@ impl Room {
     pub(super) fn refresh_pause(&mut self, now: WallMs) -> bool {
         let waiting = self.waiting_for(now).is_some();
         self.play.as_mut().is_some_and(|play| {
-            let changed = play.clock.set_running(!waiting, now);
+            let changed = play.clock.set_running(!waiting && !play.is_held(now), now);
             if changed {
                 play.last_step = now;
             }
@@ -303,6 +353,9 @@ impl Room {
     pub(super) fn slow_player(&self, now: WallMs) -> Option<PlayerId> {
         let play = self.play.as_ref()?;
         play.clock.running_since?;
+        if play.game.window_is_open() {
+            return None;
+        }
         (play.time(now) >= play.skip_from()).then(|| play.game.turn())
     }
 
@@ -391,6 +444,15 @@ impl Room {
             self.output.push_back(Output::Send(link, Box::new(message)));
         }
         let vote_ended = play.note_decision(now);
+        let hold = events.iter().find_map(|event| match event {
+            GameEvent::GiftTrainArrived { .. } => Some(TRAIN_ARRIVES_MS),
+            GameEvent::GiftTrainLeft { .. } => Some(TRAIN_LEAVES_MS),
+            _ => None,
+        });
+        if let Some(hold) = hold {
+            play.hold_until = Some(now + hold);
+            play.clock.set_running(false, now);
+        }
         if matches!(play.game.phase(), Phase::Finished { .. }) {
             self.return_to_lobby(now);
         } else if vote_ended {

@@ -213,11 +213,18 @@ impl Negotiation {
         if terms.receives.assets() != self.subject {
             return Err(ContractError::DifferentSubject);
         }
+        // A cover that is worse than another, or the same, only wins time.
+        if self.offers.iter().any(|offer| offer.terms.honors(&terms)) {
+            return Err(ContractError::LowerBid);
+        }
         let rival = self
             .offers
             .iter_mut()
             .find(|offer| offer.buyer == buyer && offer.id != Self::OPENING_OFFER);
         if let Some(rival) = rival {
+            if !terms.honors(&rival.terms) {
+                return Err(ContractError::LowerBid);
+            }
             rival.terms = terms;
             rival.version += 1;
             return Ok(rival.id);
@@ -365,7 +372,7 @@ mod tests {
     fn deadline_accepts_9_9_seconds_and_rejects_10_1() {
         let mut deal = in_window();
         assert!(
-            deal.intervene(BIA, cash_for_street(1), LogicalTime(9_900))
+            deal.intervene(BIA, cash_for_street(300_001), LogicalTime(9_900))
                 .is_ok()
         );
         for late in [10_000, 10_100] {
@@ -387,11 +394,11 @@ mod tests {
             },
             "never shorter"
         );
-        deal.intervene(BIA, cash_for_street(1), LogicalTime(9_900))
+        deal.intervene(BIA, cash_for_street(300_001), LogicalTime(9_900))
             .unwrap();
         deal.extend_window(LogicalTime(24_900), 20_000);
         assert!(
-            deal.intervene(GUSTAVO, cash_for_street(2), LogicalTime(24_000))
+            deal.intervene(GUSTAVO, cash_for_street(300_002), LogicalTime(24_000))
                 .is_ok()
         );
         deal.extend_window(LogicalTime(39_000), 20_000);
@@ -437,10 +444,10 @@ mod tests {
     fn a_rival_can_raise_without_adding_a_second_entry() {
         let mut deal = in_window();
         let first = deal
-            .intervene(BIA, cash_for_street(1), LogicalTime(1))
+            .intervene(BIA, cash_for_street(300_001), LogicalTime(1))
             .unwrap();
         let second = deal
-            .intervene(BIA, cash_for_street(2), LogicalTime(2))
+            .intervene(BIA, cash_for_street(300_002), LogicalTime(2))
             .unwrap();
         assert_eq!(first, second);
         deal.close_window(DEADLINE);
@@ -449,6 +456,23 @@ mod tests {
             Err(ContractError::StaleVersion)
         );
         assert!(deal.choose(JOAO, first, 2).is_ok());
+    }
+
+    #[test]
+    fn a_cover_has_to_beat_something() {
+        let mut deal = in_window();
+        for reais in [1, 300_000] {
+            assert_eq!(
+                deal.intervene(BIA, cash_for_street(reais), LogicalTime(1)),
+                Err(ContractError::LowerBid)
+            );
+        }
+        deal.intervene(BIA, cash_for_street(400_000), LogicalTime(1))
+            .unwrap();
+        assert_eq!(
+            deal.intervene(BIA, cash_for_street(350_000), LogicalTime(2)),
+            Err(ContractError::LowerBid)
+        );
     }
 
     #[test]
@@ -464,11 +488,11 @@ mod tests {
     fn a_broken_offer_leaves_the_others_and_never_reuses_its_id() {
         let mut deal = in_window();
         let bia = deal
-            .intervene(BIA, cash_for_street(1), LogicalTime(1))
+            .intervene(BIA, cash_for_street(300_001), LogicalTime(1))
             .unwrap();
         assert_eq!(deal.withdraw_broken(|offer| offer.buyer == BIA).len(), 1);
         let pedro = deal
-            .intervene(PEDRO, cash_for_street(2), LogicalTime(2))
+            .intervene(PEDRO, cash_for_street(300_002), LogicalTime(2))
             .unwrap();
         assert_ne!(bia, pedro);
 
@@ -519,7 +543,7 @@ mod tests {
         let mut sale =
             Negotiation::from_sale(NegotiationId(1), JOAO, GUSTAVO, terms, DEADLINE).unwrap();
         assert!(
-            sale.intervene(BIA, cash_for_street(1), LogicalTime(1))
+            sale.intervene(BIA, cash_for_street(300_001), LogicalTime(1))
                 .is_ok()
         );
         assert_eq!(sale.close_window(DEADLINE), WindowOutcome::AwaitingOwner);
@@ -540,9 +564,10 @@ mod tests {
         deal.counter(JOAO, 1, generous.clone()).unwrap();
         deal.accept(GUSTAVO, 2, DEADLINE).unwrap();
         assert_eq!(
-            deal.intervene(BIA, cash_for_street(1), LogicalTime(1)),
+            deal.intervene(BIA, cash_for_street(300_001), LogicalTime(1)),
             Err(ContractError::DifferentSubject)
         );
+        generous.gives.cash = cash_for_street(300_001).gives.cash;
         assert!(deal.intervene(BIA, generous, LogicalTime(1)).is_ok());
     }
 

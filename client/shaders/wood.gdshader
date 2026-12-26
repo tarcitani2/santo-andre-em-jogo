@@ -3,11 +3,14 @@
 shader_type spatial;
 render_mode unshaded;
 
+#include "night.gdshaderinc"
+
 uniform vec4 light_wood : source_color = vec4(0.69, 0.45, 0.24, 1.0);
 uniform vec4 dark_wood : source_color = vec4(0.56, 0.34, 0.17, 1.0);
 /// Half of the board, for its shadow.
 uniform vec2 board = vec2(5.0, 4.0);
 varying vec2 at;
+varying vec3 world;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5);
@@ -22,6 +25,7 @@ float noise(vec2 p) {
 
 void vertex() {
 	at = VERTEX.xz;
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
@@ -41,5 +45,5 @@ void fragment() {
 	paint *= mix(0.5, 1.0, smoothstep(0.0, 0.05, max(away.x, away.y)));
 	// Darker toward the edges of the table, to rest the eye on the board.
 	paint *= mix(1.0, 0.66, smoothstep(5.0, 13.0, length(at * vec2(0.8, 1.0))));
-	ALBEDO = paint;
+	ALBEDO = at_night(paint, world);
 }

@@ -4,12 +4,14 @@ param(
     [ValidateSet(2, 3)][int]$Clients = 3,
     # Opens real windows and saves screenshots to target\e2e.
     [switch]$Windowed,
+    # Goes on until the Christmas train comes. Only in its season.
+    [switch]$Train,
     # Tests an exported game instead of the project.
     [string]$GameExe = ''
 )
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
 
-$TimeoutSeconds = 110
+$TimeoutSeconds = if ($Train) { 300 } else { 110 }
 $folder = Join-Path $RepoRoot ("target\e2e\{0}clients-{1}-{2}" -f $Clients, (Get-Date -Format 'HHmmss'), $PID)
 New-Item -ItemType Directory -Force $folder | Out-Null
 
@@ -25,6 +27,7 @@ foreach ($role in $roles) {
     $arguments = $engineArgs
     if ($Windowed) { $arguments += @('--disable-vsync', '--resolution', '1280x720', '--position', "$(40 + 60 * $column),$(40 + 40 * $column)") }
     $arguments += @('--', "--e2e=$role", "`"--e2e-dir=$folder`"", "--e2e-clients=$Clients")
+    if ($Train) { $arguments += '--e2e-train' }
     $process = Start-Process $exe $arguments -PassThru `
         -RedirectStandardOutput "$folder\$role.log" -RedirectStandardError "$folder\$role.err"
     $null = $process.Handle  # Keeps the exit code available after the process ends.

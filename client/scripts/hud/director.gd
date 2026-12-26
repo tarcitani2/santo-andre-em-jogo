@@ -9,11 +9,11 @@ const RAW_EVERY_MS := 45_000
 ## Between the end of a walk and the card that it brings.
 const CARD_PAUSE := 0.15
 const SOUNDS: Dictionary[String, StringName] = {
-	"property_bought": &"cash", "obligation_paid": &"cash", "refund_paid": &"cash", "salary_paid": &"cash", "offer_published": &"poster",
+	"property_bought": &"cash", "obligation_paid": &"cash", "refund_paid": &"cash", "salary_paid": &"cash", "property_sold_to_bank": &"cash", "offer_published": &"poster",
 	"sale_published": &"poster", "offer_countered": &"poster", "rival_offer": &"poster", "window_opened": &"whistle", "deal_closed": &"stamp",
 	"negotiation_closed": &"refused", "player_bankrupt": &"bankrupt", "match_finished": &"victory", "building_raised": &"stamp",
 	"attack_opened": &"whistle", "attack_blocked": &"stamp", "attack_landed": &"refused", "sent_to_jail": &"cell", "released_from_jail": &"cash",
-	"city_event": &"siren", "loan_signed": &"stamp", "foreclosed": &"refused", "card_drawn": &"card",
+	"city_event": &"siren", "loan_signed": &"stamp", "loan_paid_ahead": &"stamp", "foreclosed": &"refused", "card_drawn": &"card",
 }
 
 
@@ -92,6 +92,11 @@ func perform(events: Array, data: MatchData) -> void:
 				if code != null:
 					has_card = has_card or event.get("code") != null
 					_show_drawn(code, event, _price(events, index), _is_draw_cost(events, index, code, int(event["player"])), delay)
+			"gift_opened":
+				var seconds := table.seconds_until_passing(int(event["space"]))
+				table.gifts.expect(int(event["space"]))
+				_open_box(event, seconds)
+				_tell(event, maxf(delay, table.seconds_until_arrival()))
 			"player_moved" when has_card:
 				# First everybody reads the card, and then it does what it says.
 				table.hold(int(event["player"]))
@@ -102,6 +107,17 @@ func perform(events: Array, data: MatchData) -> void:
 				_tell(event, delay)
 			_:
 				_tell(event, maxf(delay, table.seconds_until_arrival()))
+
+
+## The box bursts when the pawn goes over it. What was inside is told when the walk is over.
+func _open_box(event: Dictionary, seconds: float) -> void:
+	var session := _session
+	if seconds > 0.0:
+		await get_tree().create_timer(seconds).timeout
+	if session != _session or not is_inside_tree():
+		return
+	Sounds.play(&"gift")
+	table.gifts.open(int(event["space"]))
 
 
 ## The card that is in my hand now and was not before, or nothing.
@@ -177,6 +193,15 @@ func _tell(event: Dictionary, delay: float) -> void:
 		impact.clear()
 	if kind == "city_event":
 		show_card(CardReveal.Notice.new(event["code"], "Evento da cidade!", -1, _place_of(event)))
+	elif kind == "gift_opened":
+		var who := int(event["player"])
+		var inside: Dictionary = event["gift"]
+		var verdict := ""
+		if inside.has("amount"):
+			verdict = "%s %s" % ["Paga" if inside["type"] == "coal" else "Recebe", GameClient.short_money(inside["amount"])]
+		elif inside.has("property"):
+			verdict = _data.property_short(inside["property"])
+		show_card(CardReveal.Notice.new("gift_" + String(inside["type"]), "%s abriu um presente!" % _data.player_name(who), _data.character(who), verdict, false, inside["type"] == "coal"))
 	elif kind == "card_effect" and Cards.face(event["code"]).family in [Cards.Family.BOOST, Cards.Family.DEFENSE]:
 		var actor := int(event["player"])
 		show_card(CardReveal.Notice.new(event["code"], "%s usou uma carta!" % _data.player_name(actor), _data.character(actor)))
@@ -205,11 +230,12 @@ func _beats(event: Dictionary) -> Array[Beat]:
 		"rival_offer":
 			var id: int = event["negotiation"]
 			var displaced: int = _last_buyers.get(id, MatchData.NOBODY)
-			# Whoever lost the lead sees their own face. The others see who dared, then the loser.
+			# Whoever lost the lead sees their own face, small: the clock is running and nothing may be
+			# over the key that answers. The others see who dared, then the loser.
 			if displaced != _data.me:
 				add.call(event["buyer"], &"covers", true, "cobriu a oferta")
 			if displaced != event["buyer"]:
-				add.call(displaced, &"outbid", displaced == _data.me, "perdeu a dianteira")
+				add.call(displaced, &"outbid", false, "perdeu a dianteira")
 			_last_buyers[id] = event["buyer"]
 		"deal_closed":
 			add.call(event["buyer"], &"buys", true, "fechou negócio")
@@ -222,6 +248,13 @@ func _beats(event: Dictionary) -> Array[Beat]:
 					add.call(_last_buyers.get(event["negotiation"], MatchData.NOBODY), &"was_refused", false, "levou um não")
 		"property_bought":
 			add.call(event["player"], &"buys", false, "comprou do banco")
+		"gift_opened":
+			if event["gift"]["type"] == "street":
+				add.call(event["player"], &"wins", true, "ganhou uma rua")
+			elif event["gift"]["type"] == "coal":
+				add.call(event["player"], &"was_refused", false, "ganhou carvão")
+		"deal_owed":
+			add.call(event["player"], &"in_debt", true, "ofereceu e não tinha")
 		"obligation_paid":
 			var creditor: Variant = event["creditor"]
 			if creditor == null and _is_tax(event):

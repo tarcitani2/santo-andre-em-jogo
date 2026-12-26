@@ -160,66 +160,53 @@ fn without_rivals_the_deal_closes_by_itself_once() {
 }
 
 #[test]
-fn t06_money_spent_before_the_confirmation_cancels_only_that_offer() {
+fn t06_money_spent_before_the_confirmation_does_not_undo_the_offer() {
     let (mut game, owner, property) = match_with_owner();
     let [buyer, rival, _] = others(owner);
-    // The buyer promises everything in two disputes over the same cash.
-    let all = game.balance(buyer).cents() / 100;
+    // The rival covers by one real, and the owner prefers the first one all the same.
+    let cash = game.balance(buyer).min(game.balance(rival));
+    let promised = cash.cents() / 100 - 1;
     let publish = GameCommand::PublishOffer {
         owner,
-        terms: cash_offer(all, property),
+        terms: cash_offer(promised, property),
     };
     game.handle(buyer, publish, T0).unwrap();
-    game.handle(
-        owner,
-        GameCommand::AcceptOffer {
-            negotiation: DEAL,
-            version: 1,
-        },
-        T0,
-    )
-    .unwrap();
-    game.handle(
-        rival,
-        GameCommand::Intervene {
-            negotiation: DEAL,
-            terms: cash_offer(1, property),
-        },
-        T0,
-    )
-    .unwrap();
+    let accept = GameCommand::AcceptOffer {
+        negotiation: DEAL,
+        version: 1,
+    };
+    game.handle(owner, accept, T0).unwrap();
+    let cover = GameCommand::Intervene {
+        negotiation: DEAL,
+        terms: cash_offer(promised + 1, property),
+    };
+    game.handle(rival, cover, T0).unwrap();
     game.advance(LogicalTime(20_000));
 
     // While the owner thinks, the buyer's cash shrinks: rolling is allowed again.
-    let start = game.balance(buyer);
-    play_until(&mut game, |game| game.balance(buyer) < start);
-    let holder = owner_of(&game, property);
-    let cash = game.balance(owner);
+    play_until(&mut game, |game| game.balance(buyer) < money(promised));
+    let (left, cash) = (game.balance(buyer), game.balance(owner));
     let choice = GameCommand::ChooseOffer {
         negotiation: DEAL,
         offer: OfferId(0),
         version: 1,
     };
     let events = game.handle(owner, choice, LogicalTime(40_000)).unwrap();
-    assert_eq!(
-        events,
-        [GameEvent::OfferExpired {
-            negotiation: DEAL,
-            offer: OfferId(0),
-            buyer
-        }]
-    );
-    assert_eq!(owner_of(&game, property), holder);
-    assert_eq!(game.balance(owner), cash);
-
-    // The rival did nothing wrong, so the owner can still sell to them.
-    let choice = GameCommand::ChooseOffer {
-        negotiation: DEAL,
-        offer: OfferId(1),
-        version: 1,
+    assert!(matches!(events[0], GameEvent::DealClosed { .. }));
+    let missing = money(promised).checked_sub(left).unwrap();
+    let owed = GameEvent::DealOwed {
+        player: buyer,
+        creditor: owner,
+        amount: missing,
     };
-    game.handle(owner, choice, LogicalTime(21_000)).unwrap();
-    assert_eq!(owner_of(&game, property), Some(rival));
+    assert_eq!(events[1], owed);
+    // The street changes hands, everything that was in the pocket goes, and the rest is a debt.
+    assert_eq!(owner_of(&game, property), Some(buyer));
+    assert_eq!(game.balance(buyer), Money::ZERO);
+    assert_eq!(game.balance(owner), cash.checked_add(left).unwrap());
+    let bills = game.view_for(buyer, T0).my_bills;
+    assert!(bills.iter().any(|it| it.amount == missing), "{bills:?}");
+    game.check_invariants().unwrap();
 }
 
 #[test]

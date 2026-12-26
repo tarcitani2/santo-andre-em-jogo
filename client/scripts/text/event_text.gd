@@ -31,7 +31,7 @@ static func describe(event: Dictionary, data: MatchData) -> String:
 		"estate_paid":
 			return "O banco vendeu o que era de %s e pagou %s para %s." % [who, _money(event), data.name_of(event["creditor"])]
 		"player_removed":
-			return "%s saiu da mesa por votação." % who
+			return "%s saiu da mesa. O que tinha voltou para o banco." % who
 		"player_joined":
 			return "%s chegou no meio da partida e já entrou na roda." % who
 		"turn_skipped":
@@ -40,9 +40,45 @@ static func describe(event: Dictionary, data: MatchData) -> String:
 			return "%s venceu a partida!" % data.player_name(event["winner"])
 		"city_event":
 			return "%s! %s" % [Cards.title(event["code"]), Cards.face(event["code"]).rule]
+		"gift_train_arrived":
+			return "O Trem de Natal passou e deixou %d presentes no tabuleiro!" % (event["gifts"] as Array).size()
+		"gift_opened":
+			return "%s abriu um presente: %s." % [who, gift(event, data)]
+		"gift_train_left":
+			return _describe_farewell(event, data)
+		"rent_covered":
+			return "O banco pagou os %s que %s devia em %s." % [_money(event), who, data.property_short(event["property"])]
+		"deal_owed":
+			return "%s ofereceu mais do que tinha. O negócio vale, e agora deve %s para %s." % [who, _money(event), data.name_of(event["creditor"])]
 		"city_event_ended":
 			return "%s acabou." % Cards.title(event["code"])
 	return _describe_deal(event, data) if event.has("negotiation") else _describe_rest(event, data, who)
+
+
+## What came out of the box, in a few words.
+static func gift(event: Dictionary, data: MatchData) -> String:
+	var inside: Dictionary = event["gift"]
+	match String(inside["type"]):
+		"cash":
+			return GameClient.short_money(inside["amount"])
+		"works":
+			return "obra nível %d em %s" % [int(inside["level"]), data.property_short(inside["property"])]
+		"rents":
+			return "%d aluguéis por conta do banco" % int(inside["visits"])
+		"card":
+			return "uma carta para a mão"
+		"coal":
+			return "carvão, e uma conta de %s" % GameClient.short_money(inside["amount"])
+	return "a chave de %s" % data.property_short(inside["property"])
+
+
+static func _describe_farewell(event: Dictionary, data: MatchData) -> String:
+	var names: Array[String] = []
+	for id: int in event["consoled"]:
+		names.append(data.player_name(id))
+	if names.is_empty():
+		return "O Trem de Natal foi embora. Todo mundo ganhou alguma coisa."
+	return "O Trem de Natal foi embora. Panetone e %s para quem ficou sem: %s." % [_money(event), ", ".join(names)]
 
 
 static func _describe_deal(event: Dictionary, data: MatchData) -> String:
@@ -86,12 +122,16 @@ static func _describe_rest(event: Dictionary, data: MatchData, who: String) -> S
 			return "%s ergueu obra nível %d em %s." % [who, event["level"], data.property_short(event["property"])]
 		"building_sold":
 			return "%s vendeu um nível da obra em %s." % [who, data.property_short(event["property"])]
+		"property_sold_to_bank":
+			return "%s vendeu %s ao banco por %s." % [who, data.property_short(event["property"]), GameClient.short_money(event["price"])]
 		"permit_requested":
 			return "%s pediu licença para construir em %s." % [data.player_name(event["from"]), data.property_short(event["property"])]
 		"permit_answered":
 			return "%s %s a obra em %s." % [data.player_name(event["by"]), "liberou" if event["accepted"] else "negou", data.property_short(event["property"])]
 		"bank_loan_taken":
 			return "%s pegou dinheiro com o banco." % who
+		"loan_paid_ahead":
+			return ("%s quitou a dívida com %s." if event["settled"] else "%s adiantou parcelas para %s.") % [who, data.name_of(event["creditor"])]
 		"loan_proposed":
 			return "%s e %s estão conversando sobre dinheiro." % [lender, borrower]
 		"loan_refused":

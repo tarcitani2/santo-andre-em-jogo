@@ -10,9 +10,11 @@ mod jail;
 mod negotiation;
 mod removal;
 mod sales;
+mod talks;
 #[cfg(test)]
 mod tests;
 mod trade;
+mod train;
 mod turn;
 mod valuation;
 mod victory;
@@ -40,6 +42,8 @@ use dues::Claim;
 pub use dues::Debt;
 use hand::{Attack, Mark};
 use sales::Listing;
+use talks::Talks;
+use train::Trip;
 pub use works::Building;
 
 /// Open proposals of each kind that one player may have at the same time.
@@ -83,6 +87,8 @@ struct Player {
     hand: Vec<CardId>,
     /// Rents already paid by cards.
     free_rents: u8,
+    /// Rents that the bank pays, thanks to a present.
+    gift_rents: u8,
     /// Installments not paid on time. The bank charges more because of them.
     late_installments: u32,
 }
@@ -97,6 +103,7 @@ impl Player {
             jailed: None,
             hand: Vec::new(),
             free_rents: 0,
+            gift_rents: 0,
             late_installments: 0,
         }
     }
@@ -106,7 +113,8 @@ impl Player {
 struct Title {
     owner: Option<PlayerId>,
     building: Option<Building>,
-    /// Neighbouring streets whose owners allowed works here. Never revoked.
+    /// Neighbouring streets whose owners allowed works here. It lasts while none of the two
+    /// streets changes hands.
     permits: BTreeSet<PropertyId>,
     marks: Vec<Mark>,
     /// Partners and their part of the rent, in basis points.
@@ -145,6 +153,11 @@ pub struct Game {
     permit_requests: Vec<PermitRequest>,
     loans: Vec<Loan>,
     loan_proposals: Vec<LoanProposal>,
+    talks: Talks,
+    /// The Christmas train, when the match has it.
+    trip: Option<Trip>,
+    /// One present per turn, however far the pawn goes.
+    has_gift: bool,
     /// Shared by everything that needs an identifier.
     next_id: u32,
 }
@@ -177,6 +190,9 @@ impl Game {
             attack: None,
             event_deck: Deck::new(copies, &mut rng),
             active_events: Vec::new(),
+            trip: Trip::plan(&content, seats.len(), &mut rng),
+            has_gift: false,
+            talks: Talks::default(),
             rng,
             round: 1,
             turn: first,
@@ -294,6 +310,9 @@ impl Game {
             GameCommand::SellBuilding { property } => {
                 self.sell_building(actor, property, &mut events)
             }
+            GameCommand::SellProperty { property } => {
+                self.sell_to_bank(actor, property, &mut events)
+            }
             GameCommand::RequestPermit {
                 property,
                 neighbor,
@@ -332,6 +351,9 @@ impl Game {
                 amount,
                 installments,
             } => self.borrow(actor, amount, installments, &mut events),
+            GameCommand::PayAhead { loan, installments } => {
+                self.pay_ahead(actor, loan, installments, &mut events)
+            }
             GameCommand::ProposeLoan {
                 lender,
                 borrower,
@@ -457,7 +479,7 @@ impl Game {
                 removed: player.was_removed,
                 jailed: player.jailed,
                 cards: u8::try_from(player.hand.len()).unwrap_or(u8::MAX),
-                next_rent_free: player.free_rents > 0,
+                next_rent_free: player.free_rents > 0 || player.gift_rents > 0,
                 neighborhoods: self.whole_neighborhoods(player.id),
             })
             .collect()
@@ -480,6 +502,8 @@ impl Game {
                     can_build: !build_options.is_empty(),
                     build_options,
                     sell_value: title.building.map(|_| self.level_refund(id)),
+                    bank_price: (is_mine && !self.is_mortgaged(id))
+                        .then(|| self.bank_price(id).unwrap_or_default()),
                     permits: title.permits.iter().copied().collect(),
                     missing_permits: self
                         .missing_permits(viewer, id)
@@ -535,6 +559,7 @@ impl Game {
         }
         self.check_loan_invariants()?;
         self.check_card_invariants()?;
+        self.check_gift_invariants()?;
         for player in self.players.iter().filter(|player| player.is_out) {
             if !self.balance(player.id).is_zero() {
                 return Err(format!("{:?} left and still has cash", player.id));

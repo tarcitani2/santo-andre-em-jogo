@@ -289,6 +289,8 @@ static func _picture(character: int, file: String, otherwise: String, large: boo
 			_pictures[png] = _take(png)
 			return _pictures[png]
 	var path := FOLDER % [_slug(character), file]
+	if stem == "joy" and not ResourceLoader.exists(path):
+		return _picture(character, "cheer.webp", otherwise, large)
 	return _kept(path if ResourceLoader.exists(path) else FOLDER % [_slug(character), otherwise])
 
 

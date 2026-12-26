@@ -8,7 +8,7 @@ use std::net::{Shutdown, TcpStream, ToSocketAddrs};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use sa_protocol::{
     ClientMessage, Entry, FrameDecoder, IDLE_TIMEOUT_MS, MAX_SERVER_FRAME, PING_INTERVAL_MS,
@@ -116,6 +116,24 @@ impl Connection {
             self.next_seq = self.next_seq.max(last_seq + 1);
         }
         event
+    }
+}
+
+impl Connection {
+    /// Says goodbye and closes. Whoever joins the thread waits at most `patience` for the server to
+    /// hear it.
+    pub fn leave(mut self, patience: Duration) -> thread::JoinHandle<()> {
+        self.send(RoomCommand::Leave);
+        thread::spawn(move || {
+            let limit = Instant::now() + patience;
+            loop {
+                let left = limit.saturating_duration_since(Instant::now());
+                match self.incoming.recv_timeout(left) {
+                    Ok(ConnectionEvent::Closed(_)) | Err(_) => return,
+                    Ok(_) => {}
+                }
+            }
+        })
     }
 }
 

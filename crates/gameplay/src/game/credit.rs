@@ -6,6 +6,7 @@
 use sa_domain::{BasisPoints, LoanId, Money, MoneyError, PlayerId, PropertyId, ProposalId};
 use sa_economy::{Account, Loan, credit_limit, with_interest};
 
+use super::talks::{Promised, Subject};
 use super::victory::total;
 use super::{Game, MAX_OPEN_PROPOSALS, Outcome};
 use crate::{CreditOffer, CreditView, GameEvent, LoanProposal, LoanView, RuleError};
@@ -63,6 +64,9 @@ impl Game {
         if mine.count() >= MAX_OPEN_PROPOSALS {
             return Err(RuleError::TooManyOffers.into());
         }
+        let other = if actor == lender { borrower } else { lender };
+        self.check_not_refused(actor, other, &Subject::Loan)?;
+        self.count_proposal(actor)?;
         if terms.principal.is_zero() || terms.installment.is_zero() {
             return Err(RuleError::InvalidAmount.into());
         }
@@ -81,6 +85,7 @@ impl Game {
             lender,
             borrower,
         });
+        self.promise(actor, Promised::Loan(terms.id));
         self.loan_proposals.push(terms);
         Ok(())
     }
@@ -110,6 +115,7 @@ impl Game {
         }
         self.loan_proposals.retain(|item| item.id != proposal);
         if !accept {
+            self.note_refusal(terms.by, actor, Subject::Loan);
             events.push(GameEvent::LoanRefused { proposal });
             return Ok(());
         }
@@ -136,6 +142,42 @@ impl Game {
         Ok(())
     }
 
+    /// The interest was fixed when the loan was signed, so paying before gives no discount: it
+    /// frees the next turns and, at the end, the collateral.
+    pub(super) fn pay_ahead(
+        &mut self,
+        actor: PlayerId,
+        id: LoanId,
+        installments: u8,
+        events: &mut Vec<GameEvent>,
+    ) -> Outcome {
+        self.check_management(actor)?;
+        let loan = *self
+            .loans
+            .iter()
+            .find(|loan| loan.id == id && loan.borrower == actor)
+            .ok_or(RuleError::NotYourDebt)?;
+        if installments == 0 || u32::from(installments) > loan.remaining() {
+            return Err(RuleError::InvalidInstallments.into());
+        }
+        // Somebody may be about to buy this credit as it is.
+        if self.is_in_dispute(|terms| {
+            terms.gives.loans.contains(&id) || terms.receives.loans.contains(&id)
+        }) {
+            return Err(RuleError::WindowOpen.into());
+        }
+        let amount = loan.cost_of(installments)?;
+        let creditor = loan.lender.map_or(Account::Bank, Account::Player);
+        self.pay(Account::Player(actor), creditor, amount)?;
+        self.reduce_loan(Some(id), amount);
+        events.push(GameEvent::LoanPaidAhead {
+            player: actor,
+            creditor: loan.lender,
+            settled: amount == loan.balance,
+        });
+        Ok(())
+    }
+
     pub(super) fn withdraw_loan(
         &mut self,
         actor: PlayerId,
@@ -145,6 +187,7 @@ impl Game {
         if self.loan_proposal(proposal)?.by != actor {
             return Err(RuleError::NotYourCredit.into());
         }
+        self.check_may_withdraw(actor, Promised::Loan(proposal))?;
         self.loan_proposals.retain(|item| item.id != proposal);
         events.push(GameEvent::LoanRefused { proposal });
         Ok(())
@@ -155,7 +198,10 @@ impl Game {
         let (valid, broken) = std::mem::take(&mut self.loan_proposals)
             .into_iter()
             .partition(|terms| {
-                matches!(self.check_loan(terms), Ok(()) | Err(RuleError::WindowOpen))
+                matches!(
+                    self.check_loan(terms),
+                    Ok(()) | Err(RuleError::WindowOpen | RuleError::MustHonor)
+                )
             });
         self.loan_proposals = valid;
         events.extend(
@@ -259,10 +305,7 @@ impl Game {
             return Err(RuleError::Mortgaged);
         }
         // Otherwise someone could escape from a sale by mortgaging the street.
-        if self.is_in_dispute(|terms| terms.mentions(collateral)) {
-            return Err(RuleError::WindowOpen);
-        }
-        Ok(())
+        self.check_not_tied(|terms| terms.mentions(collateral))
     }
 
     fn loan_proposal(&self, id: ProposalId) -> Result<LoanProposal, RuleError> {

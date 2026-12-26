@@ -149,6 +149,22 @@ A fala ocupa o lugar do nome dentro do próprio cartão, então nunca cobre outr
 
 A carta fica na tela pelo tempo de leitura (até 11 s), com uma barra, e um clique ou Enter fecha. Diz o efeito, o valor em dinheiro e, se vai para a mão, **quando** e **em quem** se usa (`Cards.usage`). A que vai para a mão só aparece para o dono. O peão espera a leitura antes de andar. Se começa uma disputa, a carta sai na hora. Em `HandDialog` a tecla diz por que não dá para usar agora, e `TargetDialog` mostra os alvos possíveis e a jogada em palavras.
 
+## O Trem de Natal
+
+![O trem na mesa](trem.jpg)
+
+Mesmo princípio do segredo: `TrainShow.play(batida)` põe cada peça no lugar daquele instante, então qualquer momento pode ser fotografado com `.\scripts\tour.ps1 -Windowed -Part trem`. A tabela de batidas está no começo de `train_show.gd` e de `tools/music/trem.py`: mudou um tempo num lado, mude no outro.
+
+| Peça | O que faz |
+|---|---|
+| `TrainModel` | Locomotiva, vagões, trilho e caixas, em `MeshKit` |
+| `TrainShow` | O trilho, o voo, as luzes, a neve, a cidade em volta e a câmera |
+| `TrainTitles` | Barras de cinema, barulhos, o Seu Tonho e o nome |
+| `TrainScene` | Música, relógio e a troca com a interface |
+| `GiftBoxes` | As caixas no tabuleiro, fora da cena |
+
+A noite vem de `shaders/night.gdshaderinc` (`scene_night` e `scene_lamp`), usada por tudo que fica na mesa; a neve, de `scene_snow`, só onde a peça foi feita com `takes_snow`. Com movimento reduzido a câmera fica em cima e o trem dá a volta sem tremor nem clarão. Há um só clarão.
+
 ## Câmera e ritmo
 
 As obras (`Works`) têm uma forma por tipo e crescem com o nível; o último ganha ouro no topo. Ficam inclinadas para a câmera, que olha quase de cima, e tomam o lugar do desenho da casa.
@@ -224,7 +240,7 @@ Cores e camadas da moldura ficam em `Frame.BORDERS`: mudar ali muda todas as jan
 
 `Modal` junta moldura, conteúdo que rola e teclas no pé. Com `hugs`, a janela só tem a altura do que está escrito. Dourado é a ação principal, creme a alternativa e vermelho o que é disputa ou não tem volta. Um ícone de `Icons` já serve de desenho do título. São as peças dos menus com a disposição combinada; a pessoa ainda pode mandar artes próprias.
 
-**Gaveta** (`Drawer`): uma ponta da folha fica sempre na tela, para mostrar que há mais. Ela entra sozinha quando há o que ler ou responder (compra minha, depois que o peão chega; proposta para mim; disputa; sabotagem; dívida minha ou comigo; casa clicada) e sai quando acaba. Quem puxa sem motivo a mantém aberta até empurrar. Fechada com algo pendente, a aba fica vermelha. `Desk.reason()` decide o motivo. Com ela fechada, o tabuleiro cresce, e as ferramentas vão para o lado dele quando isso o deixa maior (`MatchScreen._lay_out`).
+**Gaveta** (`Drawer`): uma ponta da folha fica sempre na tela, para mostrar que há mais. Ela entra sozinha quando há o que ler ou responder (compra minha, depois que o peão chega; proposta para mim; disputa; sabotagem; dívida minha ou comigo; casa clicada) e sai quando acaba. Quem puxa sem motivo a mantém aberta até empurrar. Fechada com algo pendente, a aba fica vermelha. `Desk.reason()` decide o motivo. Com ela fechada, o tabuleiro cresce, e as ferramentas vão para os lados da mensagem de vez, duas e duas; com a folha aberta, ficam numa fila embaixo (`Desk.arrange`).
 
 **Folha da direita** (`Dossier`): o que se lê vem de cima para baixo, as teclas ficam juntas embaixo e o número que importa vai no pé. Se não couber tudo, o desenho da rua sai antes de a folha rolar.
 

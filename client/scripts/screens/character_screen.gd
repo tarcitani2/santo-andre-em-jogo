@@ -15,6 +15,7 @@ var _sheet := CastSheet.new()
 var _back: SolidKey
 var _called := -1
 var _call_in := 0.0
+var _from_room := false
 
 
 func _ready() -> void:
@@ -38,12 +39,14 @@ func _ready() -> void:
 
 ## `taken` are the characters of the others in the room, if there is one.
 func open(taken: Array[int], from_room := false) -> void:
+	_from_room = from_room
 	_back.word = "Voltar para a sala" if from_room else "Voltar ao menu"
 	_called = -1
 	_stage.clear()
 	_sheet.deal(Preferences.character, taken)
 	show()
 	_bring(Preferences.character)
+	Music.play(Music.CASTING)
 	MenuSounds.play(&"character")
 
 
@@ -98,4 +101,5 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _finish() -> void:
 	Preferences.save()
 	hide()
+	Music.play(Music.LOBBY if _from_room else Music.MENU)
 	done.emit()

@@ -29,7 +29,7 @@ static func permit(on: Node, data: MatchData, orders: Orders, about: Dictionary)
 	gift.add_child(visits)
 	gift.add_child(where)
 	card.body.add_child(gift)
-	card.write("A licença é para sempre, mesmo se a rua mudar de dono. Para construir, você ainda precisa parar na rua.", &"Small")
+	card.write("A licença vale até uma das duas ruas mudar de dono. Para construir, você ainda precisa parar na rua.", &"Small")
 	modal.body.add_child(card)
 	var ask := modal.keys([["Cancelar", "back", modal.close], ["Pedir licença", "doc", func() -> void:
 		var sum := fee.cents

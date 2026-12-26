@@ -10,6 +10,8 @@ signal closed
 const NOTICE_SECONDS := 3.4
 const WORD_SECONDS := 0.24
 const LONGEST_SECONDS := 11.0
+## There may be many presents in a row, and each one says a single thing.
+const GIFT_SECONDS := 4.2
 ## A click that was meant for something else does not count.
 const DEAF_SECONDS := 0.5
 const EXIT_SECONDS := 0.24
@@ -60,6 +62,8 @@ func tell(notice: Notice) -> void:
 
 ## How long this card stays if nobody touches it.
 static func seconds_for(notice: Notice) -> float:
+	if Cards.face(notice.code).family == Cards.Family.GIFT:
+		return GIFT_SECONDS
 	var words := Cards.face(notice.code).rule.split(" ").size() + notice.headline.split(" ").size()
 	for item: Array in Cards.usage(notice.code):
 		words += String(item[1]).split(" ").size()

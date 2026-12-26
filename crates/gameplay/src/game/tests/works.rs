@@ -80,9 +80,13 @@ fn t03_works_need_the_permit_of_every_other_owner() {
         Err(RuleError::MissingPermit.into())
     );
 
-    // Caio refuses first and changes his mind.
+    // Caio refuses first and changes his mind when there is something in it for him.
     game.run(CAIO, answer(requests[1], false)).unwrap();
-    game.run(ANA, ask(mine, caios, Money::ZERO)).unwrap();
+    assert_eq!(
+        game.run(ANA, ask(mine, caios, Money::ZERO)),
+        Err(RuleError::JustRefused.into())
+    );
+    game.run(ANA, ask(mine, caios, money(1))).unwrap();
     let request = game.permit_requests[0].id;
     game.run(CAIO, answer(request, true)).unwrap();
     let view = &game.view_for(ANA, T0).properties[mine.index()];
@@ -114,7 +118,7 @@ fn t03_works_need_the_permit_of_every_other_owner() {
 }
 
 #[test]
-fn t04_a_permit_survives_the_sale_of_both_streets() {
+fn t04_a_permit_ends_when_any_of_the_two_streets_changes_hands() {
     let (mut game, [mine, bias, _]) = divided();
     game.set_owner(street(0, 2), None);
     game.run(ANA, ask(mine, bias, Money::ZERO)).unwrap();
@@ -127,12 +131,29 @@ fn t04_a_permit_survives_the_sale_of_both_streets() {
         },
     )
     .unwrap();
-    sell_to(&mut game, BIA, CAIO, bias);
+    let missing = |game: &Game, player| game.missing_permits(player, mine).collect::<Vec<_>>();
+    assert!(missing(&game, ANA).is_empty());
     game.visit(mine);
-    assert!(game.check_build(ANA, mine).is_ok());
-    // The permit belongs to the land, so the next owner can build too.
-    sell_to(&mut game, ANA, BIA, mine);
-    assert_eq!(game.missing_permits(BIA, mine).next(), None);
+    game.run(ANA, build(mine, HOME)).unwrap();
+
+    // Whoever buys the street of the neighbour has not agreed to anything.
+    let mut resold = game.clone();
+    sell_to(&mut resold, BIA, CAIO, bias);
+    assert_eq!(missing(&resold, ANA), [bias]);
+    assert!(
+        resold.title(mine).unwrap().building.is_some(),
+        "what is built stays"
+    );
+    resold.full_round();
+    resold.visit(mine);
+    let refused = Err(RuleError::MissingPermit.into());
+    assert_eq!(resold.run(ANA, build(mine, HOME)), refused);
+
+    // Nor did Bia agree with whoever buys from Ana. Buying it back does not bring it back.
+    sell_to(&mut game, ANA, CAIO, mine);
+    assert_eq!(missing(&game, CAIO), [bias]);
+    sell_to(&mut game, CAIO, ANA, mine);
+    assert_eq!(missing(&game, ANA), [bias]);
 }
 
 #[test]

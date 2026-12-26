@@ -28,11 +28,14 @@ var _pulse := 0.0
 var _big := false
 var _particles: Array[Dictionary] = []
 var _amount := GildedText.create(30)
+## Its key opens the list of what I owe.
+var debt_tab := DebtTab.new()
 
 
 func _init() -> void:
 	super()
 	add_child(_amount)
+	add_child(debt_tab)
 	# Keep the overlay above both the portrait and the gilded cash number.
 	move_child(_front, -1)
 	resized.connect(_make_room)
@@ -60,6 +63,7 @@ func start(data: MatchData) -> void:
 
 func refresh(data: MatchData) -> void:
 	_worth = data.my_worth()
+	debt_tab.owe(data.my_debt())
 	if _started and data.my_cash() != _cash:
 		var diff := data.my_cash() - _cash
 		_cash = data.my_cash()
@@ -187,6 +191,8 @@ func _make_room() -> void:
 	_amount.position = Vector2(9.0, MONEY_TOP + 2.0)
 	_amount.size = Vector2(size.x - SPARE - STRIPE - 14.0, 36)
 	_amount.pivot_offset = _amount.size * 0.5
+	debt_tab.position = Vector2(10.0, WHOLE - 1.0)
+	debt_tab.size = Vector2(size.x - SPARE - 20.0, DebtTab.TALL)
 
 
 ## My card does not move: the money has to be where I look for it.

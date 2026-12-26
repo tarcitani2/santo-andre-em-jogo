@@ -1,7 +1,7 @@
 class_name Desk
 extends Control
 ## What is mine to read and to press: one paper at a time on the right, the row of
-## the moment under the board and the tools at the foot, always in the same place. The paper is
+## the moment under the board and the tools at its sides. The paper is
 ## chosen by what matters most right now, and its drawer opens only when it concerns me or the table.
 
 ## Something that needs a dialog: its name and what it is about.
@@ -11,10 +11,17 @@ signal last_seconds(second: int)
 const QUIET_MS := 350
 const MOMENT_TALL := 68.0
 const TOOLS_TALL := 57.0
-const TOOLS_WIDE := 158.0
 const FOOT := 13.0
-## What the board leaves below it: both rows, or only the row of the moment while the tools stand
-## at its side.
+## Of each tool at the sides of the row of the moment. The narrow ones have the drawing over the word.
+const TOOL_LEAST := 60.0
+const TOOL_MOST := 150.0
+const TOOL_STACKED_UNDER := 132.0
+const MOMENT_AIR := 10.0
+## The tools only go there with this much width, and the row does not grow beyond the other.
+const FLANK_LEAST := 1000.0
+const FLANK_MOST := 1080.0
+## What the board leaves below it: both rows, or only the row of the moment while the tools are at
+## its sides.
 const UNDER_ROWS := 148.0
 const UNDER_ROW := 84.0
 const PLACE_SECONDS := 0.3
@@ -54,6 +61,10 @@ var _window_length: Dictionary[int, int] = {}
 @onready var main_button := moment.main_key
 @onready var second_button := moment.second_key
 
+## Where the moment and the tools share the foot of the screen.
+var _row := Rect2()
+var _is_flanked := false
+var _tools_gap := Control.new()
 var _placing: Tween
 var _turning: Tween
 var _cards_key: ToolKey
@@ -64,9 +75,15 @@ func _ready() -> void:
 	main_button.pressed.connect(func() -> void: _send(_main, main_button))
 	second_button.pressed.connect(func() -> void: _send(_second, second_button))
 	clock.last_seconds.connect(last_seconds.emit)
+	moment.minimum_size_changed.connect(_make_room)
 	tools.add_child(ToolKey.create("trade", "Negociar", wants.emit.bind(&"trade", {})))
 	_inbox_key = ToolKey.create("doc", "Propostas", wants.emit.bind(&"inbox", null))
 	tools.add_child(_inbox_key)
+	# Two at each side: what is between them belongs to the moment.
+	_tools_gap.size_flags_horizontal = SIZE_EXPAND_FILL
+	_tools_gap.mouse_filter = MOUSE_FILTER_IGNORE
+	_tools_gap.hide()
+	tools.add_child(_tools_gap)
 	_cards_key = ToolKey.create("cards", "Cartas", wants.emit.bind(&"hand", null))
 	tools.add_child(_cards_key)
 	tools.add_child(ToolKey.create("bank", "Banco", wants.emit.bind(&"bank", null)))
@@ -124,42 +141,86 @@ func reason() -> String:
 	return ""
 
 
-## Puts the row of the moment under the board and the tools below it, or standing at its side.
-func arrange(board: Rect2, tools_stand: bool, glides: bool) -> void:
-	var under := UNDER_ROW if tools_stand else UNDER_ROWS
-	var row := Rect2(board.position.x, size.y - under + 4.0, board.size.x, MOMENT_TALL)
-	if _placing != null:
-		_placing.kill()
-	if glides:
-		_placing = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_placing.tween_property(moment, "position", row.position, PLACE_SECONDS)
-		_placing.tween_property(moment, "size", row.size, PLACE_SECONDS)
-	else:
-		moment.position = row.position
-		moment.size = row.size
+## Puts the row of the moment under the board and the tools at its sides, two and two, or in a row of
+## their own below it.
+func arrange(board: Rect2, tools_flank: bool, glides: bool) -> void:
+	var wide := minf(board.size.x, FLANK_MOST) if tools_flank else board.size.x
+	_row = Rect2(board.get_center().x - wide / 2.0, size.y - (UNDER_ROW if tools_flank else UNDER_ROWS) + 4.0, wide, MOMENT_TALL)
+	var is_change := tools_flank != _is_flanked
+	_is_flanked = tools_flank
 	if _turning != null:
 		_turning.kill()
-	if glides and tools.vertical != tools_stand:
+	if glides and is_change:
 		# Nobody presses a tool that has just come under the mouse.
 		tools.mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED
 		_turning = create_tween()
 		_turning.tween_property(tools, "modulate:a", 0.0, PLACE_SECONDS * 0.3)
-		_turning.tween_callback(_place_tools.bind(board, tools_stand))
+		_turning.tween_callback(_place_tools)
 		_turning.tween_property(tools, "modulate:a", 1.0, PLACE_SECONDS * 0.7)
 		_turning.tween_callback(func() -> void: tools.mouse_behavior_recursive = MOUSE_BEHAVIOR_INHERITED)
 	else:
 		tools.modulate.a = 1.0
 		tools.mouse_behavior_recursive = MOUSE_BEHAVIOR_INHERITED
-		_place_tools(board, tools_stand)
+		_place_tools()
+	_place_moment(glides)
 
 
-func _place_tools(board: Rect2, stand: bool) -> void:
-	tools.vertical = stand
-	var tall := TOOLS_TALL
-	if stand:
-		tall = tools.get_child_count() * (TOOLS_TALL + tools.get_theme_constant(&"separation"))
-	tools.position = Vector2(board.end.x if stand else board.position.x, size.y - FOOT - tall)
-	tools.size = Vector2(TOOLS_WIDE if stand else board.size.x, tall)
+func _place_moment(glides: bool) -> void:
+	var place := _row
+	if _is_flanked:
+		place = _row.grow_individual(-_side_room(), 0.0, -_side_room(), 0.0)
+	if _placing != null:
+		_placing.kill()
+	if glides:
+		_placing = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_placing.tween_property(moment, "position", place.position, PLACE_SECONDS)
+		_placing.tween_property(moment, "size", place.size, PLACE_SECONDS)
+	else:
+		moment.position = place.position
+		moment.size = place.size
+
+
+## Width of each tool at the sides. They give way when the row of the moment has a lot to say.
+func _tool_wide() -> float:
+	var apart := tools.get_theme_constant(&"separation")
+	var left := _row.size.x - moment.get_combined_minimum_size().x - 2.0 * MOMENT_AIR - 4.0 * apart
+	return clampf(floorf(left / 4.0), TOOL_LEAST, TOOL_MOST)
+
+
+## What two tools take at each side of the row.
+func _side_room() -> float:
+	return 2.0 * (_tool_wide() + tools.get_theme_constant(&"separation")) + MOMENT_AIR
+
+
+func _place_tools() -> void:
+	var wide := _tool_wide()
+	var is_stacked := wide < TOOL_STACKED_UNDER
+	var letters := ToolKey.LETTERS
+	for key: ToolKey in _tool_keys():
+		letters = mini(letters, key.letters_in(wide, is_stacked))
+	for key: ToolKey in _tool_keys():
+		if _is_flanked:
+			key.fit_in(wide, is_stacked, letters)
+		else:
+			key.fit_in(0.0, false)
+	_tools_gap.visible = _is_flanked
+	tools.position = Vector2(_row.position.x, _row.position.y + (MOMENT_TALL - TOOLS_TALL) / 2.0 if _is_flanked else size.y - FOOT - TOOLS_TALL)
+	tools.size = Vector2(_row.size.x, TOOLS_TALL)
+
+
+## The row of the moment said something longer or shorter: the tools make room, where they are.
+func _make_room() -> void:
+	if _is_flanked and _row.size.x > 0.0:
+		_place_tools()
+		_place_moment(false)
+
+
+func _tool_keys() -> Array[ToolKey]:
+	var keys: Array[ToolKey] = []
+	for child: Node in tools.get_children():
+		if child is ToolKey:
+			keys.append(child)
+	return keys
 
 
 func refresh(data: MatchData, paused: bool) -> void:
@@ -173,7 +234,7 @@ func refresh(data: MatchData, paused: bool) -> void:
 	_choose_paper()
 	_choose_actions()
 	if _data.is_my_turn() and not _data.skip_vote().is_empty():
-		moment.hint("Você está demorando. Se todo mundo concordar, a mesa pula a sua vez.")
+		moment.hint("Você está demorando. Se a maioria concordar, a mesa pula a sua vez.")
 	if [main_button.word, second_button.word] != before:
 		_quiet_until_ms = Time.get_ticks_msec() + QUIET_MS
 
@@ -232,6 +293,16 @@ func _choose_actions() -> void:
 		_offer_debt_actions()
 	else:
 		_offer_turn_actions()
+	if _data.missing_player() != MatchData.NOBODY and _data.is_host():
+		_offer_to_go_on(_data.missing_player())
+
+
+## Only the host may end the wait. The others see for whom it is.
+func _offer_to_go_on(missing: int) -> void:
+	clock.hide()
+	_set_actions("Seguir sem esperar", "right", orders.go_on, "Expulsar", "exit", wants.emit.bind(&"kick", missing))
+	for key: SolidKey in [main_button, second_button]:
+		key.disabled = false
 
 
 ## Everything that waits for an answer of mine, for the badge and for the inbox.
@@ -333,7 +404,7 @@ func _write_deed(property: int) -> void:
 
 
 func _write_deed_actions(property: int, holder: int, title: Dictionary) -> void:
-	var may_manage := _data.is_my_turn() and _data.phase_kind() in ["awaiting_roll", "awaiting_end_turn"] and not _paused
+	var may_manage := _data.may_manage() and not _paused
 	if holder == MatchData.NOBODY:
 		return
 	if holder != _data.me:
@@ -361,6 +432,9 @@ func _write_deed_actions(property: int, holder: int, title: Dictionary) -> void:
 	if title.get("sell_value") != null:
 		paper.button("Vender um nível por %s" % GameClient.short_money(title["sell_value"]), "rate_down", orders.sell_building.bind(property), SolidKey.Tone.PAPER, _data.is_my_turn() and not _paused)
 	paper.button("Anunciar venda", "megaphone", wants.emit.bind(&"sale", property), SolidKey.Tone.PAPER, not _paused)
+	if _data.bank_price(property) != MatchData.NO_PRICE:
+		var may_sell := _data.is_my_turn() and not _data.is_jailed(_data.me) and not _paused
+		paper.button("Vender ao banco por %s" % GameClient.short_money(_data.bank_price(property)), "bank", wants.emit.bind(&"bank_sale", property), SolidKey.Tone.PAPER, may_sell)
 
 
 ## Whether that neighbour already has a request of mine about this street.
@@ -415,6 +489,7 @@ func _write_debt() -> void:
 		paper.row("Na carteira", GameClient.format_money(_data.my_cash()))
 		paper.note("Falta", GameClient.format_money(maxi(amount - _data.my_cash(), 0)), "refund")
 		paper.button("Vender ou trocar uma rua", "trade", wants.emit.bind(&"sale", MatchData.NOBODY))
+		paper.button("Vender ao banco pela metade", "rate_down", wants.emit.bind(&"bank_sale", null), SolidKey.Tone.PAPER, not _data.is_jailed(_data.me))
 		paper.button("Pedir empréstimo", "bank", wants.emit.bind(&"bank", null))
 		if creditor != MatchData.NOBODY and debt.get("loan") == null:
 			if proposed == null:
@@ -525,7 +600,7 @@ func _offer_skip() -> bool:
 	if vote.is_empty() or _paused or _data.is_bankrupt(_data.me):
 		return false
 	var voted: Array = vote["voted"]
-	moment.hint("%s está demorando. %d de %d já querem pular a vez." % [_data.player_name(int(vote["player"])), voted.size(), int(vote["needed"])])
+	moment.hint("%s está demorando. Para pular a vez: %d de %d votos." % [_data.player_name(int(vote["player"])), voted.size(), int(vote["needed"])])
 	if voted.any(func(id: Variant) -> bool: return int(id) == _data.me):
 		_set_actions("", "", Callable(), "Deixa pensar", "back", orders.vote_skip.bind(false))
 	else:
@@ -544,7 +619,7 @@ func _set_actions(main_text := "", main_icon := "", main := Callable(), second_t
 	for key: SolidKey in [main_button, second_button]:
 		key.disabled = _paused
 	# Gold means "your move". The tools give it up while there is one.
-	for tool: ToolKey in tools.get_children():
+	for tool: ToolKey in _tool_keys():
 		tool.is_lit = main_text.is_empty() and second_text.is_empty()
 
 

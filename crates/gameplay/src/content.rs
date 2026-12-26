@@ -3,6 +3,7 @@ use std::fmt;
 use crate::cards::{ChanceCards, check_cards};
 use crate::city::{check_events, read_events};
 use crate::season::{Season, check_seasons};
+use crate::train::{GiftTrain, check_train};
 use crate::{Board, CityEvent, Rules};
 
 /// Everything a match reads and never changes: the board, the numbers and the cards.
@@ -16,6 +17,9 @@ pub struct Content {
     pub seasons: Vec<Season>,
     /// The one whose cards are in the decks.
     pub season: Option<String>,
+    pub gift_train: GiftTrain,
+    /// Whether it comes to this match.
+    pub train_runs: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,6 +48,7 @@ impl Content {
         let chance = include_str!("../../../data/cards/chance.json");
         let events = include_str!("../../../data/cards/city_events.json");
         let seasons = include_str!("../../../data/cards/seasons.json");
+        let train = include_str!("../../../data/cards/gift_train.json");
         let board = Board::from_json(board).map_err(|error| fail(&error))?;
         let seasons: Vec<Season> = serde_json::from_str(seasons).map_err(|error| fail(&error))?;
         for season in &seasons {
@@ -57,7 +62,10 @@ impl Content {
             chance: ChanceCards::from_json(chance).map_err(|error| fail(&error))?,
             seasons,
             season: None,
+            gift_train: serde_json::from_str(train).map_err(|error| fail(&error))?,
+            train_runs: false,
         };
+        check_train(&content.gift_train).map_err(|error| fail(&error))?;
         check_seasons(&content).map_err(|error| fail(&error))?;
         Ok(content)
     }

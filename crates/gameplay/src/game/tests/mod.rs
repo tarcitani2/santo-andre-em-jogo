@@ -7,7 +7,9 @@ mod credit;
 mod dev;
 mod jail;
 mod removal;
+mod talks;
 mod trade;
+mod train;
 mod valuation;
 mod works;
 

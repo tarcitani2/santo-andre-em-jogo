@@ -27,6 +27,10 @@ var limit := NO_LIMIT:
 		_paint()
 
 var _input := LineEdit.new()
+## The last key was Delete, which erases to the right.
+var _goes_right := false
+## A comma was typed. What comes after it are cents, and here there are none.
+var _in_cents := false
 
 
 static func create(amount: int, steps: Array[int] = [50, 100]) -> MoneyField:
@@ -69,8 +73,15 @@ func _key(step: int) -> SolidKey:
 
 ## Keeps only the digits and puts the cursor back after the same one.
 func _read(text: String) -> void:
-	var after := _digits(text.substr(_input.caret_column)).length()
-	cents = int(_digits(text).left(MOST_DIGITS)) * CENTS
+	var digits := _digits(text.get_slice(",", 0))
+	var after := mini(_digits(text.substr(_input.caret_column)).length(), digits.length())
+	if text.length() < _shown().length() and digits == str(cents / CENTS):
+		# Only a point was erased. The digit beside it goes instead, or the cursor would stop there.
+		var gone := digits.length() - after - (0 if _goes_right else 1)
+		if gone >= 0 and gone < digits.length():
+			digits = digits.erase(gone)
+			after -= 1 if _goes_right else 0
+	cents = int(digits.left(MOST_DIGITS)) * CENTS
 	var column := _input.text.length()
 	while column > 0 and after > 0:
 		column -= 1
@@ -80,6 +91,17 @@ func _read(text: String) -> void:
 
 
 func _listen(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key != null and key.pressed:
+		var letter := String.chr(key.unicode) if key.unicode > 0 else ""
+		_goes_right = key.keycode == KEY_DELETE
+		if letter == ",":
+			_in_cents = true
+		elif not letter.is_valid_int():
+			_in_cents = false
+		if _in_cents:
+			_input.accept_event()
+			return
 	var step := 0
 	if event.is_action_pressed(&"ui_up", true):
 		step = ARROW_STEP
@@ -91,11 +113,16 @@ func _listen(event: InputEvent) -> void:
 
 
 func _write() -> void:
+	_input.text = _shown()
+	_paint()
+
+
+## The amount as it stands on the line.
+func _shown() -> String:
 	var digits := str(cents / CENTS)
 	for place: int in range(digits.length() - 3, 0, -3):
 		digits = digits.insert(place, ".")
-	_input.text = "R$ " + digits
-	_paint()
+	return "R$ " + digits
 
 
 func _paint() -> void:

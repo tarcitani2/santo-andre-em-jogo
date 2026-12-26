@@ -30,9 +30,12 @@ static func _offer(modal: Modal, data: MatchData, orders: Orders, wants: Callabl
 			["Recusar", "back", modal.then(orders.close_offer.bind(item))], ["Contrapor", "trade", modal.then(wants.bind(&"counter", item))],
 			["Aceitar", "check", modal.then(orders.accept_offer.bind(item)), SolidKey.Tone.GOLD]]
 	elif stage == "open" and int(offer["buyer"]) == data.me:
-		keys = [["Retirar", "undo", modal.then(orders.close_offer.bind(item))]]
+		keys = [] if item.get("firm", false) else [["Retirar", "undo", modal.then(orders.close_offer.bind(item))]]
+	var note := "%s para %s" % [data.you_or_name(offer["buyer"]), data.you_or_name(item["owner"])]
+	if stage == "open" and keys.is_empty() and data.me in [int(offer["buyer"]), int(item["owner"])]:
+		note += ". Fica de pé por uma rodada inteira."
 	_card(modal, "Oferta" if stage == "open" else "Em disputa", Palette.TRANSIT if stage == "open" else Palette.STRIKE, data.character(offer["buyer"]),
-		data.property_names(item["subject"]), "%s para %s" % [data.you_or_name(offer["buyer"]), data.you_or_name(item["owner"])],
+		data.property_names(item["subject"]), note,
 		data.describe_side(offer["terms"]["gives"], offer.get("shown", {})), keys)
 
 
@@ -52,7 +55,7 @@ static func _permit(modal: Modal, data: MatchData, orders: Orders, request: Dict
 	if data.owner_of(request["neighbor"]) == data.me:
 		keys = [
 			["Negar", "back", modal.then(orders.answer_permit.bind(id, false))],
-			["Dar licença para sempre", "check", modal.then(orders.answer_permit.bind(id, true)), SolidKey.Tone.GOLD]]
+			["Dar licença", "check", modal.then(orders.answer_permit.bind(id, true)), SolidKey.Tone.GOLD]]
 	var worth: Array = data.describe_side({"cash": request["fee"], "passes": [] if request.get("pass") == null else [request["pass"]]})
 	if worth.is_empty():
 		worth = ["de graça"]

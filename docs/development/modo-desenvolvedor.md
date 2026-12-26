@@ -26,7 +26,7 @@ Também abre com **F1** em qualquer tela de `.\dev.cmd client`. Não existe no j
 
 ## Passeio automático
 
-`.\dev.cmd tour` abre tudo isso sozinho e acusa erro de script ou pedido recusado. Faz parte do `check`. Com `-Windowed` salva uma foto de cada parada em `target\tour`; `-Part situacoes`, `animacoes`, `janelas`, `telas`, `elenco`, `segredo`, `epocas` ou `painel` faz só um pedaço, `-Only "oito,imposto"` só as paradas com esses nomes, e `-Size 1920x1080` muda a janela.
+`.\dev.cmd tour` abre tudo isso sozinho e acusa erro de script ou pedido recusado. Faz parte do `check`. Com `-Windowed` salva uma foto de cada parada em `target\tour`; `-Part situacoes`, `animacoes`, `janelas`, `telas`, `elenco`, `segredo`, `trem`, `epocas`, `uso` ou `painel` faz só um pedaço, `-Only "oito,imposto"` só as paradas com esses nomes, e `-Size 1920x1080` muda a janela.
 
 ## Acrescentar
 

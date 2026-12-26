@@ -3,7 +3,7 @@ extends RefCounted
 ## Face of every card and city event: family, title, rule and drawing. The effect itself
 ## belongs to the server; this is only how it is told.
 
-enum Family { DEFENSE, ATTACK, BOOST, LUCK, CITY }
+enum Family { DEFENSE, ATTACK, BOOST, LUCK, CITY, GIFT }
 
 
 class Face:
@@ -20,14 +20,14 @@ class Face:
 
 
 const FAMILY_NAMES: Dictionary[Family, String] = {
-	Family.DEFENSE: "Defesa", Family.ATTACK: "Sabotagem", Family.BOOST: "Vantagem", Family.LUCK: "Sorte ou Revés", Family.CITY: "Município",
+	Family.DEFENSE: "Defesa", Family.ATTACK: "Sabotagem", Family.BOOST: "Vantagem", Family.LUCK: "Sorte ou Revés", Family.CITY: "Município", Family.GIFT: "Presente",
 }
 const FAMILY_COLORS: Dictionary[Family, Color] = {
-	Family.DEFENSE: Palette.SIGNED, Family.ATTACK: Palette.STRIKE, Family.BOOST: Color("c79bff"), Family.LUCK: Palette.CLOCK, Family.CITY: Palette.TRANSIT,
+	Family.DEFENSE: Palette.SIGNED, Family.ATTACK: Palette.STRIKE, Family.BOOST: Color("c79bff"), Family.LUCK: Palette.CLOCK, Family.CITY: Palette.TRANSIT, Family.GIFT: Color("e8483f"),
 }
 const FAMILY_USES: Dictionary[Family, String] = {
 	Family.DEFENSE: "Guarde. Vale como reação.", Family.ATTACK: "Guarde. Use na sua vez.", Family.BOOST: "Guarde. Use na sua vez.",
-	Family.LUCK: "Vale na hora, para quem tirou.", Family.CITY: "Vale para todos.",
+	Family.LUCK: "Vale na hora, para quem tirou.", Family.CITY: "Vale para todos.", Family.GIFT: "Vale na hora, para quem abriu.",
 }
 
 static var _faces: Dictionary[String, Face] = {
@@ -120,6 +120,13 @@ static var _faces: Dictionary[String, Face] = {
 	"natal_iluminado": Face.new(Family.CITY, "Natal iluminado", "Todo mundo foi às compras. Obras comerciais rendem mais.", "sparkle"),
 	"parabens_santo_andre": Face.new(Family.CITY, "Parabéns, Santo André", "A cidade faz aniversário. Cotações e aluguéis maiores.", "crown"),
 	"arraial": Face.new(Family.CITY, "Arraial", "Quermesse em toda esquina. Obras de lazer rendem mais.", "party"),
+	# What the Christmas train leaves. See data/cards/gift_train.json.
+	"gift_cash": Face.new(Family.GIFT, "Envelope do Noel", "Dinheiro vivo, sem nota. O banco paga.", "refund"),
+	"gift_works": Face.new(Family.GIFT, "Obra de graça", "Veio com pedreiro, cimento e alvará. Uma rua sua subiu um nível.", "crane"),
+	"gift_rents": Face.new(Family.GIFT, "Vale-aluguel", "O banco paga os seus próximos 2 aluguéis. Os donos recebem do mesmo jeito.", "pass"),
+	"gift_card": Face.new(Family.GIFT, "Carta surpresa", "Foi direto para a mão de quem ganhou. O resto da mesa que adivinhe.", "cards"),
+	"gift_coal": Face.new(Family.GIFT, "Carvão", "O Noel viu tudo o que você fez este ano. Pague ao banco.", "fine"),
+	"gift_street": Face.new(Family.GIFT, "Presente dourado", "Tinha a chave de uma rua dentro da caixa. Ela já é sua!", "key"),
 }
 ## When each kept card may be used and on whom, in the words of the rules.
 const _TURN := "Na sua vez, antes de lançar os dados ou de encerrar."

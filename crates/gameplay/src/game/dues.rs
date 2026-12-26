@@ -10,7 +10,7 @@ use sa_economy::{Account, Loan, Transfer};
 use serde::{Deserialize, Serialize};
 
 use super::{Game, Outcome, Phase};
-use crate::{GameEvent, RuleError};
+use crate::{BillView, GameEvent, RuleError};
 
 /// One obligation. No creditor means the bank.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -103,6 +103,14 @@ impl Game {
         Ok(())
     }
 
+    /// Collects what was just charged, unless the turn already waits for something else.
+    pub(super) fn proceed_if_quiet(&mut self, events: &mut Vec<GameEvent>) -> Outcome {
+        match self.phase {
+            Phase::AwaitingRoll | Phase::AwaitingEndTurn => self.proceed(self.phase, events),
+            _ => Ok(()),
+        }
+    }
+
     /// One installment of each loan falls due at the start of the turn.
     pub(super) fn charge_installments(&mut self, debtor: PlayerId) {
         let due: Vec<Debt> = self
@@ -160,6 +168,7 @@ impl Game {
             return Err(RuleError::BankNeverNegotiates.into());
         }
         self.check_installments(count)?;
+        self.count_proposal(actor)?;
         debt.proposed_installments = Some(count);
         self.phase = Phase::AwaitingPayment { debt };
         Ok(())
@@ -262,13 +271,32 @@ impl Game {
         owed
     }
 
-    /// What the bank gives for all the properties of this player, works included.
+    /// Private: what this player has to pay besides the loans, the most urgent first.
+    pub(crate) fn bills_of(&self, player: PlayerId) -> Vec<BillView> {
+        let pending = match self.phase {
+            Phase::AwaitingPayment { debt } if self.turn == player => Some(debt),
+            _ => None,
+        };
+        let waiting = self.claims.iter().filter(|claim| claim.debtor == player);
+        pending
+            .into_iter()
+            .chain(waiting.map(|claim| claim.debt))
+            // An installment is already part of its loan.
+            .filter(|debt| debt.loan.is_none())
+            .map(|debt| BillView {
+                creditor: debt.creditor,
+                amount: debt.amount,
+                property: debt.property,
+            })
+            .collect()
+    }
+
+    /// What the bank gives for all the properties of this player.
     fn sale_of_estate(&self, player: PlayerId) -> Result<Money, MoneyError> {
-        let rate = self.content.rules.estate_sale;
         self.owned_by(player)
             .into_iter()
             .try_fold(Money::ZERO, |total, property| {
-                total.checked_add(self.quote(property).scale(rate)?)
+                total.checked_add(self.bank_price(property)?)
             })
     }
 
@@ -343,7 +371,12 @@ impl Game {
     }
 
     /// The debtor pays the creditor, who passes on what belongs to the partners.
-    fn collect(&mut self, debtor: PlayerId, debt: Debt, events: &mut Vec<GameEvent>) -> Outcome {
+    pub(super) fn collect(
+        &mut self,
+        debtor: PlayerId,
+        debt: Debt,
+        events: &mut Vec<GameEvent>,
+    ) -> Outcome {
         let mut transfers = vec![Transfer {
             from: Account::Player(debtor),
             to: account_of(debt.creditor),
@@ -425,7 +458,7 @@ impl Game {
         }
     }
 
-    fn reduce_loan(&mut self, id: Option<LoanId>, amount: Money) {
+    pub(super) fn reduce_loan(&mut self, id: Option<LoanId>, amount: Money) {
         for loan in self.loans.iter_mut().filter(|loan| Some(loan.id) == id) {
             loan.reduce(amount);
         }

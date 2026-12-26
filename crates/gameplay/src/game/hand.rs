@@ -280,9 +280,7 @@ impl Game {
         let is_disputed = |terms: &Terms| {
             terms.gives.cards.contains(&card) || terms.receives.cards.contains(&card)
         };
-        if self.is_in_dispute(is_disputed) {
-            return Err(RuleError::WindowOpen.into());
-        }
+        self.check_not_tied(is_disputed)?;
         let target = || target_property.ok_or(RuleError::InvalidTarget);
         match definition.kind {
             CardKind::Immediate(_) => return Err(RuleError::UnknownCard.into()),

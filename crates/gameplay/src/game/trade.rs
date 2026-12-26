@@ -7,24 +7,33 @@ use sa_contracts::{Bundle, Offer, Terms};
 use sa_domain::{PlayerId, PropertyId};
 use sa_economy::{Account, Transfer};
 
-use super::{Game, Outcome};
-use crate::{LoanView, RuleError, ShownItems};
+use super::{Debt, Game};
+use crate::{GameError, LoanView, RuleError, ShownItems};
 
 impl Game {
-    /// Moves everything or nothing.
-    pub(super) fn exchange(&mut self, owner: PlayerId, offer: &Offer) -> Outcome {
+    /// Moves everything or nothing. Money is the exception: nobody gets out of a deal by spending
+    /// it before, so what is missing comes back as a debt to the other side.
+    pub(super) fn exchange(
+        &mut self,
+        owner: PlayerId,
+        offer: &Offer,
+    ) -> Result<Option<(PlayerId, Debt)>, GameError> {
         let (buyer, Terms { gives, receives }) = (offer.buyer, &offer.terms);
         self.check_assets(owner, buyer, &offer.terms)?;
-        let transfer = |from, to, bundle: &Bundle| Transfer {
-            from: Account::Player(from),
-            to: Account::Player(to),
-            amount: bundle.cash,
+        // Money goes only one way: the terms were validated.
+        let (payer, creditor, price) = if gives.cash.is_zero() {
+            (owner, buyer, receives.cash)
+        } else {
+            (buyer, owner, gives.cash)
         };
+        let amount = price.min(self.balance(payer));
+        let missing = price.checked_sub(amount)?;
         // The ledger is the last step that can fail. The rest moves only after it succeeds.
-        self.ledger.apply(&[
-            transfer(buyer, owner, gives),
-            transfer(owner, buyer, receives),
-        ])?;
+        self.ledger.apply(&[Transfer {
+            from: Account::Player(payer),
+            to: Account::Player(creditor),
+            amount,
+        }])?;
         let sides = [(buyer, owner, gives), (owner, buyer, receives)];
         for (from, to, bundle) in sides {
             for &property in &bundle.properties {
@@ -57,7 +66,7 @@ impl Game {
                 *bps = bps.saturating_add(share.bps);
             }
         }
-        Ok(())
+        Ok((!missing.is_zero()).then(|| (payer, Debt::to(Some(creditor), missing))))
     }
 
     /// Checks that both sides still have everything the terms promise.

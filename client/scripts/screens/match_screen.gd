@@ -14,8 +14,8 @@ const LEFT := 218.0
 const TOP := 112.0
 const TOP_GAP := 14.0
 const GLIDE_SECONDS := 0.3
-## The tools only change places for a board that is clearly larger.
-const WORTH_IT := 1.04
+## If the server says nothing after the train, the keys come back anyway.
+const PATIENCE_SECONDS := 5.0
 
 var orders: Orders
 
@@ -29,6 +29,11 @@ var _was_my_turn := false
 var _paused := false
 var _sliding: Tween
 var _trade: TradeDialog
+var _starter: StarterDraw
+## The Christmas train, while it has the screen to itself.
+var _train: TrainScene
+## The server stopped the match for the train and still did not say that it goes on.
+var _is_clock_stopped := false
 
 @onready var table_view: TableView = %Table
 @onready var desk: Desk = %Desk
@@ -53,6 +58,7 @@ func _ready() -> void:
 	table_view.space_pressed.connect(_inspect)
 	people.person_pressed.connect(_open_person)
 	mine.pressed.connect(func() -> void: _open_person(_data.me))
+	mine.debt_tab.pressed.connect(open_dialog.bind(&"debts", null))
 	desk.wants.connect(open_dialog)
 	desk.last_seconds.connect(func(second: int) -> void: Sounds.play(&"tick", 1.0 + (3 - second) * 0.12))
 	more_button.pressed.connect(func() -> void: open_dialog(&"more", null))
@@ -82,12 +88,17 @@ func setup(client: GameClient) -> void:
 func start(data: MatchData) -> void:
 	_data = data
 	_winner = MatchData.NOBODY
-	_was_my_turn = false
+	# At the very beginning the draw tells whose turn it is, and not a sound before it.
+	_was_my_turn = _is_untouched(data) and data.is_my_turn()
 	_log.clear()
 	news.clear()
 	desk.moment.notice("")
 	_close_dialogs()
 	result.hide()
+	if starter_draw() != null:
+		_starter.queue_free()
+	_end_train()
+	_is_clock_stopped = false
 	Season.current = data.season
 	_prepare_faces(data)
 	table_view.start(data)
@@ -107,19 +118,44 @@ static func _prepare_faces(data: MatchData) -> void:
 	Cast.prepare(cast)
 
 
+## Shows who was drawn to start, over a match that nobody has played yet. `is_covered` tells
+## whether another thing still hides the screen.
+func draw_starter(is_covered: Callable) -> void:
+	if not _is_untouched(_data):
+		return
+	_starter = StarterDraw.create(_data)
+	_starter.is_covered = is_covered
+	var line := "O sorteio escolheu quem começa: %s." % _data.player_name(_data.turn())
+	_log.append(line)
+	_starter.done.connect(func() -> void: news.tell(line, "turn_started"))
+	add_child(_starter)
+
+
+static func _is_untouched(data: MatchData) -> bool:
+	return int(data.view["round"]) == 1 and data.view.get("last_dice") == null
+
+
+## The draw on the screen, or null.
+func starter_draw() -> StarterDraw:
+	return _starter if is_instance_valid(_starter) and not _starter.is_queued_for_deletion() else null
+
+
 ## The room changes when somebody drops, returns or votes.
 func show_room(data: MatchData) -> void:
 	if _data == null or data.view.is_empty():
 		return
 	var pause: Variant = data.room.get("pause")
 	_paused = pause != null
-	desk.hold(_paused)
+	desk.hold(_is_held())
 	desk.moment.notice("Pausa: esperando %s voltar" % data.player_name(pause["waiting_for"]) if _paused else "")
 	_refresh()
 
 
 func update_match(events: Array, data: MatchData) -> void:
 	_data = data
+	# News without any event: the show is over for everybody.
+	if events.is_empty():
+		_is_clock_stopped = false
 	if not _paused:
 		desk.moment.notice("")
 	for event: Dictionary in events:
@@ -137,13 +173,56 @@ func update_match(events: Array, data: MatchData) -> void:
 				_winner = event["winner"]
 				_close_dialogs()
 				result.show_result(data, event)
-				Music.play(Music.MENU)
+				Music.play(Music.VICTORY)
 	while _log.size() > LOG_LINES:
 		_log.pop_front()
 	banter.wake()
+	for event: Dictionary in events:
+		if event["event"] in ["gift_train_arrived", "gift_train_left"]:
+			_watch_train(event)
 	director.perform(events, data)
 	director.remember(data)
 	_refresh()
+
+
+## Everything stops, here and at the server, and the whole table watches the same show.
+func _watch_train(event: Dictionary) -> void:
+	_end_train()
+	_close_dialogs()
+	impact.clear()
+	card_layer.clear()
+	var pieces: Array[CanvasItem] = [desk, mine, round_plate, city, news, people, dice, more_button, impact, card_layer]
+	_is_clock_stopped = true
+	_train = TrainScene.create(event, _data, table_view, pieces)
+	add_child(_train)
+	impact.wait(_train.length() * SecretAct.BEAT)
+	desk.hold(true)
+	_train.done.connect(func() -> void:
+		_end_train()
+		_refresh()
+		await get_tree().create_timer(PATIENCE_SECONDS).timeout
+		if _is_clock_stopped and _train == null:
+			_is_clock_stopped = false
+			_refresh())
+
+
+func _end_train() -> void:
+	if _train == null:
+		return
+	_train.queue_free()
+	_train = null
+	impact.release()
+	desk.hold(_is_held())
+
+
+## The show on the screen, or null.
+func train_scene() -> TrainScene:
+	return _train
+
+
+## Nobody may play now: somebody is missing, or everybody is watching the train.
+func _is_held() -> bool:
+	return _paused or _train != null or _is_clock_stopped
 
 
 func show_refusal(text: String) -> void:
@@ -188,13 +267,21 @@ func open_dialog(dialog: StringName, about: Variant) -> void:
 		&"inbox":
 			InboxDialog.open(dialogs, _data, orders, open_dialog)
 		&"bank":
-			BankDialog.open(dialogs, _data, orders, about)
+			BankDialog.open(dialogs, _data, orders, about, open_dialog)
+		&"debts":
+			DebtsDialog.open(dialogs, _data, open_dialog)
+		&"pay_ahead":
+			PayAheadDialog.open(dialogs, _data, orders, about)
+		&"bank_sale":
+			BankSaleDialog.open(dialogs, _data, orders, about)
 		&"history":
 			Dialogs.history(dialogs, _log)
 		&"settings":
 			SettingsDialog.open(dialogs)
 		&"more":
 			Dialogs.more(dialogs, open_dialog, _client.is_hosting())
+		&"kick":
+			PersonDialog.ask_to_kick(dialogs, _data, orders, about)
 		&"leave":
 			leave_requested.emit()
 		&"bankruptcy":
@@ -208,7 +295,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	news.step_aside(impact.is_busy() or card_layer.is_busy(), delta)
+	news.step_aside(impact.is_busy() or card_layer.is_busy() or (_train != null and _train.is_alone()), delta)
 	if visible and _data != null and not _data.view.is_empty():
 		_aim_camera()
 		desk.drawer.want(_reason_to_read())
@@ -222,16 +309,15 @@ func _reason_to_read() -> String:
 	return "" if reason.begins_with("buy") and table_view.table.is_travelling(_data.turn()) else reason
 
 
-## The board takes what the drawer leaves. The tools go to its side when that makes it larger.
+## The board takes what the drawer leaves. The tools go to the sides of the row of the moment while
+## there is room for both, and to a row of their own when the paper is open.
 func _lay_out(glides := false) -> void:
 	var free := Rect2(LEFT, TOP, size.x - LEFT - desk.drawer.room(), size.y - TOP)
-	var over_rows := free.size - Vector2(0, Desk.UNDER_ROWS)
-	var over_row := free.size - Vector2(Desk.TOOLS_WIDE, Desk.UNDER_ROW)
-	var tools_stand := Table.width_in(over_row) > Table.width_in(over_rows) * WORTH_IT
-	var board := Rect2(free.position, over_row if tools_stand else over_rows)
+	var tools_flank := free.size.x >= Desk.FLANK_LEAST
+	var board := Rect2(free.position, free.size - Vector2(0, Desk.UNDER_ROW if tools_flank else Desk.UNDER_ROWS))
 	_view.position = board.position
 	_view.size = board.size
-	desk.arrange(board, tools_stand, glides)
+	desk.arrange(board, tools_flank, glides)
 	table_view.place_board(board, glides)
 	impact.board = board
 	dice.position = (_view.size - dice.size) / 2.0
@@ -281,22 +367,67 @@ func _close_dialogs() -> void:
 
 func _refresh() -> void:
 	table_view.refresh(_data, desk.focus_space())
-	desk.refresh(_data, _paused)
+	desk.refresh(_data, _is_held())
 	people.refresh(_data)
 	mine.refresh(_data)
-	banter.refresh(_data, _paused or _winner != MatchData.NOBODY)
-	round_plate.refresh(_data, not _paused and _winner == MatchData.NOBODY)
+	banter.refresh(_data, _is_held() or _winner != MatchData.NOBODY)
+	round_plate.refresh(_data, not _is_held() and _winner == MatchData.NOBODY)
 	city.refresh(_data)
 	_place_top(true)
-	var is_tense := _winner == MatchData.NOBODY and not _paused and (_data.has_open_window() or _data.view.get("attack") != null)
+	var is_tense := _winner == MatchData.NOBODY and not _is_held() and (_data.has_open_window() or _data.view.get("attack") != null)
+	if _train == null:
+		Music.play(_choose_music(is_tense))
 	Music.set_tense(is_tense)
 	if is_tense or _winner != MatchData.NOBODY:
 		# There is a clock running, and nothing may be over the key that answers it.
 		card_layer.clear()
 	var is_mine := _data.is_my_turn() and _winner == MatchData.NOBODY
-	if is_mine and not _was_my_turn and not _paused:
+	if is_mine and not _was_my_turn and not _is_held():
 		Sounds.play(&"turn")
-	_was_my_turn = is_mine
+	# Whose turn it is only makes a sound when the show is over.
+	if _train == null:
+		_was_my_turn = is_mine
+
+
+## Chooses the soundtrack for the current public mood of the match. Never reads private rival state.
+func _choose_music(is_tense: bool) -> StringName:
+	if _winner != MatchData.NOBODY:
+		return Music.VICTORY
+	if is_tense:
+		return Music.MATCH
+	if _is_crisis():
+		return Music.CRISIS
+	if _is_endgame():
+		return Music.ENDGAME
+	return Music.MATCH
+
+
+func _is_crisis() -> bool:
+	if _data.is_jailed(_data.me):
+		return true
+	if _data.is_my_turn() and _data.phase_kind() == "awaiting_payment":
+		return true
+	for item: Dictionary in _data.city().get("events", []):
+		if String(item.get("code", "")) in ["apagao", "enchente", "crise_industrial", "greve_dos_trens"]:
+			return true
+	return false
+
+
+func _is_endgame() -> bool:
+	var left: Variant = _data.view.get("time_left_ms")
+	if left != null and int(left) > 0 and int(left) <= 300_000:
+		return true
+	if int(_data.view.get("round", 1)) >= 15:
+		return true
+	var players: Array = _data.view.get("players", [])
+	if players.size() >= 3:
+		var active := 0
+		for player: Dictionary in players:
+			if not player["bankrupt"]:
+				active += 1
+		if active <= 2:
+			return true
+	return false
 
 
 ## The camera leans toward what is being decided and rests otherwise. A space under dispute

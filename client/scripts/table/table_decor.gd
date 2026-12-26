@@ -11,17 +11,25 @@ const SAG := 20.0
 const BULBS := 4
 const SIDES := 12
 
-var _vignette := _round([Color(DARK, 0.0), Color(DARK, 0.0), Color(DARK, 0.22), Color(DARK, 0.62)], [0.0, 0.58, 0.8, 1.0], 256, Vector2.ONE)
+var _vignette := light([Color(DARK, 0.0), Color(DARK, 0.0), Color(DARK, 0.22), Color(DARK, 0.62)], [0.0, 0.58, 0.8, 1.0], 256, Vector2.ONE)
 ## The same light three times: nearly sharp, out of focus, and only its glow.
-var _bulb := _round([Color.WHITE, Color.WHITE, Color(Color.WHITE, 0.0)], [0.0, 0.5, 1.0])
-var _blurred := _round([Color.WHITE, Color(Color.WHITE, 0.85), Color(Color.WHITE, 0.0)], [0.0, 0.45, 1.0])
-var _glow := _round([Color(Color.WHITE, 0.6), Color(Color.WHITE, 0.18), Color(Color.WHITE, 0.0)], [0.0, 0.45, 1.0])
+var _bulb := light([Color.WHITE, Color.WHITE, Color(Color.WHITE, 0.0)], [0.0, 0.5, 1.0])
+var _blurred := light([Color.WHITE, Color(Color.WHITE, 0.85), Color(Color.WHITE, 0.0)], [0.0, 0.45, 1.0])
+var _glow := light([Color(Color.WHITE, 0.6), Color(Color.WHITE, 0.18), Color(Color.WHITE, 0.0)], [0.0, 0.45, 1.0])
 
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_preset(PRESET_FULL_RECT)
 	resized.connect(queue_redraw)
+
+
+## How many of the four strings still shine, for when the lights go out one by one.
+var lit := 4:
+	set(value):
+		if lit != value:
+			lit = value
+			queue_redraw()
 
 
 func _draw() -> void:
@@ -34,9 +42,9 @@ func _draw() -> void:
 func _hang(colors: Array) -> void:
 	var corners: Array[Vector2] = [Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]
 	# What is behind first: large, faint and quite out of focus.
-	for side: int in 4:
+	for side: int in lit:
 		_string(corners[side], corners[(side + 1) % 4], colors, true, side)
-	for side: int in 4:
+	for side: int in lit:
 		_string(corners[side], corners[(side + 1) % 4], colors, false, side)
 
 
@@ -77,7 +85,7 @@ func _light(picture: Texture2D, center: Vector2, radius: float, color: Color) ->
 
 
 ## A disc from its middle to `reach` of the way to the corner of the picture.
-static func _round(colors: Array[Color], stops: Array[float], side := 64, reach := Vector2(1.0, 0.5)) -> GradientTexture2D:
+static func light(colors: Array[Color], stops: Array[float], side := 64, reach := Vector2(1.0, 0.5)) -> GradientTexture2D:
 	var picture := GradientTexture2D.new()
 	picture.gradient = Gradient.new()
 	picture.gradient.colors = PackedColorArray(colors)

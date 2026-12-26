@@ -244,8 +244,8 @@ func show_card(code: String, player: int) -> void:
 	table.card_layer.clear()
 	var family := Cards.face(code).family
 	var is_city := family == Cards.Family.CITY
-	var is_private := family not in [Cards.Family.CITY, Cards.Family.LUCK]
-	var headline := "Evento da cidade!" if is_city else ("Você guardou uma carta. Só você vê!" if is_private else "%s tirou Sorte ou Revés!" % data().player_name(player))
+	var is_private := family not in [Cards.Family.CITY, Cards.Family.LUCK, Cards.Family.GIFT]
+	var headline := "Evento da cidade!" if is_city else ("Você guardou uma carta. Só você vê!" if is_private else ("%s abriu um presente!" if family == Cards.Family.GIFT else "%s tirou Sorte ou Revés!") % data().player_name(player))
 	table.director.show_card(CardReveal.Notice.new(code, headline, -1 if is_city else data().character(player), "", is_private))
 	Sounds.play(&"siren" if is_city else &"card")
 
@@ -300,6 +300,15 @@ func show_screen(which: StringName) -> void:
 			await _reach_table()
 			(main.get("lobby") as LobbyScreen).show_room(_half_empty_room())
 			main.call("_show", main.get("lobby"))
+		&"starter":
+			await play_situation(DevSituations.find("Mesa com oito"))
+			table.draw_starter(func() -> bool: return false)
+		&"train":
+			await _reach_table()
+			run([DevSteps.train(true)])
+		&"train_back":
+			await _reach_table()
+			run([DevSteps.train(false)] if data().has_train() else [DevSteps.train(true), DevSteps.train(false)])
 		&"offline":
 			await _reach_table()
 			(main.get("overlay") as CanvasLayer).show()
@@ -352,7 +361,7 @@ func show_dialog(dialog: StringName) -> void:
 	await _reach_table()
 	var about: Variant = _subject_of(dialog)
 	if about is bool:
-		var stage := DevSituations.find({&"counter": "Proposta para mim", &"cover": "Alguém paga mais?"}.get(dialog, "Construir"))
+		var stage := DevSituations.find({&"counter": "Proposta para mim", &"cover": "Alguém paga mais?", &"pay_ahead": "Empréstimos correndo"}.get(dialog, "Construir"))
 		await play_situation(stage)
 		if not stage.then.is_empty():
 			await client.match_updated
@@ -371,7 +380,7 @@ func _subject_of(dialog: StringName) -> Variant:
 	match dialog:
 		&"trade":
 			return {}
-		&"sale":
+		&"sale", &"bank_sale":
 			return mine[0] if not mine.is_empty() else false
 		&"target":
 			for card: Dictionary in data().my_cards():
@@ -382,6 +391,11 @@ func _subject_of(dialog: StringName) -> Variant:
 			for property: int in mine:
 				if not (data().title(property).get("build_options", []) as Array).is_empty():
 					return property
+			return false
+		&"pay_ahead":
+			for loan: Dictionary in data().my_loans():
+				if int(loan["borrower"]) == data().me:
+					return int(loan["id"])
 			return false
 		&"permit":
 			return {"property": 15, "neighbor": 16} if data().owner_of(16) != MatchData.NOBODY else false

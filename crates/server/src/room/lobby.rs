@@ -56,7 +56,7 @@ impl Room {
             .chain(0..CHARACTER_COUNT)
             .find(|&character| self.is_character_free(character))
             .ok_or(RoomError::RoomFull)?;
-        let token = format!("{:016x}{:016x}", (self.entropy)(), (self.entropy)());
+        let token = self.new_token();
         self.seats.push(Seat {
             id,
             name,
@@ -176,12 +176,66 @@ impl Room {
         }
     }
 
-    /// Explicit exit. In the lobby it frees the seat; in a match it counts as an absence.
+    /// Explicit exit. Nobody waits for who will not come back.
     pub(super) fn leave(&mut self, me: PlayerId, now: WallMs) {
-        if let Some(link) = self.seat_mut(me).and_then(|seat| seat.link) {
-            self.output.push_back(Output::Hangup(link, None));
+        self.take_out(me, None, now);
+    }
+
+    pub(super) fn kick(
+        &mut self,
+        me: PlayerId,
+        target: PlayerId,
+        now: WallMs,
+    ) -> Result<(), RoomError> {
+        self.check_host(me)?;
+        if target == me || self.seat_mut(target).is_none() {
+            return Err(RoomError::CannotKick);
         }
-        self.vacate(me, self.play.is_some(), now);
+        tracing::info!(player = target.0, "kicked by the host");
+        self.take_out(target, Some(RoomError::Kicked), now);
+        Ok(())
+    }
+
+    /// Ends the pause that whoever dropped is causing. The autopilot plays for them.
+    pub(super) fn go_on(&mut self, me: PlayerId, now: WallMs) -> Result<(), RoomError> {
+        self.check_host(me)?;
+        for seat in &mut self.seats {
+            if seat.absent_since.is_some() {
+                seat.pause_left = 0;
+            }
+        }
+        self.refresh_pause(now);
+        self.announce_room(now);
+        Ok(())
+    }
+
+    /// Frees the seat. In a match the number stays taken until the end, because the others still
+    /// read about it, but the old session no longer opens it.
+    fn take_out(&mut self, target: PlayerId, reason: Option<RoomError>, now: WallMs) {
+        if let Some(link) = self.seat_mut(target).and_then(|seat| seat.link) {
+            self.output.push_back(Output::Hangup(link, reason));
+        }
+        if self.play.is_none() {
+            self.remove_seat(target);
+        } else {
+            let token = self.new_token();
+            if let Some(seat) = self.seat_mut(target) {
+                seat.token = token;
+                seat.mark_absent(now);
+                seat.pause_left = 0;
+            }
+            if self.is_playing(target) {
+                self.remove_from_match(target, now);
+            }
+        }
+        self.refresh_pause(now);
+        // With fewer people here, the votes already given may be enough.
+        self.settle_votes(now);
+        self.announce_room(now);
+    }
+
+    fn new_token(&mut self) -> String {
+        format!("{:016x}{:016x}", (self.entropy)(), (self.entropy)())
     }
 
     /// A lost connection. The owner of a managed room keeps the seat even in the lobby,

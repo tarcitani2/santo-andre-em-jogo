@@ -49,6 +49,8 @@ func _init() -> void:
 	theme_type_variation = &"BareButton"
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	_portrait.border = 2.5
+	# The card decides its size, and a full table needs it smaller than it was born.
+	_portrait.custom_minimum_size = Vector2.ZERO
 	_portrait.is_alive = true
 	add_child(_portrait)
 	# Over the face, so it is drawn by a child that comes after it.

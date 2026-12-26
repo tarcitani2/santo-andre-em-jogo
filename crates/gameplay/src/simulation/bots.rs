@@ -386,6 +386,18 @@ fn manage(game: &Game, me: PlayerId, mind: Mind, rng: &mut GameRng) -> Option<Ga
             target_player,
         });
     }
+    if chance(rng, 30)
+        && let Some(loan) = game
+            .loans_of(me)
+            .into_iter()
+            .find(|loan| loan.borrower == me)
+    {
+        let most = u8::try_from(loan.remaining).unwrap_or(u8::MAX);
+        return Some(GameCommand::PayAhead {
+            loan: loan.id,
+            installments: if chance(rng, 2) { 1 } else { most },
+        });
+    }
     if mind.is_impulsive() && chance(rng, 40) {
         let amount = between(rng, game.credit(me).limit, 10, 105);
         return Some(GameCommand::Borrow {
@@ -429,6 +441,9 @@ fn raise_money(
     if let Some(property) = random(rng, &mine) {
         if game.has_building(property) {
             return Some(GameCommand::SellBuilding { property });
+        }
+        if chance(rng, 12) {
+            return Some(GameCommand::SellProperty { property });
         }
         if chance(rng, 8) {
             let mut terms = Terms::default();

@@ -3,6 +3,7 @@ extends RefCounted
 ## Typed reading of what the server sent. It never computes a rule or an official value.
 
 const NOBODY := -1
+const NO_PRICE := -1
 const BANK := "o banco"
 ## The shortest loan there is.
 const MIN_TERM := 2
@@ -72,6 +73,12 @@ func person(id: int) -> Dictionary:
 func skip_vote() -> Dictionary:
 	var vote: Variant = room.get("skip_vote")
 	return {} if vote == null else vote
+
+
+## Whom the table waits for, or nobody.
+func missing_player() -> int:
+	var pause: Variant = room.get("pause")
+	return NOBODY if pause == null else int(pause["waiting_for"])
 
 
 func is_connected_now(id: int) -> bool:
@@ -159,6 +166,12 @@ func street_to_build() -> int:
 	return here if here != NOBODY and not (title(here).get("build_options", []) as Array).is_empty() else NOBODY
 
 
+## What the bank pays me for a property of mine, or NO_PRICE.
+func bank_price(property: int) -> int:
+	var price: Variant = title(property).get("bank_price")
+	return NO_PRICE if price == null else int(price)
+
+
 func quote(property: int) -> int:
 	return title(property)["quote"]
 
@@ -204,12 +217,33 @@ func my_loans() -> Array:
 	return view.get("my_loans", [])
 
 
+## What I have to pay besides the loans, now or when my turn comes.
+func my_bills() -> Array:
+	return view.get("my_bills", [])
+
+
+## Loans that I pay, or that are paid to me.
+func loans_where(i_owe: bool) -> Array:
+	return my_loans().filter(func(loan: Dictionary) -> bool: return (int(loan["borrower"]) == me) == i_owe)
+
+
+## All that I owe, to the bank and to the others.
+func my_debt() -> int:
+	var add := func(sum: int, item: Dictionary) -> int: return sum + int(item.get("balance", item.get("amount", 0)))
+	return (loans_where(true) + my_bills()).reduce(add, 0)
+
+
 func turn() -> int:
 	return view["turn"]
 
 
 func is_my_turn() -> bool:
 	return turn() == me
+
+
+## Whether this is a moment of my turn to build, play cards and pay before the time.
+func may_manage() -> bool:
+	return is_my_turn() and phase_kind() in ["awaiting_roll", "awaiting_end_turn"]
 
 
 func phase() -> Dictionary:
@@ -259,6 +293,34 @@ func is_jailed(id: int) -> bool:
 
 func city() -> Dictionary:
 	return view.get("city", {"weather": "clear", "events": []})
+
+
+## Whether the Christmas train left something here and still has to come back.
+func has_train() -> bool:
+	return view.get("gift_train") != null
+
+
+## Spaces with a present.
+func gifts() -> Array[int]:
+	var result: Array[int] = []
+	if has_train():
+		for space: int in view["gift_train"]["gifts"]:
+			result.append(space)
+	return result
+
+
+func golden_gift() -> int:
+	var golden: Variant = view["gift_train"].get("golden") if has_train() else null
+	return NOBODY if golden == null else int(golden)
+
+
+## Rounds until the train takes back what nobody got.
+func gift_rounds() -> int:
+	return int(view["gift_train"]["rounds_left"]) if has_train() else 0
+
+
+func proposals_left() -> int:
+	return int(view.get("my_proposals_left", 0))
 
 
 func longest_term() -> int:

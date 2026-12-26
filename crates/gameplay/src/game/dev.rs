@@ -8,7 +8,7 @@ use sa_economy::Account;
 use serde::{Deserialize, Serialize};
 
 use super::{Building, Game, Outcome, Phase};
-use crate::{FinishReason, GameError, GameEvent, ReleaseReason, RuleError};
+use crate::{FinishReason, GameError, GameEvent, Gift, ReleaseReason, RuleError};
 
 /// One change made by hand.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -46,6 +46,14 @@ pub enum TableChange {
     },
     CityEvent {
         code: String,
+    },
+    /// The Christmas train comes now, or comes back for the presents.
+    Train {
+        arrives: bool,
+    },
+    /// Whoever is in turn opens this present.
+    Gift {
+        gift: Gift,
     },
     Jail {
         player: PlayerId,
@@ -144,12 +152,18 @@ impl Game {
                 self.event_deck
                     .put_on_top(found.ok_or(RuleError::UnknownCard)?);
                 self.draw_event(self.turn, events)?;
-                match self.phase {
-                    Phase::AwaitingRoll | Phase::AwaitingEndTurn => {
-                        self.proceed(self.phase, events)
-                    }
-                    _ => Ok(()),
-                }
+                self.proceed_if_quiet(events)
+            }
+            &TableChange::Train { arrives } => {
+                self.call_train(arrives, events)?;
+                self.proceed_if_quiet(events)
+            }
+            &TableChange::Gift { gift } => {
+                let actor = self.turn;
+                self.discard_excess(actor)?;
+                let space = self.player(actor)?.position;
+                self.open_gift(actor, space, gift, events)?;
+                self.proceed_if_quiet(events)
             }
             &TableChange::Jail { player, jailed } => {
                 self.check_active(player)?;
@@ -171,6 +185,7 @@ impl Game {
                 self.turn = player;
                 self.visiting = None;
                 self.has_built = false;
+                self.has_gift = false;
                 events.push(GameEvent::TurnStarted { player });
                 self.proceed(Phase::AwaitingRoll, events)
             }

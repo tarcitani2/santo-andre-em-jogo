@@ -59,7 +59,14 @@ pub enum RoomCommand {
     VoteSkip {
         skip: bool,
     },
+    /// The host takes somebody out, of the room or of the match. They cannot come back to that seat.
+    Kick {
+        player: PlayerId,
+    },
+    /// The host does not wait for whoever dropped. They may still come back.
+    GoOn,
     CloseRoom,
+    /// For good: whoever only lost the connection says nothing.
     Leave,
     /// Arranges the table. All the steps work or nothing changes. Refused outside a room
     /// opened for the developer mode.
@@ -167,7 +174,7 @@ pub struct RoomView {
     pub skip_vote: Option<SkipVoteView>,
 }
 
-/// Everybody else in the match, and still connected, has to agree.
+/// Most of the others have to agree. Whoever lost the connection does not count.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SkipVoteView {
     pub player: PlayerId,

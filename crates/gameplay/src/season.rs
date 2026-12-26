@@ -20,7 +20,7 @@ pub struct Day {
 /// When the season happens, first and last day included.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
-enum When {
+pub(crate) enum When {
     /// `[month, day]`. It may cross into the next year.
     Fixed { from: (u8, u8), to: (u8, u8) },
     /// Days counted from Easter Sunday.
@@ -36,10 +36,10 @@ pub struct Season {
     pub event: CityEvent,
 }
 
-impl Season {
-    fn includes(&self, today: Day) -> bool {
-        match self.when {
-            When::Fixed { from, to } => {
+impl When {
+    pub(crate) fn includes(self, today: Day) -> bool {
+        match self {
+            Self::Fixed { from, to } => {
                 let date = (today.month, today.day);
                 if from <= to {
                     (from..=to).contains(&date)
@@ -47,7 +47,7 @@ impl Season {
                     date >= from || date <= to
                 }
             }
-            When::Moving { easter: (from, to) } => {
+            Self::Moving { easter: (from, to) } => {
                 let distance = day_of_year(today) - day_of_year(easter(today.year));
                 (from..=to).contains(&distance)
             }
@@ -59,7 +59,10 @@ impl Content {
     /// The season of this day. When two overlap, the first of the file wins.
     #[must_use]
     pub fn season_on(&self, today: Day) -> Option<&str> {
-        let season = self.seasons.iter().find(|season| season.includes(today))?;
+        let season = self
+            .seasons
+            .iter()
+            .find(|season| season.when.includes(today))?;
         Some(&season.code)
     }
 
@@ -80,7 +83,7 @@ impl Content {
         for season in &self.seasons {
             content.add(season);
         }
-        content
+        content.with_train()
     }
 
     fn add(&mut self, season: &Season) {

@@ -13,12 +13,13 @@ from pathlib import Path
 import band
 import keys
 import songs
+import trem
 
 
 def save(path, sound):
     data = (band.np.clip(sound, -1, 1) * 32_767).astype("<i2")
     with wave.open(str(path), "wb") as file:
-        file.setnchannels(2)
+        file.setnchannels(sound.ndim)
         file.setsampwidth(2)
         file.setframerate(band.RATE)
         file.writeframes(data.tobytes())
@@ -29,12 +30,16 @@ def save(path, sound):
 if __name__ == "__main__":
     folder = Path(sys.argv[1])
     (folder / "menu_keys").mkdir(parents=True, exist_ok=True)
-    wanted = sys.argv[2:] or list(songs.SONGS) + ["keys"]
+    wanted = sys.argv[2:] or list(songs.SONGS) + ["keys", "gifts"]
     for name in wanted:
         started = time.time()
         if name == "keys":
             for role, sound in keys.all_keys().items():
                 save(folder / "menu_keys" / f"{role}.wav", sound)
+        elif name == "gifts":
+            # Effects of the board, which have one channel.
+            for effect, sound in (("gift", trem.present()), ("gift_land", trem.landed())):
+                save(folder / f"{effect}.wav", sound)
         else:
             save(folder / f"{name}.wav", songs.SONGS[name]())
         print(f"  {time.time() - started:.1f} s")

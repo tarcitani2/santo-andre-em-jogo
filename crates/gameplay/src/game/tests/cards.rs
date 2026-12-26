@@ -623,7 +623,7 @@ fn new_street_sabotage_and_advantages_work() {
     assert_eq!(
         game.rent(mine),
         game.quote(mine)
-            .scale(sa_domain::BasisPoints(6_000))
+            .scale(sa_domain::BasisPoints(2 * game.content.rules.rent_rate.0))
             .unwrap()
     );
     assert!(game.rent(mine) > r0);

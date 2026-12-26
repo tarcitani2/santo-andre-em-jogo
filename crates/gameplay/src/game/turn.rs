@@ -69,6 +69,9 @@ impl Game {
             });
             return Ok(());
         }
+        if self.player(visitor)?.gift_rents > 0 {
+            return self.cover_rent(visitor, property, debt, events);
+        }
         self.charge(visitor, debt);
         Ok(())
     }
@@ -81,7 +84,8 @@ impl Game {
         events: &mut Vec<GameEvent>,
     ) -> Result<Phase, GameError> {
         let spaces = self.content.board.spaces.len();
-        let reached = self.player(actor)?.position + steps;
+        let from = self.player(actor)?.position;
+        let reached = from + steps;
         self.move_to(actor, reached % spaces);
         for _ in 0..reached / spaces {
             let amount = self.content.rules.salary;
@@ -91,6 +95,8 @@ impl Game {
                 amount,
             });
         }
+        let path: Vec<usize> = (from + 1..=reached).map(|it| it % spaces).collect();
+        self.pick_gift(actor, &path, events)?;
         self.resolve_space(actor, reached % spaces, events)
     }
 
@@ -137,8 +143,18 @@ impl Game {
         Ok(self.ledger.apply(&[Transfer { from, to, amount }])?)
     }
 
-    /// Works, partners and passes follow the property to a new owner. The bank keeps none.
+    /// Works, partners and passes follow the property to a new owner. The bank keeps none. Permits
+    /// are between two people, so they end on both sides: the ones this street had and the ones
+    /// that its owner gave.
     pub(super) fn set_owner(&mut self, property: PropertyId, owner: Option<PlayerId>) {
+        if self.owner_of(property) != owner {
+            for title in &mut self.titles {
+                title.permits.remove(&property);
+            }
+            if let Some(title) = self.titles.get_mut(property.index()) {
+                title.permits.clear();
+            }
+        }
         if self.visiting == Some(property) {
             // Whoever gets it was not visiting a street of their own.
             self.visiting = None;
@@ -167,6 +183,8 @@ impl Game {
         space: usize,
         events: &mut Vec<GameEvent>,
     ) -> Result<Phase, GameError> {
+        // Whoever came from another way still finds what is here.
+        self.pick_gift(actor, &[space], events)?;
         if let Some(property) = self.content.board.property_at(space) {
             let owner = self.title(property)?.owner;
             self.visiting = (owner == Some(actor)).then_some(property);
@@ -226,9 +244,12 @@ impl Game {
             let seat = self.players[(current + step) % seats].id;
             self.age_marks(seat);
             self.age_events(seat, events);
+            self.renew_talks(seat);
         }
+        self.run_train(next, events)?;
         self.visiting = None;
         self.has_built = false;
+        self.has_gift = false;
         events.push(GameEvent::TurnStarted { player: self.turn });
         self.charge_installments(self.turn);
         self.proceed(Phase::AwaitingRoll, events)

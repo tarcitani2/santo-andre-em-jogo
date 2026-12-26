@@ -81,6 +81,18 @@ pub struct JailRules {
     pub turns: u8,
 }
 
+/// So that nobody holds the table with proposals. The turn of anybody renews the allowance.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TalksRules {
+    /// Offers, notices of sale, loans, permits and requests for installments of one player.
+    pub per_turn: u8,
+    /// How many times an offer may change before it can only be accepted or refused.
+    pub counters: u32,
+    /// The dice wait for each one.
+    pub disputes_per_turn: u8,
+}
+
 /// Tunable numbers. Loaded from `data/economy/rules.json`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -98,8 +110,9 @@ pub struct Rules {
     pub jail: JailRules,
     /// Most of the rent of a property that its owner may promise to others.
     pub max_shares: BasisPoints,
-    /// What the bank gives for the properties of somebody bankrupt, as a share of their quote.
-    pub estate_sale: BasisPoints,
+    /// What the bank gives for a property, as a share of its quote, from whoever sells it or from
+    /// whoever went bankrupt.
+    pub bank_purchase: BasisPoints,
     /// Cards a player may keep. One more has to be discarded at once.
     pub hand_limit: u8,
     pub intervention_window_ms: u64,
@@ -109,6 +122,7 @@ pub struct Rules {
     pub max_extension_ms: u64,
     /// Time to block a sabotage.
     pub reaction_window_ms: u64,
+    pub talks: TalksRules,
     /// Goals of a new room, until the host chooses others.
     pub default_goals: Goals,
 }

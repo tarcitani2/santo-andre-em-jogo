@@ -53,7 +53,10 @@ func show_rooms(rooms: Array) -> void:
 	for child: Node in _rooms.get_children():
 		child.queue_free()
 	for room: Dictionary in rooms.slice(0, ROOMS_SHOWN):
-		var state := "em partida" if room.get("in_match", false) else "%d de %d" % [int(room.get("players", 0)), int(room.get("max_players", 6))]
+		var state := "%d de %d" % [int(room.get("players", 0)), int(room.get("max_players", 8))]
+		if room.get("in_match", false):
+			# Whoever arrives in the middle of a match gets in while there is a place.
+			state += " jogando"
 		_rooms.add_child(SolidKey.create("%s, %s" % [room["name"], state], "key" if room.get("has_password", false) else "enter", _pick.bind(room), SolidKey.Tone.PAPER))
 	if rooms.is_empty():
 		var nobody := Label.new()

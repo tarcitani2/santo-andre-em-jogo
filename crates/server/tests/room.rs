@@ -30,11 +30,19 @@ impl Table {
     }
 
     fn seeded(config: ServerConfig, content: Content, mut counter: u64) -> Self {
-        let entropy = Box::new(move || {
+        // Multiples of every size of table: the draw always gives the turn to the first seat.
+        Self::drawing(config, content, move || {
             counter += 1;
-            counter
-        });
-        let room = Room::new(config, content, entropy);
+            counter * 840
+        })
+    }
+
+    fn drawing(
+        config: ServerConfig,
+        content: Content,
+        entropy: impl FnMut() -> u64 + Send + 'static,
+    ) -> Self {
+        let room = Room::new(config, content, Box::new(entropy));
         Self {
             room,
             inbox: BTreeMap::new(),
@@ -408,6 +416,41 @@ fn only_the_host_starts_and_only_when_everyone_is_ready() {
         .unwrap();
     table.send(HOST, RoomCommand::StartMatch, 0).unwrap();
     assert_eq!(table.room_view(GUEST).stage, RoomStage::Match);
+}
+
+#[test]
+fn chance_says_who_starts_and_the_table_follows() {
+    let mut starts = [0; 3];
+    for seed in 0..60_u64 {
+        let mut counter = seed;
+        let entropy = move || {
+            counter += 1;
+            counter
+        };
+        let mut table = Table::drawing(
+            ServerConfig::default(),
+            Content::embedded().unwrap(),
+            entropy,
+        );
+        let links = [HOST, GUEST, LinkId(3)];
+        for (link, name) in links.into_iter().zip(["Ana", "Bia", "Caio"]) {
+            table.join(link, name).unwrap();
+            table
+                .send(link, RoomCommand::SetReady { ready: true }, 0)
+                .unwrap();
+        }
+        table.send(HOST, RoomCommand::StartMatch, 0).unwrap();
+        let view = table.view(GUEST);
+        let order: Vec<u8> = view.players.iter().map(|it| it.id.0).collect();
+        let first = view.turn.0;
+        assert_eq!(order, [first, (first + 1) % 3, (first + 2) % 3]);
+        assert_eq!(table.view(HOST).turn, view.turn, "everybody sees the same");
+        starts[usize::from(first)] += 1;
+    }
+    assert_eq!(
+        starts, [20; 3],
+        "nobody has an advantage, not even the host"
+    );
 }
 
 #[test]
@@ -797,7 +840,8 @@ fn other_players_cannot_hold_the_autopilot() {
                 terms: asking_for(street),
             },
         };
-        table.play(GUEST, command, now).unwrap();
+        // Some are refused, because an offer stands for a lap. Refused or not, they hold nothing.
+        let _ = table.play(GUEST, command, now);
     }
 }
 
@@ -841,13 +885,14 @@ fn a_pause_freezes_the_intervention_window() {
 }
 
 #[test]
-fn everybody_else_may_skip_who_takes_more_than_three_minutes() {
+fn most_of_the_others_may_skip_who_takes_more_than_three_minutes() {
     let mut table = Table::open();
     table.join(HOST, "Ana").unwrap();
     table.join(GUEST, "Bia").unwrap();
-    let third = LinkId(3);
+    let (third, fourth) = (LinkId(3), LinkId(4));
     table.join(third, "Caio").unwrap();
-    for link in [GUEST, third] {
+    table.join(fourth, "Davi").unwrap();
+    for link in [GUEST, third, fourth] {
         table
             .send(link, RoomCommand::SetReady { ready: true }, 0)
             .unwrap();
@@ -865,7 +910,11 @@ fn everybody_else_may_skip_who_takes_more_than_three_minutes() {
     let own = table.send(HOST, vote.clone(), 180_001);
     assert_eq!(own, Err("cannot_vote".into()));
     table.send(GUEST, vote.clone(), 180_002).unwrap();
-    assert_eq!(table.view(HOST).turn, PlayerId(0), "one is not everybody");
+    assert_eq!(
+        table.view(HOST).turn,
+        PlayerId(0),
+        "one of three is not the majority"
+    );
     assert_eq!(
         table.room_view(HOST).skip_vote.clone().unwrap().voted,
         [PlayerId(1)]
@@ -876,6 +925,76 @@ fn everybody_else_may_skip_who_takes_more_than_three_minutes() {
     assert!(table.events(HOST).contains(&GameEvent::TurnSkipped {
         player: PlayerId(0)
     }));
+}
+
+#[test]
+fn asking_for_installments_does_not_renew_the_time_to_decide() {
+    let mut table = dev_table();
+    let change = |change| DevStep::Arrange { change };
+    let company = PropertyId(27);
+    let steps = vec![
+        change(TableChange::Owner {
+            property: company,
+            owner: Some(PlayerId(1)),
+        }),
+        change(TableChange::Cash {
+            player: PlayerId(0),
+            amount: Money::ZERO,
+        }),
+        change(TableChange::Land { space: 37 }),
+    ];
+    dev(&mut table, steps, 0).unwrap();
+    assert!(matches!(
+        table.view(HOST).phase,
+        Phase::AwaitingPayment { .. }
+    ));
+    let ask = |installments| GameCommand::ProposeInstallments { installments };
+    table.play(HOST, ask(2), 60_000).unwrap();
+    table.play(HOST, ask(3), 120_000).unwrap();
+    table.play(HOST, ask(4), 170_000).unwrap();
+    // Three minutes since the debt appeared, and not since the last request.
+    assert_eq!(table.room.next_deadline(170_000), Some(180_000));
+    assert_eq!(table.view(HOST).my_proposals_left, 2);
+}
+
+#[test]
+fn everybody_watches_the_christmas_train_without_losing_time() {
+    let mut table = dev_table();
+    let train = |arrives| DevStep::Arrange {
+        change: TableChange::Train { arrives },
+    };
+    dev(&mut table, vec![train(true)], 1_000).unwrap();
+    let left = |table: &Table| table.view(HOST).time_left_ms.unwrap();
+    let before = left(&table);
+    let early = table.play(HOST, GameCommand::RollDice, 16_999);
+    assert_eq!(early, Err("match_paused".into()));
+    // When it is over everybody gets the same clock that was there before.
+    table.run_until(1_000, 17_000);
+    assert_eq!(left(&table), before);
+    table.play(HOST, GameCommand::RollDice, 17_001).unwrap();
+}
+
+#[test]
+fn who_lost_the_connection_does_not_hold_the_vote() {
+    let mut table = Table::open();
+    table.join(HOST, "Ana").unwrap();
+    for (link, name) in [(2, "Bia"), (3, "Caio"), (4, "Davi")] {
+        table.join(LinkId(link), name).unwrap();
+        table
+            .send(LinkId(link), RoomCommand::SetReady { ready: true }, 0)
+            .unwrap();
+    }
+    table.send(HOST, RoomCommand::StartMatch, 0).unwrap();
+    // Two drop. After their pauses the match goes on, still waiting for Ana.
+    table.drop_link(LinkId(3), 0);
+    table.drop_link(LinkId(4), 0);
+    table.run_until(0, 240_000);
+    let vote = table.room_view(GUEST).skip_vote.clone().unwrap();
+    assert_eq!((vote.player, vote.needed), (PlayerId(0), 1));
+    table
+        .send(GUEST, RoomCommand::VoteSkip { skip: true }, 240_001)
+        .unwrap();
+    assert_eq!(table.view(HOST).turn, PlayerId(1));
 }
 
 #[test]
@@ -930,6 +1049,94 @@ fn a_new_connection_replaces_the_old_one() {
             .iter()
             .all(|member| member.connected)
     );
+}
+
+fn three_in_match() -> Table {
+    let mut table = Table::open();
+    table.join(HOST, "Ana").unwrap();
+    for (link, name) in [(2, "Bia"), (3, "Caio")] {
+        table.join(LinkId(link), name).unwrap();
+        let ready = RoomCommand::SetReady { ready: true };
+        table.send(LinkId(link), ready, 0).unwrap();
+    }
+    table.send(HOST, RoomCommand::StartMatch, 0).unwrap();
+    table
+}
+
+fn is_out(table: &Table, player: u8) -> bool {
+    table.view(HOST).players[usize::from(player)].removed
+}
+
+#[test]
+fn the_host_may_take_somebody_out_of_the_match() {
+    let mut table = three_in_match();
+    let caio = LinkId(3);
+    let kick = |player| RoomCommand::Kick {
+        player: PlayerId(player),
+    };
+    let not_host = table.send(GUEST, kick(2), 1);
+    assert_eq!(not_host, Err("host_only".into()));
+    assert_eq!(table.send(HOST, kick(0), 2), Err("cannot_kick".into()));
+
+    // Somebody who dropped, and whom everybody is waiting for.
+    table.drop_link(caio, 10);
+    assert!(table.room_view(HOST).pause.is_some());
+    table.send(HOST, kick(2), 20).unwrap();
+    assert!(is_out(&table, 2));
+    assert_eq!(table.room_view(HOST).pause, None);
+
+    // And somebody who is here. The old session does not open the seat again.
+    let (_, token, _, _) = table.welcome(GUEST);
+    table.send(HOST, kick(1), 30).unwrap();
+    assert!(table.hung_up.contains(&GUEST));
+    let back = table.resume(LinkId(9), &token, 40);
+    assert_eq!(back, Err(RoomError::UnknownSession));
+    let last = table.events(HOST);
+    assert!(
+        last.iter()
+            .any(|it| matches!(it, GameEvent::MatchFinished { .. })),
+        "nobody is left to play with"
+    );
+}
+
+#[test]
+fn the_host_may_clear_a_seat_in_the_lobby() {
+    let mut table = Table::open();
+    table.join(HOST, "Ana").unwrap();
+    table.join(GUEST, "Bia").unwrap();
+    let kick = RoomCommand::Kick {
+        player: PlayerId(1),
+    };
+    table.send(HOST, kick, 0).unwrap();
+    assert_eq!(table.hung_up, [GUEST]);
+    assert_eq!(table.room_view(HOST).members.len(), 1);
+}
+
+#[test]
+fn the_host_may_go_on_without_waiting_and_the_other_may_still_return() {
+    let mut table = three_in_match();
+    let caio = LinkId(3);
+    let (_, token, _, _) = table.welcome(caio);
+    table.drop_link(caio, 10);
+    assert_eq!(
+        table.send(GUEST, RoomCommand::GoOn, 20),
+        Err("host_only".into())
+    );
+    table.send(HOST, RoomCommand::GoOn, 30).unwrap();
+    assert_eq!(table.room_view(HOST).pause, None);
+    assert!(!is_out(&table, 2));
+    table.play(HOST, GameCommand::RollDice, 40).unwrap();
+    table.resume(LinkId(9), &token, 50).unwrap();
+}
+
+#[test]
+fn nobody_waits_for_who_left_on_purpose() {
+    let mut table = three_in_match();
+    table.room.command(LinkId(3), 99, RoomCommand::Leave, 10);
+    table.collect();
+    assert_eq!(table.room_view(HOST).pause, None);
+    assert!(is_out(&table, 2));
+    table.play(HOST, GameCommand::RollDice, 20).unwrap();
 }
 
 #[test]

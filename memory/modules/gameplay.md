@@ -21,6 +21,10 @@ Fases: `AwaitingRoll` → `AwaitingPurchase` ou `AwaitingPayment` → `AwaitingE
 - Patrimônio alheio só aparece no evento `MatchFinished`.
 - No fim do prazo só vale negócio cuja janela já fechou.
 - Obra só em `visiting`: a rua própria onde a pessoa da vez parou neste turno. `has_built` limita a uma por turno.
+- `set_owner` apaga as licenças dos dois lados. Não troque dono por outro caminho.
+- Toda proposta passa por `count_proposal` e toda promessa por `promise`. Comando novo que venda ou empenhe algo chama `check_not_tied`.
+- `exchange` nunca falha por falta de caixa: devolve a dívida, e `settle` cobra.
+- O trem usa o sorteio da partida só quando `Content::train_runs`; as sementes antigas não mudam.
 - `skip_turn` nunca perdoa dívida: a obrigação volta para a fila.
 - Feriado entra por `Content::in_season`: as cartas novas vão no fim, e as de sempre mantêm o número.
 - O piloto anda, paga e passa. Não compra nem negocia.

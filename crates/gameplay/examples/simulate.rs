@@ -1,6 +1,6 @@
 //! Headless matches for balancing:
 //! `simulate [matches] [players] [max_turns] [net worth in millions] [neighbourhoods]
-//! [reserve in thousands]`. Zero turns a goal off. Players without a reserve are impulsive.
+//! [reserve in thousands] [train]`. Zero turns a goal off, and one brings the Christmas train. Players without a reserve are impulsive.
 
 use std::error::Error;
 use std::sync::Arc;
@@ -22,7 +22,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         ..Goals::default()
     };
 
-    let content = Arc::new(Content::embedded()?);
+    let has_train = next(0)? > 0;
+    let content = Content::embedded()?;
+    let content = Arc::new(if has_train {
+        content.with_train()
+    } else {
+        content
+    });
     let started = Instant::now();
     let mut reports = Vec::new();
     for seed in 0..matches {
@@ -90,6 +96,7 @@ fn print_usage(reports: &[MatchReport]) {
     let usage = [
         average("acordos", |it| it.deals),
         average("obras", |it| it.works),
+        average("vendas ao banco", |it| it.bank_sales),
         average("autorizações", |it| it.permits),
         average("empréstimos do banco", |it| it.bank_loans),
         average("entre jogadores", |it| it.private_loans),
@@ -99,6 +106,7 @@ fn print_usage(reports: &[MatchReport]) {
         average("defesas", |it| it.defenses),
         average("eventos", |it| it.city_events),
         average("prisões", |it| it.arrests),
+        average("presentes", |it| it.gifts),
     ];
     println!("média por partida: {}", usage.join(", "));
     let ruins = [

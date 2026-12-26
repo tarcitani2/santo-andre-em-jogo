@@ -24,6 +24,13 @@ func set_turn(is_turn: bool) -> void:
 	_figure.render_priority = 2 if is_turn else 1
 
 
+## In the dark the cardboard gets dark too. While it is filmed from the ground, what stands in front
+## of somebody hides them.
+func film(night: float, is_filmed: bool) -> void:
+	_figure.modulate = Color.WHITE.lerp(Color(0.36, 0.38, 0.62), night)
+	_figure.no_depth_test = not is_filmed
+
+
 func _stand(picture: Texture2D) -> void:
 	_figure.texture = picture
 	_figure.billboard = BaseMaterial3D.BILLBOARD_ENABLED

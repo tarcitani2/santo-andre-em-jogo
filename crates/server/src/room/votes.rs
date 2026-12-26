@@ -41,7 +41,7 @@ impl Room {
         Ok(())
     }
 
-    /// Moves on when everybody else agrees. Returns whether it did.
+    /// Moves on when most of the others agree. Returns whether it did.
     pub(super) fn settle_skip(&mut self, now: WallMs) -> bool {
         let agreed = self
             .skip_view(now)
@@ -58,6 +58,9 @@ impl Room {
             .map(|seat| seat.id)
             .collect();
         let votes = &self.play.as_ref()?.skip_votes;
+        if voters.is_empty() {
+            return None;
+        }
         Some(SkipVoteView {
             player,
             voted: voters
@@ -65,9 +68,8 @@ impl Room {
                 .copied()
                 .filter(|id| votes.contains(id))
                 .collect(),
-            needed: u8::try_from(voters.len()).unwrap_or(u8::MAX),
+            needed: u8::try_from(voters.len() / 2 + 1).unwrap_or(u8::MAX),
         })
-        .filter(|vote| vote.needed > 0)
     }
 
     pub(super) fn vote_removal(

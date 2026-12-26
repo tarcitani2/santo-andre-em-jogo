@@ -26,6 +26,9 @@ func refresh(data: MatchData) -> void:
 	for event: Dictionary in data.city().get("events", []):
 		var rounds: int = event.get("rounds_left", 0)
 		_lines.append("%s · %s" % [Cards.title(event["code"]), "1 rodada" if rounds == 1 else "%d rodadas" % rounds])
+	if data.has_train():
+		var rounds := data.gift_rounds()
+		_lines.append("Presentes no tabuleiro · %s" % ("última rodada" if rounds <= 1 else "%d rodadas" % rounds))
 	if _lines.size() > MOST:
 		var hidden := _lines.size() - MOST + 1
 		_lines.resize(MOST - 1)

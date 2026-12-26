@@ -11,7 +11,7 @@
 
 O servidor é um processo filho do jogo do anfitrião. Configuração vai por uma linha JSON na entrada padrão (senha e token ficam fora da lista de processos). Quando a entrada fecha, ele encerra: não sobra processo órfão nem se o jogo travar.
 
-**Atualização:** `dist` corta cada arquivo em pedaços que se repetem entre versões (`tools/build_update.gd`) e gera `atualizacao.json` e um `.pedacos`, que vão na release com o instalador. O jogo instalado compara, baixa só o que falta por `Range`, confere SHA-256 de cada pedaço e do arquivo inteiro e chama `santo-andre-atualizador.exe` (`crates/updater`), que troca os arquivos com o jogo fechado, desfaz se falhar e abre o jogo. Release sem esses dois arquivos deixa os jogadores sem aviso.
+**Atualização:** `dist` corta cada arquivo em pedaços que se repetem entre versões (`tools/build_update.gd`) e gera `atualizacao.json` e um `.pedacos`, que vão na release com o instalador. O jogo instalado compara, baixa só o que falta por `Range`, confere SHA-256 de cada pedaço e do arquivo inteiro e chama `santo-andre-atualizador.exe` (`crates/updater`), que troca os arquivos com o jogo fechado, desfaz se falhar e abre o jogo. Release sem esses dois arquivos deixa os jogadores sem aviso. O que fica fora do pacote é uma lista escrita à mão em `client/export_presets.cfg`; `tools/check_package.gd` pede todas as imagens do elenco ao pacote pronto e barra o `dist` se faltar alguma (a 0.5.0 saiu sem a alegria do Zé).
 
 Dados de `data/` são embutidos no servidor na compilação. O cliente recebe o tabuleiro pela rede.
 

@@ -8,7 +8,7 @@ signal character_requested(taken: Array[int])
 
 const SEATS := 8
 const MINUTES: Array[int] = [0, 30, 45, 60, 90, 120]
-const WORTH_MILLIONS: Array[int] = [0, 5, 8, 10, 15, 20]
+const WORTH_MILLIONS: Array[int] = [0, 2, 3, 4, 5, 8]
 const NEIGHBORHOODS: Array[int] = [0, 1, 2, 3]
 const CENTS_PER_MILLION := 100_000_000
 ## Of the title, at most.
@@ -48,6 +48,7 @@ func _ready() -> void:
 	for index: int in SEATS:
 		var card := CastCard.new()
 		card.change_pressed.connect(func() -> void: character_requested.emit(_taken()))
+		card.kick_pressed.connect(func(player: int) -> void: orders.kick(player))
 		card.seat = index
 		_seats.append(card)
 		_cast.add_child(card)

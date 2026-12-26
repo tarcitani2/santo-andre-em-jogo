@@ -55,6 +55,14 @@ foreach ($name in 'SantoAndreEmJogo.exe', 'SantoAndreEmJogo.pck', $BridgeDllName
     if (-not (Test-Path (Join-Path $game $name))) { throw "Faltou $name na exportacao" }
 }
 
+# What stays out of the package is a list written by hand. The game must not ask for any of it.
+Write-Step 'Conferindo o elenco no pacote'
+$empty = Join-Path $RepoRoot 'target\pacote'
+New-Item -ItemType Directory -Force $empty | Out-Null
+$found = Start-Process $godot @('--headless', '--main-pack', "`"$game\SantoAndreEmJogo.pck`"", '--script', "`"$RepoRoot\tools\check_package.gd`"") `
+    -Wait -PassThru -NoNewWindow -WorkingDirectory $empty -RedirectStandardOutput "$dist\export.pictures.log" -RedirectStandardError "$dist\export.pictures.err"
+if ($found.ExitCode -ne 0 -or -not (Select-String -Path "$dist\export.pictures.log" -Pattern '^PACOTE OK' -Quiet)) { throw 'Falta imagem no pacote. Veja dist\export.pictures.log' }
+
 Write-Step 'Cortando os pedacos da atualizacao'
 Invoke-Godot @('--headless', '--path', "`"$ClientDir`"", '--script', "`"$RepoRoot\tools\build_update.gd`"", '--', "`"$game`"", $version, "`"$dist`"") 'update'
 

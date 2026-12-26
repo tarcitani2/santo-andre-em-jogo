@@ -1,0 +1,17 @@
+{
+  "when": { "from": [12, 1], "to": [1, 6] },
+  "first_round": 4,
+  "last_round": 8,
+  "rounds": 3,
+  "per_player": 2,
+  "consolation": 2000000,
+  "gifts": [
+    { "weight": 30, "type": "cash", "amount": 6000000 },
+    { "weight": 18, "type": "cash", "amount": 12000000 },
+    { "weight": 14, "type": "works", "otherwise": 9000000 },
+    { "weight": 14, "type": "rents", "visits": 2 },
+    { "weight": 12, "type": "card", "otherwise": 6000000 },
+    { "weight": 12, "type": "coal", "amount": 4000000 }
+  ],
+  "golden": { "cheapest": 5000, "otherwise": 25000000 }
+}

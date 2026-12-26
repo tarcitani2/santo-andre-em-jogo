@@ -22,5 +22,6 @@ sa_domain::error_codes! {
         WrongStage => "offer_wrong_stage",
         WindowClosed => "offer_window_closed",
         UnknownOffer => "offer_unknown",
+        LowerBid => "offer_lower_bid",
     }
 }

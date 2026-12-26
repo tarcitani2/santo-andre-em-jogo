@@ -14,6 +14,13 @@ const FLOOR := 0.1
 const LEAN := -0.72
 
 
+## Upright, for a camera close to the ground, or leaning back with zero.
+static func stand(works: Node3D, share: float) -> void:
+	for building: Node in works.get_children():
+		if building.get_child_count() > 1:
+			(building.get_child(1) as Node3D).rotation.x = LEAN * (1.0 - share)
+
+
 static func build(kind: String, level: int, color: Color) -> Node3D:
 	var works := Node3D.new()
 	# The lot lies flat, in the colour of the owner.

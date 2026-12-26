@@ -17,6 +17,13 @@ pub struct PlayerView {
     pub my_cards: Vec<CardView>,
     pub my_loans: Vec<LoanView>,
     pub my_credit: CreditView,
+    /// What the viewer owes besides the loans: the obligation on the table and the ones that wait
+    /// for the turn.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub my_bills: Vec<BillView>,
+    /// How many proposals the viewer may still send before the turn changes hands.
+    #[serde(default)]
+    pub my_proposals_left: u8,
     /// What is left of the time limit, if there is one.
     pub time_left_ms: Option<u64>,
     pub round: u32,
@@ -33,10 +40,22 @@ pub struct PlayerView {
     /// Sabotage that can still be blocked.
     pub attack: Option<AttackView>,
     pub city: CityView,
+    /// The presents still on the board, while the train did not come back for them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gift_train: Option<GiftTrainView>,
     /// Basic rate of the city, per installment.
     pub interest_bps: BasisPoints,
     /// Price of freeing one prisoner.
     pub bail: Money,
+}
+
+/// Which spaces have a present. What is inside is drawn only when somebody opens it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GiftTrainView {
+    pub gifts: Vec<usize>,
+    pub golden: Option<usize>,
+    /// Counting this one.
+    pub rounds_left: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -108,6 +127,8 @@ pub struct LoanView {
     pub installment: Money,
     /// How many installments are left.
     pub remaining: u32,
+    /// All that is still owed.
+    pub balance: Money,
     pub collateral: Option<PropertyId>,
 }
 
@@ -119,9 +140,20 @@ impl From<&Loan> for LoanView {
             borrower: loan.borrower,
             installment: loan.next_installment(),
             remaining: loan.remaining(),
+            balance: loan.balance,
             collateral: loan.collateral,
         }
     }
+}
+
+/// Something to pay at once, or as soon as the turn comes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BillView {
+    /// Absent when the bank receives.
+    pub creditor: Option<PlayerId>,
+    pub amount: Money,
+    /// The property visited, when this is its rent.
+    pub property: Option<PropertyId>,
 }
 
 /// What the bank still lends to this player.
@@ -198,6 +230,10 @@ pub struct PropertyView {
     pub build_options: Vec<BuildOption>,
     /// What the bank pays back for one level of the building.
     pub sell_value: Option<Money>,
+    /// What the bank pays the viewer for the whole property. Absent when it is not theirs, or is
+    /// the collateral of a loan.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bank_price: Option<Money>,
     /// Neighbouring streets that already allowed works here.
     pub permits: Vec<PropertyId>,
     /// Neighbouring streets that still have to allow the viewer, who owns this one.
@@ -226,6 +262,9 @@ pub struct NegotiationView {
     pub owner: PlayerId,
     pub subject: Vec<PropertyId>,
     pub stage: StageView,
+    /// Whoever made the current terms still cannot take them back.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub firm: bool,
     /// The first entry is the offer accepted initially.
     pub offers: Vec<OfferView>,
 }
@@ -265,6 +304,8 @@ impl Game {
             my_cards: self.cards_of(me),
             my_loans: self.loans_of(me),
             my_credit: self.credit(me),
+            my_bills: self.bills_of(me),
+            my_proposals_left: self.proposals_left(me),
             time_left_ms: self.goals().deadline().map(|limit| now.millis_until(limit)),
             round: self.round(),
             turn: self.turn(),
@@ -277,6 +318,7 @@ impl Game {
             loan_proposals: self.loan_proposals().to_vec(),
             attack: self.attack_view(now),
             city: self.city_view(),
+            gift_train: self.gift_train_view(),
             interest_bps: self.interest(),
             bail: self.bail(),
             negotiations: self
@@ -293,6 +335,7 @@ impl Game {
                         },
                         Stage::Deciding => StageView::Deciding,
                     },
+                    firm: self.is_firm_deal(item.id()),
                     offers: item
                         .offers()
                         .map(|offer| OfferView {

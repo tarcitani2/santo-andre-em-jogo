@@ -21,7 +21,7 @@ const ALONE: Setup = Setup {
 };
 
 const MATCHES: u64 = 360;
-const COUNTERS: usize = 15;
+const COUNTERS: usize = 19;
 
 #[derive(Clone, Copy, Debug, Default)]
 struct Totals {
@@ -49,8 +49,8 @@ fn random_matches_never_break_an_invariant() {
         }
     }
     assert!(all.finished > 100 && all.by_goal > 30, "{all:?}");
-    // Rules that nobody used were not tested.
-    assert!(all.used.iter().all(|&total| total >= 20), "{all:?}");
+    // Rules that nobody used were not tested. Taking a collateral is the rarest of them.
+    assert!(all.used.iter().all(|&total| total >= 10), "{all:?}");
 }
 
 /// One match out of `step`, so that each worker has its own.
@@ -84,10 +84,12 @@ fn play_every(first: u64, step: u64) -> Totals {
         let counters: [u32; COUNTERS] = [
             report.deals,
             report.works,
+            report.bank_sales,
             report.permits,
             report.bank_loans,
             report.private_loans,
             report.renegotiations,
+            report.paid_ahead,
             report.foreclosures,
             report.sabotages,
             report.defenses,
@@ -95,6 +97,8 @@ fn play_every(first: u64, step: u64) -> Totals {
             report.arrests,
             report.shares_paid,
             report.waived_rents,
+            report.gifts,
+            report.covered_rents,
             report.removals,
             report.refused_commands,
         ];

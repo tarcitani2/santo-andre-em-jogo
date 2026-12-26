@@ -12,13 +12,13 @@ const STRENGTHS: Array[String] = ["Como nos ajustes", "Limpo", "Leve", "Pesado"]
 const PACES: Dictionary[String, float] = {"10%": 0.1, "25%": 0.25, "50%": 0.5, "100%": 1.0}
 const DIALOGS: Dictionary[StringName, String] = {
 	&"trade": "Negociar", &"sale": "Anunciar venda", &"counter": "Contraproposta", &"cover": "Eu cubro!", &"inbox": "Propostas", &"hand": "Cartas", &"target": "Em quem jogar",
-	&"bank": "Banco", &"works": "Obras", &"permit": "Pedir licença", &"person": "Outra pessoa", &"person_me": "Eu mesmo", &"history": "Histórico",
+	&"bank": "Banco", &"bank_sale": "Vender ao banco", &"pay_ahead": "Adiantar parcelas", &"debts": "Suas dívidas", &"works": "Obras", &"permit": "Pedir licença", &"person": "Outra pessoa", &"person_me": "Eu mesmo", &"history": "Histórico",
 	&"more": "Mais", &"settings": "Ajustes", &"bankruptcy": "Declarar falência",
 }
 const SCREENS: Dictionary[StringName, String] = {
 	&"opening": "Abertura do jogo", &"curtain": "Passagem com o brasão", &"menu": "Menu", &"host": "Abrir sala", &"join": "Entrar na sala",
 	&"cast": "Elenco", &"secret": "Segredo dos SZ Boys", &"settings": "Ajustes", &"credits": "Créditos", &"update": "Versão nova", &"lobby": "Sala de espera",
-	&"guest": "Sala vista por convidado", &"offline": "Conexão caiu", &"table": "Mesa",
+	&"guest": "Sala vista por convidado", &"offline": "Conexão caiu", &"starter": "Sorteio de quem começa", &"train": "Trem de Natal", &"train_back": "Trem indo embora", &"table": "Mesa",
 }
 const PARTIES: Dictionary[String, Variant] = {
 	"Natal": "natal", "Ano Novo": "ano_novo", "Carnaval": "carnaval", "Festa Junina": "festa_junina", "Independência": "independencia",
@@ -27,6 +27,7 @@ const PARTIES: Dictionary[String, Variant] = {
 const EFFECTS: Dictionary[StringName, String] = {
 	&"dice": "Dados", &"step": "Passo do peão", &"cash": "Dinheiro", &"poster": "Cartaz", &"whistle": "Apito", &"tick": "Relógio", &"stamp": "Carimbo",
 	&"refused": "Recusa", &"turn": "Minha vez", &"bankrupt": "Falência", &"victory": "Vitória", &"hit": "Impacto", &"card": "Carta", &"cell": "Cela", &"siren": "Sirene",
+	&"gift": "Presente abre", &"gift_land": "Presente cai",
 }
 const ROLES: Dictionary[StringName, String] = {
 	&"cursor": "Passar por cima", &"select": "Selecionar", &"choose": "Escolher", &"confirm": "Confirmar", &"back": "Voltar", &"denied": "Negado",
@@ -242,7 +243,7 @@ func _build_table(body: VBoxContainer) -> void:
 	_order(grid, "Só pôr a pessoa aqui", func() -> Array: return [DevSteps.place(_target, _space.selected)])
 
 	_text(body, "Cartas", &"Heading")
-	var cards := _codes(body, func(family: Cards.Family) -> bool: return family != Cards.Family.CITY)
+	var cards := _codes(body, func(family: Cards.Family) -> bool: return family not in [Cards.Family.CITY, Cards.Family.GIFT])
 	grid = _grid(body, 3)
 	_order(grid, "Dar", func() -> Array: return [DevSteps.card(_target, cards.get_selected_metadata())])
 	_order(grid, "Tirar agora", func() -> Array: return [DevSteps.draw(cards.get_selected_metadata())])
@@ -251,6 +252,11 @@ func _build_table(body: VBoxContainer) -> void:
 	_text(body, "Cidade e relógio", &"Heading")
 	var events := _codes(body, func(family: Cards.Family) -> bool: return family == Cards.Family.CITY)
 	_order(body, "Acontecer agora", func() -> Array: return [DevSteps.city_event(events.get_selected_metadata())])
+	_text(body, "Quem está na vez abre um presente", &"Heading")
+	grid = _grid(body, 3)
+	for present: Array in [["Envelope", "cash"], ["Obra", "works"], ["Aluguéis", "rents"], ["Carta", "card"], ["Carvão", "coal"], ["Dourado", "golden"]]:
+		_order(grid, present[0], func() -> Array: return [DevSteps.gift(present[1])])
+	_text(body, "Relógio", &"Heading")
 	grid = _grid(body, 3)
 	for jump: Array in [["Adiantar 10 s", 10_000], ["5 min", 300_000], ["45 min", 2_700_000]]:
 		_order(grid, jump[0], func() -> Array: return [DevSteps.skip(jump[1])])
@@ -264,7 +270,11 @@ func _build_sounds(body: VBoxContainer) -> void:
 		_key(grid, EFFECTS.get(effect, effect), func() -> void: _do(EFFECTS.get(effect, effect), Sounds.play.bind(effect)))
 	_text(body, "Trilha", &"Heading")
 	grid = _grid(body, 3)
-	for song: Array in [["Menu", Music.MENU], ["Sala", Music.LOBBY], ["Partida", Music.MATCH], ["Silêncio", &""]]:
+	for song: Array in [
+		["Menu", Music.MENU], ["Elenco", Music.CASTING], ["Sala", Music.LOBBY],
+		["Partida", Music.MATCH], ["Crise", Music.CRISIS], ["Reta final", Music.ENDGAME],
+		["Vitória", Music.VICTORY], ["Silêncio", &""],
+	]:
 		_key(grid, song[0], func() -> void: _do(song[0], Music.play.bind(song[1])))
 	for mood: Array in [["Com disputa", true], ["Sem disputa", false]]:
 		_key(grid, mood[0], func() -> void: _do(mood[0], Music.set_tense.bind(mood[1])))

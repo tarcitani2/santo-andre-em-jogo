@@ -2,7 +2,7 @@
   "provisional": true,
   "starting_cash": 100000000,
   "salary": 20000000,
-  "rent_rate": 3000,
+  "rent_rate": 2500,
   "inflation_per_round": 100,
   "works": {
     "max_level": 3,
@@ -23,11 +23,12 @@
   },
   "jail": { "bail": 10000000, "turns": 3 },
   "max_shares": 9000,
-  "estate_sale": 5000,
+  "bank_purchase": 5000,
   "hand_limit": 3,
   "intervention_window_ms": 20000,
   "answer_window_ms": 15000,
   "max_extension_ms": 120000,
   "reaction_window_ms": 10000,
+  "talks": { "per_turn": 5, "counters": 6, "disputes_per_turn": 2 },
   "default_goals": { "time_limit_ms": 2700000 }
 }

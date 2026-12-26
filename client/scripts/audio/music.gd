@@ -7,14 +7,30 @@ extends Node
 const MENU := &"menu"
 const LOBBY := &"lobby"
 const MATCH := &"match"
+const CASTING := &"casting"
+const CRISIS := &"crisis"
+const ENDGAME := &"endgame"
+const VICTORY := &"victory"
 const SONGS: Dictionary[StringName, AudioStreamOggVorbis] = {
 	MENU: preload("res://sounds/music/menu.ogg"),
 	LOBBY: preload("res://sounds/music/lobby.ogg"),
 	MATCH: preload("res://sounds/music/match.ogg"),
+	CASTING: preload("res://sounds/music/casting.ogg"),
+	CRISIS: preload("res://sounds/music/crisis.ogg"),
+	ENDGAME: preload("res://sounds/music/endgame.ogg"),
+	VICTORY: preload("res://sounds/music/victory.ogg"),
 }
 const DISPUTE: AudioStreamOggVorbis = preload("res://sounds/music/dispute.ogg")
 ## Bars and beats per minute, as in tools/music/songs.py. They tell how long one turn is.
-const SHAPES: Dictionary[StringName, Vector2] = {MENU: Vector2(32, 104), LOBBY: Vector2(16, 84), MATCH: Vector2(32, 96)}
+const SHAPES: Dictionary[StringName, Vector2] = {
+	MENU: Vector2(32, 104),
+	LOBBY: Vector2(16, 84),
+	MATCH: Vector2(32, 96),
+	CASTING: Vector2(16, 100),
+	CRISIS: Vector2(16, 88),
+	ENDGAME: Vector2(32, 114),
+	VICTORY: Vector2(16, 118),
+}
 const BEATS := 4
 const FADE_SECONDS := 1.4
 const SILENT_DB := -60.0

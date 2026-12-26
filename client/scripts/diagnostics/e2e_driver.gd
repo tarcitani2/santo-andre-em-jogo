@@ -4,11 +4,14 @@ extends Node
 ## covers interface, bridge, network and server together.
 ##
 ## Arguments after `--`: --e2e=host|buyer|rival|late --e2e-dir=<shared folder> [--e2e-clients=N]
+## [--e2e-train]
 
 ## Who arrives late waits for most of the match before doing anything.
 const LATE_SECONDS := 80.0
 const TIMEOUT_SECONDS := 30.0
 const TURNS_AFTER_RETURN := 6
+## It may come only in the eighth round.
+const TRAIN_SECONDS := 170.0
 const MINUTES := 30
 const OFFER := 300 * MoneyField.THOUSAND
 const HIGHER_OFFER := 350 * MoneyField.THOUSAND
@@ -16,6 +19,9 @@ const HIGHER_OFFER := 350 * MoneyField.THOUSAND
 var _role := ""
 var _folder := ""
 var _clients := 3
+## Goes on playing until the Christmas train comes. Only from December to Epiphany.
+var _wants_train := false
+var _patience := TIMEOUT_SECONDS
 ## Turns started so far, counted from the events so that every client agrees.
 var _turns := 0
 var _frame_ms: PackedFloat32Array = []
@@ -34,7 +40,15 @@ func _ready() -> void:
 				_folder = parts[1]
 			"--e2e-clients":
 				_clients = parts[1].to_int()
-	client.command_refused.connect(func(code: String) -> void: _say("REFUSED " + code))
+			"--e2e-train":
+				_wants_train = true
+	if _role == "late":
+		_patience = LATE_SECONDS
+	client.command_refused.connect(func(code: String) -> void:
+		_say("REFUSED " + code)
+		# The keys were alive while the server was not listening.
+		if _wants_train and code == "match_paused":
+			_fail("somebody could press a key during the show"))
 	client.match_updated.connect(_count_turns)
 	_play.call_deferred()
 
@@ -54,6 +68,8 @@ func _play() -> void:
 		await _trade()
 		await _drop_and_return()
 	await _receive_late()
+	if _wants_train:
+		await _watch_the_train()
 	await _finish()
 
 
@@ -101,6 +117,9 @@ func _start_match() -> void:
 		lobby.ready_button.pressed.emit()
 	await _until(func() -> bool: return _match().visible, "match")
 	_say("MATCH")
+	await _until(func() -> bool: return _match().starter_draw() != null and _match().starter_draw().has_landed(), "the draw")
+	await _shot("draw")
+	_say("STARTS %d" % _data().turn())
 
 
 ## Buys and passes until the host owns a street. Then the buyer makes an offer for it, the
@@ -173,6 +192,21 @@ func _receive_late() -> void:
 	_say("LATE %d" % newest)
 
 
+## Everybody watches the same show, and nobody plays before it is over.
+func _watch_the_train() -> void:
+	_patience = TRAIN_SECONDS
+	await _play_until(func() -> bool: return _match().train_scene() != null, "the train")
+	var round_ := int(_data().view["round"])
+	_say("TRAIN round %d, turn %d, presents %s" % [round_, _data().turn(), _data().gifts()])
+	await _until(func() -> bool: return _match().train_scene() == null, "the end of the show")
+	_say("TRAIN OVER")
+	if _match().table_view.table.gifts.spaces().size() != _data().gifts().size():
+		_fail("the board does not show every present")
+	# Everybody has the same turns ahead, because nobody could play meanwhile.
+	var target := _turns + TURNS_AFTER_RETURN
+	await _play_until(func() -> bool: return _turns >= target, "the turns after the train")
+
+
 ## Nobody acts any more, so everyone reports the same state. Then the host closes the room.
 func _finish() -> void:
 	var view := _data().view
@@ -226,7 +260,7 @@ func _play_until(condition: Callable, what: String) -> void:
 			return true
 		var view := _data().view
 		var desk := _match().desk
-		if _data().is_my_turn() and not is_same(view, acted_on[0]) and not desk.is_quiet():
+		if _data().is_my_turn() and not is_same(view, acted_on[0]) and not desk.is_quiet() and _match().train_scene() == null:
 			acted_on[0] = view
 			if _data().phase_kind() == "awaiting_discard":
 				_match().orders.discard(_data().my_cards()[0]["id"])
@@ -265,7 +299,7 @@ func _host_id() -> int:
 
 
 func _until(condition: Callable, what: String) -> void:
-	var deadline := Time.get_ticks_msec() + int((LATE_SECONDS if _role == "late" else TIMEOUT_SECONDS) * 1000.0)
+	var deadline := Time.get_ticks_msec() + int(_patience * 1000.0)
 	while not condition.call():
 		if Time.get_ticks_msec() > deadline:
 			_fail("timed out waiting for " + what)

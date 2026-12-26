@@ -1,9 +1,10 @@
-//! Notices of sale: the owner speaks first and anybody may accept.
+//! Notices of sale, where the owner speaks first and anybody may accept, and the sale to the bank.
 
 use sa_contracts::{Bundle, Negotiation, Terms};
-use sa_domain::{ListingId, LogicalTime, NegotiationId, PlayerId};
+use sa_domain::{ListingId, LogicalTime, Money, MoneyError, NegotiationId, PlayerId, PropertyId};
+use sa_economy::Account;
 
-use super::{Game, MAX_OPEN_PROPOSALS, Outcome};
+use super::{Debt, Game, MAX_OPEN_PROPOSALS, Outcome};
 use crate::{GameEvent, RuleError, SaleView};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -25,6 +26,7 @@ impl Game {
         if mine.count() >= MAX_OPEN_PROPOSALS {
             return Err(RuleError::TooManyOffers.into());
         }
+        self.count_proposal(actor)?;
         self.check_free(actor)?;
         terms.validate()?;
         self.check_disclosure(actor, &terms.gives, &Bundle::default())?;
@@ -56,6 +58,7 @@ impl Game {
         }
         let Listing { owner, terms, .. } = self.listing(id)?.clone();
         self.check_traders(owner, actor)?;
+        self.count_dispute()?;
         let negotiation = NegotiationId(self.new_id());
         let closes_at = now.plus(self.content.rules.intervention_window_ms);
         let sale = Negotiation::from_sale(negotiation, owner, actor, terms.clone(), closes_at)?;
@@ -82,6 +85,57 @@ impl Game {
         self.listings.retain(|item| item.id != id);
         events.push(GameEvent::SaleWithdrawn { listing: id });
         Ok(())
+    }
+
+    /// The quick way out of a tight spot, in one's own turn: the bank always buys, and always
+    /// for less. The partners take their part of the price, because their rent ends here.
+    pub(super) fn sell_to_bank(
+        &mut self,
+        actor: PlayerId,
+        property: PropertyId,
+        events: &mut Vec<GameEvent>,
+    ) -> Outcome {
+        self.check_turn(actor)?;
+        self.check_free(actor)?;
+        self.check_owner(actor, property)?;
+        self.check_unmortgaged(property)?;
+        self.check_not_tied(|terms| terms.mentions(property))?;
+        let price = self.bank_price(property)?;
+        events.push(GameEvent::PropertySoldToBank {
+            player: actor,
+            property,
+            price,
+        });
+        let whole = Debt {
+            property: Some(property),
+            ..Debt::to(Some(actor), price)
+        };
+        for (holder, amount) in self.split_rent(actor, whole) {
+            self.pay(Account::Bank, Account::Player(holder), amount)?;
+            if holder != actor {
+                events.push(GameEvent::SharePaid {
+                    owner: actor,
+                    partner: holder,
+                    property,
+                    amount,
+                });
+            }
+        }
+        self.set_owner(property, None);
+        self.void_offers_about(property, events);
+        Ok(())
+    }
+
+    /// Part of the quote, plus what each level of the works gives back.
+    pub(super) fn bank_price(&self, property: PropertyId) -> Result<Money, MoneyError> {
+        let levels = self
+            .title(property)
+            .ok()
+            .and_then(|title| title.building)
+            .map_or(0, |building| u32::from(building.level));
+        self.quote(property)
+            .scale(self.content.rules.bank_purchase)?
+            .checked_add(self.level_refund(property).times(levels)?)
     }
 
     /// Withdraws the notices that `is_over` points out.

@@ -4,7 +4,7 @@ param(
     # Opens a real window and saves one picture of each stop to target\tour.
     [switch]$Windowed,
     [string]$Size = '1280x720',
-    [ValidateSet('', 'situacoes', 'animacoes', 'janelas', 'telas', 'elenco', 'segredo', 'epocas', 'painel')][string]$Part = '',
+    [ValidateSet('', 'situacoes', 'animacoes', 'janelas', 'telas', 'elenco', 'segredo', 'trem', 'epocas', 'uso', 'painel')][string]$Part = '',
     # Only the stops whose name has one of these, separated by commas.
     [string]$Only = ''
 )

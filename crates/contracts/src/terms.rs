@@ -54,6 +54,24 @@ impl Bundle {
         passes.chain(self.shares.iter().map(|share| share.property))
     }
 
+    /// Whether nothing of `other` is missing here.
+    fn includes(&self, other: &Self) -> bool {
+        let has_pass = |wanted: &Pass| {
+            let mut passes = self.passes.iter();
+            passes.any(|it| it.property == wanted.property && it.visits >= wanted.visits)
+        };
+        let has_share = |wanted: &Share| {
+            let mut shares = self.shares.iter();
+            shares.any(|it| it.property == wanted.property && it.bps >= wanted.bps)
+        };
+        self.cash >= other.cash
+            && self.properties.is_superset(&other.properties)
+            && self.cards.is_superset(&other.cards)
+            && self.loans.is_superset(&other.loans)
+            && other.passes.iter().all(has_pass)
+            && other.shares.iter().all(has_share)
+    }
+
     /// Whether this bundle depends on the property in any way.
     #[must_use]
     pub fn mentions(&self, property: PropertyId) -> bool {
@@ -101,6 +119,13 @@ impl Terms {
             return Err(ContractError::InvalidGrant);
         }
         Ok(())
+    }
+
+    /// Whether the owner gets at least what `earlier` promised, for no more in return. Whoever
+    /// covers may only go up, as in any auction.
+    #[must_use]
+    pub fn honors(&self, earlier: &Self) -> bool {
+        self.gives.includes(&earlier.gives) && earlier.receives.includes(&self.receives)
     }
 
     #[must_use]

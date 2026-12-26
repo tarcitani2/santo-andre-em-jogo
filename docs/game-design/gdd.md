@@ -61,7 +61,7 @@ flowchart TD
 | 08 | D | Empreendimentos residenciais, comerciais, industriais ou de entretenimento, com diferentes riscos e efeitos de eventos. |
 | 09 | A ajustada | O dono do bairro completo pode construir. Quem não controla as três ruas precisa de autorização dos demais proprietários. Uma obra por turno, só ao parar de novo na própria rua (25/12/2026). |
 | 10 | A | Autorização simples, gratuita ou negociada. Obra e receita pertencem ao investidor, salvo contrato de renda separado. |
-| 11 | A | Permissão permanente e irrevogável. Vender a rua de quem autorizou não cancela a autorização. |
+| 11 | A revista | Quem autorizou não volta atrás, mas a permissão acaba quando qualquer uma das duas ruas muda de dono (25/12/2026; antes era permanente). |
 | 12 | D | Cobrar, reduzir, perdoar, parcelar, aceitar bens, criar dívida com juros ou negociar imunidade futura. |
 | 13 | D | Crédito bancário com limite, histórico, juros variáveis e inflação. Empréstimos privados, garantias, execução e negociação de dívidas. |
 | 14 | D | Antes da eliminação, os adversários podem oferecer resgate. Sem solução suficiente, falência definitiva. |
@@ -148,7 +148,7 @@ flowchart TD
 
 **Em aberto** — regra de duplas, valor do salário, preço da fiança, saída por carta ou dados, tempo comum de turno e momento de construção. A pergunta 21 resolveu a intervenção nas ofertas, mas não fixou o relógio do turno. Para a primeira simulação, usar uma rolagem por vez, sem bônus, e registrar um eventual teste com duplas separadamente.
 
-**Construção.** Verificar posse do lote, liberdade para construir, controle da cor ou permissões válidas, custo e saldo. Faltou autorização, oferecer negociação ao dono que falta. Recusa mantém o lote intacto. Aprovada a obra, registrar tipo, custo e impacto local. Venda normal preserva o empreendimento. Falência demole. Falta decidir se o direito de construir acompanha o terreno beneficiado quando o próprio investidor vende e se um lote ainda no banco impede autorização.
+**Construção.** Verificar posse do lote, liberdade para construir, controle da cor ou permissões válidas, custo e saldo. Faltou autorização, oferecer negociação ao dono que falta. Recusa mantém o lote intacto. Aprovada a obra, registrar tipo, custo e impacto local. Venda normal preserva o empreendimento. Falência demole. Falta decidir se um lote ainda no banco impede autorização.
 
 ## Negociação
 
@@ -332,9 +332,9 @@ Cenários de aceitação a executar quando houver implementação. Não represen
 | T01 | Abrir com uma pessoa ou admitir uma sétima | Impedir início solo e recusar excesso de vagas. |
 | T02 | Recusar uma rua livre | Manter no banco sem leilão. |
 | T03 | Construir sem permissões e depois obter todas | Impedir a primeira operação. Permitir a segunda se houver caixa. |
-| T04 | Vender a rua de quem autorizou | Manter autorização anterior. |
+| T04 | Vender a rua de quem autorizou, ou a de quem construiu | Encerrar a autorização e manter a obra que já existe. |
 | T05 | Enviar proposta concorrente aos 9,9 s e outra aos 10,1 s | Pelo relógio do servidor, aceitar a primeira e rejeitar a tardia. |
-| T06 | Repetir o mesmo aceite ou gastar o saldo antes da confirmação | Evitar duplicação ou execução parcial. |
+| T06 | Repetir o mesmo aceite ou gastar o saldo antes da confirmação | Evitar duplicação. O negócio fecha, e o que faltar vira dívida (mudou em 26/12/2026). |
 | T07 | Pagar a fiança de terceiro | Debitar o pagador uma vez e liberar o detido. |
 | T08 | Acionar enchente durante a noite | Executar o efeito econômico uma vez. A iluminação não altera a conta. |
 | T09 | Resgate cobre a obrigação ou falha | Manter solvente quem pagou. Em falência, devolver títulos remanescentes e demolir. |

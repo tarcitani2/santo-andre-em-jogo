@@ -10,6 +10,8 @@ static var _paint: ShaderMaterial
 var frame := Transform3D.IDENTITY
 ## Width of the line, in units of the world.
 var ink := 0.0
+## Snow may lie on what faces up, when there is snow.
+var takes_snow := false
 
 var _points := PackedVector3Array()
 var _normals := PackedVector3Array()
@@ -103,7 +105,7 @@ func triangle(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
 	for point: Vector3 in [from, frame * c, frame * b]:
 		_points.append(point)
 		_normals.append(normal)
-		_colors.append(color)
+		_colors.append(Color(color, 0.5) if takes_snow else color)
 
 
 func _begin() -> void:

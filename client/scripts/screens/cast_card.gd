@@ -4,6 +4,8 @@ extends Control
 ## whether that person is ready.
 
 signal change_pressed
+## The host wants this place back.
+signal kick_pressed(player: int)
 
 const STRIP := 34.0
 const SLAB := 38.0
@@ -18,6 +20,8 @@ var _model := Model.new()
 ## Drawn over the character.
 var _front := Control.new()
 var _change := SolidKey.create("Mudar", "mask", func() -> void: change_pressed.emit())
+var _kick := SolidKey.create("Tirar", "exit", func() -> void: kick_pressed.emit(_player), SolidKey.Tone.PAPER)
+var _player := MatchData.NOBODY
 var _name := ""
 var _state := ""
 var _icon := ""
@@ -43,14 +47,16 @@ func _init() -> void:
 	_front.mouse_filter = MOUSE_FILTER_IGNORE
 	_front.draw.connect(_draw_front)
 	add_child(_front)
-	_change.set_anchors_preset(PRESET_TOP_WIDE)
-	_change.offset_left = 10
-	_change.offset_right = -10
-	_change.offset_top = 9
-	_change.offset_bottom = 9 + KEY_TALL
-	_change.custom_minimum_size.y = KEY_TALL
+	for key: SolidKey in [_change, _kick]:
+		key.set_anchors_preset(PRESET_TOP_WIDE)
+		key.offset_left = 10
+		key.offset_right = -10
+		key.offset_top = 9
+		key.offset_bottom = 9 + KEY_TALL
+		key.custom_minimum_size.y = KEY_TALL
+		key.hide()
+		add_child(key)
 	MenuSounds.mark(_change, MenuSounds.SILENT)
-	add_child(_change)
 
 
 func show_member(data: MatchData, member: Dictionary, is_host: bool) -> void:
@@ -61,7 +67,9 @@ func show_member(data: MatchData, member: Dictionary, is_host: bool) -> void:
 	if data.character(id) != _model.character:
 		_model.character = data.character(id)
 	_model.modulate = Color.WHITE if member["connected"] else Color(0.5, 0.52, 0.62)
+	_player = id
 	_change.visible = id == data.me
+	_kick.visible = data.is_host() and id != data.me
 	var is_ready: bool = member["ready"]
 	if not member["connected"]:
 		_say("Reconectando", "network", Palette.STRIKE)
@@ -88,6 +96,7 @@ func show_empty(is_open: bool) -> void:
 	_front.hide()
 	_model.character = -1
 	_change.hide()
+	_kick.hide()
 	queue_redraw()
 
 

@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use std::time::Duration;
 
 use godot::classes::Time;
 use godot::prelude::*;
@@ -27,6 +28,9 @@ pub struct GameClient {
     base: Base<Node>,
 }
 
+/// How long the goodbye may take. Closing the game waits for it.
+const GOODBYE: Duration = Duration::from_millis(800);
+
 /// What is needed to take the same seat back.
 struct Session {
     address: String,
@@ -45,7 +49,12 @@ impl INode for GameClient {
     }
 
     fn exit_tree(&mut self) {
-        self.connection = None;
+        // The seat cannot be taken back after closing the game, so nobody should wait for it.
+        if let Some(connection) = self.connection.take()
+            && self.hosted.is_none()
+        {
+            let _ = connection.leave(GOODBYE).join();
+        }
         self.search = None;
         if let Some(server) = self.hosted.take()
             && !server.stop()
@@ -220,7 +229,11 @@ impl GameClient {
     /// Leaves the room. If this game hosts it, the room ends for everyone.
     #[func]
     fn leave_room(&mut self) {
-        self.connection = None;
+        if let Some(connection) = self.connection.take()
+            && self.hosted.is_none()
+        {
+            drop(connection.leave(GOODBYE));
+        }
         self.session = None;
         self.host_entry = None;
         if let Some(server) = self.hosted.as_mut() {

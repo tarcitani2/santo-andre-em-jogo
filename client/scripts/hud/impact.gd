@@ -96,6 +96,11 @@ func is_busy() -> bool:
 	return _now != null
 
 
+## Whether what is playing takes the whole screen.
+func is_large() -> bool:
+	return _now != null and _now.big
+
+
 func _begin(cue: Cue) -> void:
 	_now = cue
 	_time = 0.0

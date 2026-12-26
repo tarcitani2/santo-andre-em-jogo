@@ -229,6 +229,12 @@ fn proposals_can_be_refused_withdrawn_and_are_limited() {
         game.run(ANA, withdraw.clone()),
         Err(RuleError::NotYourCredit.into())
     );
+    // An offer stands for a whole lap. Only then may it be taken back.
+    assert_eq!(
+        game.run(BIA, withdraw.clone()),
+        Err(RuleError::MustHonor.into())
+    );
+    game.full_round();
     game.run(BIA, withdraw).unwrap();
     assert_eq!(game.loan_proposals.len(), 1);
     assert_eq!(game.balance(ANA), game.balance(CAIO));
@@ -536,11 +542,7 @@ fn the_estate_of_the_bankrupt_pays_every_creditor_in_proportion() {
     game.set_cash(ANA, 10_000);
     let before = [BIA, CAIO].map(|id| game.balance(id));
     let raised = money(10_000)
-        .checked_add(
-            game.quote(home)
-                .scale(game.content.rules.estate_sale)
-                .unwrap(),
-        )
+        .checked_add(game.bank_price(home).unwrap())
         .unwrap();
 
     // The tax is what finally breaks Ana: three creditors, the bank among them.
@@ -596,4 +598,76 @@ fn an_estate_worth_more_than_the_debts_pays_them_in_full_and_no_more() {
     };
     game.run(ANA, GameCommand::DeclareBankruptcy).unwrap();
     assert_eq!(game.balance(BIA), before.checked_add(debt.amount).unwrap());
+}
+
+#[test]
+fn installments_may_be_paid_before_the_time_and_free_the_collateral() {
+    let (mut game, street) = secured_loan();
+    let loan = game.loans[0];
+    let pay = |installments| GameCommand::PayAhead {
+        loan: loan.id,
+        installments,
+    };
+    let not_mine = Err(RuleError::NotYourDebt.into());
+    assert_eq!(
+        game.clone().run(BIA, pay(1)),
+        Err(RuleError::NotYourTurn.into())
+    );
+    let strange = GameCommand::PayAhead {
+        loan: LoanId(999),
+        installments: 1,
+    };
+    assert_eq!(game.run(ANA, strange), not_mine);
+    let left = u8::try_from(loan.remaining()).unwrap();
+    for wrong in [0, left + 1] {
+        let refused = Err(RuleError::InvalidInstallments.into());
+        assert_eq!(game.run(ANA, pay(wrong)), refused);
+    }
+
+    let (ana, bia) = (game.balance(ANA), game.balance(BIA));
+    let events = game.run(ANA, pay(1)).unwrap();
+    let paid = |settled| GameEvent::LoanPaidAhead {
+        player: ANA,
+        creditor: Some(BIA),
+        settled,
+    };
+    assert_eq!(events, [paid(false)], "no amount is public");
+    assert_eq!(
+        game.balance(ANA),
+        ana.checked_sub(loan.installment).unwrap()
+    );
+    assert_eq!(
+        game.balance(BIA),
+        bia.checked_add(loan.installment).unwrap()
+    );
+    assert_eq!(game.loans[0].remaining(), u32::from(left) - 1);
+    assert!(game.is_mortgaged(street));
+
+    game.set_cash(ANA, 0);
+    let broke = Err(sa_domain::MoneyError::Insufficient.into());
+    assert_eq!(game.run(ANA, pay(1)), broke);
+    game.set_cash(ANA, 5_000_000);
+    assert_eq!(game.run(ANA, pay(left - 1)).unwrap(), [paid(true)]);
+    assert!(game.loans.is_empty() && !game.is_mortgaged(street));
+    // Nothing else falls due.
+    let before = game.balance(ANA);
+    game.full_round();
+    assert_eq!(game.balance(ANA), before);
+}
+
+#[test]
+fn everybody_sees_the_own_bills_even_the_ones_that_wait_for_the_turn() {
+    let mut game = table();
+    game.set_cash(BIA, 10);
+    // Bia is not in turn and cannot pay now.
+    game.draw("vaquinha_de_aniversario");
+    let bills = |game: &Game, who| game.view_for(who, T0).my_bills;
+    let owed = bills(&game, BIA);
+    assert_eq!((owed.len(), owed[0].creditor), (1, Some(ANA)));
+    assert!(bills(&game, ANA).is_empty() && bills(&game, CAIO).is_empty());
+
+    let (unpaid, rent) = unpaid_rent();
+    let owed = bills(&unpaid, ANA);
+    assert_eq!((owed.len(), owed[0].amount), (1, rent));
+    assert!(owed[0].property.is_some());
 }

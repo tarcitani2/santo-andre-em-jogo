@@ -54,6 +54,10 @@ func sell_building(property: int) -> void:
 	_client.play({"action": "sell_building", "property": property})
 
 
+func sell_to_bank(property: int) -> void:
+	_client.play({"action": "sell_property", "property": property})
+
+
 ## `passage` is `{"property", "visits"}`, free visits on top of the fee, or nothing.
 func request_permit(property: int, neighbor: int, fee: int, passage: Variant) -> void:
 	_client.play({"action": "request_permit", "property": property, "neighbor": neighbor, "fee": fee, "pass": passage})
@@ -109,6 +113,11 @@ func withdraw_sale(listing: int) -> void:
 
 func borrow(amount: int, installments: int) -> void:
 	_client.play({"action": "borrow", "amount": amount, "installments": installments})
+
+
+## The next installments of a loan of mine, before they are due.
+func pay_ahead(loan: int, installments: int) -> void:
+	_client.play({"action": "pay_ahead", "loan": loan, "installments": installments})
 
 
 func propose_loan(lender: int, borrower: int, principal: int, installments: int, installment: int, collateral: Variant) -> void:
@@ -183,6 +192,15 @@ func start_match() -> void:
 ## Whether to end the turn of who has been deciding for too long.
 func vote_skip(skip: bool) -> void:
 	_client.room({"kind": "vote_skip", "skip": skip})
+
+
+## Only the host: takes somebody out for good, or stops waiting for whoever dropped.
+func kick(player: int) -> void:
+	_client.room({"kind": "kick", "player": player})
+
+
+func go_on() -> void:
+	_client.room({"kind": "go_on"})
 
 
 func vote_removal(player: int, remove: bool) -> void:

@@ -171,6 +171,8 @@ impl Room {
             RoomCommand::SetGoals { goals } => self.set_goals(me, goals, now),
             RoomCommand::StartMatch => self.start_match(me, now),
             RoomCommand::Dev { steps } => self.run_dev(me, steps, now),
+            RoomCommand::Kick { player } => self.kick(me, player, now).map_err(code),
+            RoomCommand::GoOn => self.go_on(me, now).map_err(code),
             RoomCommand::CloseRoom => self.close_room(me).map_err(code),
             RoomCommand::Leave => {
                 self.leave(me, now);
@@ -261,9 +263,17 @@ fn in_todays_season(content: Content, config: &ServerConfig) -> Content {
     if config.dev {
         return content.in_every_season();
     }
-    let season = config.today.and_then(|today| content.season_on(today));
+    let Some(today) = config.today else {
+        return content;
+    };
+    let season = content.season_on(today);
     let special = season.and_then(|code| content.in_season(code).ok());
-    special.unwrap_or(content)
+    let content = special.unwrap_or(content);
+    if content.train_runs_on(today) {
+        content.with_train()
+    } else {
+        content
+    }
 }
 
 fn code(error: RoomError) -> &'static str {

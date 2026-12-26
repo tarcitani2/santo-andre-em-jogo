@@ -186,6 +186,13 @@ fn an_offered_card_that_was_played_leaves_the_table() {
         target_property: None,
         target_player: None,
     };
+    // While the offer is fresh the card is promised. A lap later it may be played after all.
+    assert_eq!(
+        game.run(ANA, play.clone()),
+        Err(RuleError::MustHonor.into())
+    );
+    game.full_round();
+    game.phase = Phase::AwaitingRoll;
     let events = game.run(ANA, play).unwrap();
     assert!(matches!(
         events.last(),
@@ -241,6 +248,7 @@ fn a_counteroffer_may_add_a_secret_and_the_other_side_may_keep_it() {
         game.run(CAIO, rival(more)),
         Err(RuleError::HiddenItem.into())
     );
+    terms.gives.cash = money(95_000);
     game.run(CAIO, rival(terms)).unwrap();
 }
 
@@ -544,4 +552,102 @@ fn a_partner_who_goes_bankrupt_on_the_shared_street_keeps_nothing() {
     let gained = |id, before| game.balance(id).checked_sub(before).unwrap().cents();
     assert_eq!(gained(CAIO, caio), 1_666);
     assert_eq!(gained(BIA, bia), 8_333);
+}
+
+#[test]
+fn the_bank_buys_any_property_for_half_and_frees_it() {
+    let mut game = table();
+    let [mine, theirs] = [street(3, 0), street(3, 1)];
+    game.give(ANA, &[mine]);
+    game.give(BIA, &[theirs]);
+    game.titles[mine.index()].building = Some(crate::Building {
+        kind: crate::WorksKind::Residential,
+        level: 2,
+    });
+    let sell = |property| GameCommand::SellProperty { property };
+    let shown =
+        |game: &Game, who: PlayerId| game.view_for(who, T0).properties[mine.index()].bank_price;
+    // Half of the quote, and half of what each of the two levels cost.
+    let price =
+        Money::from_cents(game.quote(mine).cents() / 2 + game.level_cost(mine).cents()).unwrap();
+    assert_eq!(shown(&game, ANA), Some(price));
+    assert_eq!(shown(&game, BIA), None, "only the owner is offered a price");
+
+    let not_mine = Err(RuleError::NotYourProperty.into());
+    assert_eq!(game.run(ANA, sell(theirs)), not_mine);
+    let not_now = Err(RuleError::NotYourTurn.into());
+    assert_eq!(game.run(BIA, sell(theirs)), not_now);
+
+    // Whoever wanted to buy it hears that it is gone.
+    let mut terms = Terms::default();
+    terms.receives.properties.insert(mine);
+    game.run(BIA, GameCommand::PublishOffer { owner: ANA, terms })
+        .unwrap();
+    let before = game.balance(ANA);
+    let events = game.run(ANA, sell(mine)).unwrap();
+    assert!(matches!(
+        events[..],
+        [
+            GameEvent::PropertySoldToBank { .. },
+            GameEvent::NegotiationClosed { .. }
+        ]
+    ));
+    assert_eq!(game.balance(ANA), before.checked_add(price).unwrap());
+    let title = game.title(mine).unwrap();
+    assert_eq!((title.owner, title.building), (None, None));
+    // Buying it back costs the whole quote, so nobody earns by going around.
+    assert!(game.quote(mine) > game.bank_price(mine).unwrap());
+}
+
+#[test]
+fn selling_to_the_bank_pays_a_debt_and_the_partners() {
+    let mut game = table();
+    let mine = street(7, 0);
+    game.give(ANA, &[mine]);
+    game.titles[mine.index()].shares.insert(CAIO, 2_000);
+    game.set_cash(ANA, 0);
+    game.land(39);
+    let Phase::AwaitingPayment { debt } = game.phase else {
+        panic!("Ana should owe the tax");
+    };
+    let (price, caio) = (game.bank_price(mine).unwrap(), game.balance(CAIO));
+    let events = game
+        .run(ANA, GameCommand::SellProperty { property: mine })
+        .unwrap();
+    let part = price.scale(sa_domain::BasisPoints(2_000)).unwrap();
+    assert!(
+        matches!(events[1], GameEvent::SharePaid { partner: CAIO, amount, .. } if amount == part)
+    );
+    assert_eq!(game.balance(CAIO), caio.checked_add(part).unwrap());
+    assert!(game.balance(ANA) >= debt.amount);
+    game.run(ANA, GameCommand::PayDebt).unwrap();
+    assert_eq!(game.phase, Phase::AwaitingEndTurn);
+}
+
+#[test]
+fn a_property_that_is_not_free_does_not_go_to_the_bank() {
+    // The buyer who is waiting for the clock keeps the right to it.
+    let mut game = table();
+    let mine = street(0, 0);
+    game.give(ANA, &[mine]);
+    let mut terms = Terms::default();
+    terms.receives.properties.insert(mine);
+    game.run(BIA, GameCommand::PublishOffer { owner: ANA, terms })
+        .unwrap();
+    let accept = GameCommand::AcceptOffer {
+        negotiation: game.negotiations[0].id(),
+        version: 1,
+    };
+    game.run(ANA, accept).unwrap();
+    let sell = GameCommand::SellProperty { property: mine };
+    assert_eq!(
+        game.run(ANA, sell.clone()),
+        Err(RuleError::WindowOpen.into())
+    );
+
+    // Nor does whoever is in prison sell.
+    let mut game = table();
+    game.give(ANA, &[mine]);
+    game.send_to_jail(ANA, &mut Vec::new()).unwrap();
+    assert_eq!(game.run(ANA, sell), Err(RuleError::Jailed.into()));
 }

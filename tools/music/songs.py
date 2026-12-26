@@ -3,6 +3,7 @@ All of them share the theme and the key of A minor, so one may give way to anoth
 is the song of the secret cast, which lives in `baile`."""
 
 import baile
+import trem
 import band as b
 
 # Voicings of the electric piano, close to each other so that the hand barely moves, and roots.
@@ -10,6 +11,9 @@ CHORDS = {
     "Am9": ("G3 C4 E4 B4", "A1"), "D9": ("F#3 C4 E4 A4", "D2"), "Fmaj9": ("A3 C4 E4 G4", "F1"), "E7#9": ("G#3 D4 G4 B4", "E1"),
     "Dm9": ("F3 C4 E4 A4", "D2"), "G13": ("F3 B3 E4 A4", "G1"), "Cmaj9": ("E3 B3 D4 G4", "C2"), "Bm7b5": ("A3 D4 F4 B4", "B1"),
     "E7b9": ("G#3 D4 F4 B4", "E1"), "A7b9": ("G3 C#4 E4 Bb4", "A1"),
+    "Bbmaj7": ("A3 D4 F4 Bb4", "Bb1"), "Em7b5": ("G3 Bb3 D4 E4", "E1"), "A7#9": ("G3 C#4 E4 C5", "A1"),
+    "Em9": ("G3 B3 D4 F#4", "E1"), "A9": ("G3 B3 C#4 E4", "A1"), "B7#9": ("A3 D#4 F#4 D5", "B1"),
+    "Em7": ("G3 B3 D4 E4", "E1"), "C69": ("E3 A3 D4 G4", "C2"), "G9": ("F3 A3 B3 D4", "G1"), "Fmaj7": ("A3 C4 E4 F4", "F1"),
 }
 RIFF = ["Am9", "D9", "Am9", "D9", "Fmaj9", "E7#9", "Am9", "E7#9"]
 BRIDGE = ["Dm9", "G13", "Cmaj9", "Fmaj9", "Bm7b5", "E7b9", "Am9", "A7b9"]
@@ -223,4 +227,160 @@ def dispute():
     return s.tape.master(-20.5, curve=b.SONG_CURVE)
 
 
-SONGS = {"menu": menu, "lobby": lobby, "match": match, "dispute": dispute, "sz": baile.sz}
+def casting():
+    """Character selection: swaggering funk-jazz dressing-room groove in A minor."""
+    s = Score(100, 16, 1.25, seed=21)
+    chords = ["Am9", "D9", "Am9", "D9", "Fmaj9", "E7#9", "Am9", "E7#9", "Dm9", "G13", "Cmaj9", "Fmaj9", "Bm7b5", "E7b9", "Am9", "E7#9"]
+    melody = [
+        [(0, 2, "A5"), (3, 2, "G5"), (6, 3, "E5"), (10, 2, "G5"), (12, 3, "A5")],
+        [(2, 2, "C6"), (5, 2, "A5"), (8, 3, "F#5"), (12, 4, "E5")],
+        [(0, 3, "G5"), (4, 2, "A5"), (7, 2, "C6"), (10, 2, "B5"), (12, 4, "A5")],
+        [(2, 2, "G5"), (5, 3, "E5"), (10, 5, "D5")],
+    ]
+    for bar, chord in enumerate(chords):
+        part, inside = bar // 8, bar % 8
+        s.low(bar, chord, chords[(bar + 1) % 16], 0.92, "funk")
+        s.beat(bar, "6243624362436243", b.shaker, 0.10, 0.35)
+        s.beat(bar, "7..4.3.7..4.3.5.", b.pandeiro, 0.14, -0.38)
+        s.beat(bar, "....7.......7..3" if inside % 4 < 3 else "....7...5.3.7.5.", b.snare, 0.16)
+        s.play(b.surdo(72), bar, 0, 0.42, 0, 0.05)
+        s.play(b.surdo(55), bar, 8, 0.48, 0, 0.05)
+        s.chops(bar, chord, "7.38..72..83.62.", 0.78, 0.48)
+        s.comp(bar, chord, ((0, 3), (5, 2), (10, 4)) if bar % 2 == 0 else ((2, 3), (7, 2), (12, 3)), 0.72, 0.72)
+        if part == 0:
+            s.sing(bar, melody[inside % 4], b.vibes, 0.28, 0.2, 0.35, 0, 1.35)
+        else:
+            s.sing(bar, melody[inside % 4], b.whistle, 0.25, -0.15, 0.4, 0, 1.1)
+            s.sing(bar, ANSWER[inside], b.vibes, 0.15, 0.3, 0.35, 0, 1.2)
+        if inside in (3, 7):
+            s.stab(bar, 11, chord, 1.4, 0.52)
+            s.stab(bar, 14, chord, 1.8, 0.62)
+            s.play(b.cuica("A4", "E5", 0.2), bar, 6, 0.15, 0.55, 0.28)
+            s.play(b.cuica("E5", "G4", 0.26), bar, 9, 0.15, 0.55, 0.28)
+    return s.tape.master(-19.0, curve=b.SONG_CURVE)
+
+
+def crisis():
+    """Jail, debt or city crisis: moody rainy-noir samba-cancao in D minor."""
+    s = Score(88, 16, 0.75, seed=37)
+    chords = ["Dm9", "Bbmaj7", "Em7b5", "A7b9", "Dm9", "G13", "Em7b5", "A7#9", "Bbmaj7", "A7b9", "Dm9", "G9", "Em7b5", "A7b9", "Dm9", "A7b9"]
+    lament = [
+        [(0, 6, "F5"), (8, 4, "E5"), (12, 4, "D5")],
+        [(0, 8, "D5"), (10, 6, "C5")],
+        [(0, 6, "Bb4"), (6, 4, "D5"), (10, 6, "E5")],
+        [(0, 12, "C#5"), (12, 4, "A4")],
+    ]
+    for bar, chord in enumerate(chords):
+        part, inside = bar // 8, bar % 8
+        s.low(bar, chord, chords[(bar + 1) % 16], 0.76, "bossa")
+        s.beat(bar, "5242524252425242", lambda: b.shaker(0.11, 28.0), 0.11, 0.42)
+        # Slow heartbeat surdo on 1 and the anticipation of 4.
+        s.play(b.surdo(52, 0.65, 5.5), bar, 0, 0.56, 0, 0.08)
+        s.play(b.surdo(50, 0.5, 7.5), bar, 10, 0.36, 0, 0.08)
+        s.comp(bar, chord, ((0, 7), (9, 6)) if bar % 2 == 0 else ((2, 6), (11, 5)), 0.68, 0.42, -0.3)
+        for pitch in CHORDS[chord][0].split()[:3]:
+            s.play(b.strings(b.midi(pitch), 16 * s.step, 1.0 / (4 * s.step) if part == 1 else 0.0), bar, 0, 0.14, 0.08, 0.42)
+        if inside % 4 == 0:
+            s.play(b.bell(b.midi(CHORDS[chord][0].split()[-1]) + 12, 1.8, 3.0, 1.2, 3.2), bar, 0, 0.12, -0.45, 0.45)
+        if part == 0:
+            s.sing(bar, lament[inside % 4], b.vibes, 0.24, 0.2, 0.45, 0, 1.55)
+        else:
+            s.sing(bar, lament[inside % 4], lambda p, d: b.brass(p, d, 0.55), 0.28, -0.1, 0.4, -12, 1.15)
+            s.beat(bar, "..4...4...4..3..", lambda: b.tamborim(0.08), 0.07, -0.4)
+    return s.tape.master(-21.0, curve=b.SONG_CURVE)
+
+
+def endgame():
+    """Final stretch: high-adrenaline samba-funk in E minor."""
+    s = Score(114, 32, 0.9, seed=53)
+    riff = ["Em9", "A9", "Em9", "A9", "Cmaj9", "B7#9", "Em9", "B7#9"]
+    chords = riff + riff + ["Am9", "D9", "G9", "Cmaj9", "Em7b5", "B7#9", "Em9", "B7#9"] + riff
+    lead = [
+        [(0, 2, "B5"), (2, 1, "D6"), (3, 3, "E6"), (8, 2, "D6"), (10, 2, "B5"), (12, 4, "A5")],
+        [(0, 2, "B5"), (3, 2, "C#6"), (6, 2, "E6"), (8, 2, "D6"), (10, 2, "B5"), (12, 4, "G5")],
+        [(0, 2, "E5"), (2, 2, "G5"), (4, 2, "B5"), (6, 2, "D6"), (8, 3, "E6"), (12, 4, "F#6")],
+        [(0, 3, "D#6"), (4, 3, "B5"), (8, 2, "A5"), (10, 2, "G5"), (12, 4, "F#5")],
+    ]
+    for bar, chord in enumerate(chords):
+        part, inside = bar // 8, bar % 8
+        s.drums(bar, 1.12)
+        s.beat(bar, "8565856585658565", b.shaker, 0.12, 0.35)
+        s.beat(bar, "8.4.6.48.4.6.47.", b.pandeiro, 0.16, -0.4)
+        s.beat(bar, "868.868.868.8686" if part != 2 else TAMBORIM, b.tamborim, 0.14, 0.52)
+        s.bells(bar, AGOGO, 0.11 if part != 2 else 0.07, 0.44)
+        s.beat(bar, "....9..4....9.47" if inside < 7 else "..6.9.4.6.8.9.78", b.snare, 0.24)
+        s.low(bar, chord, chords[(bar + 1) % 32], 1.0, "pump" if part in (1, 3) else "funk")
+        s.chops(bar, chord, "9.49..94..94.94.", 0.86, 0.48)
+        s.comp(bar, chord, ((0, 3), (4, 2), (10, 3), (14, 2)), 0.72, 0.85, -0.25)
+        if part == 0 and inside % 2 == 1:
+            s.stab(bar, 8, chord, 1.3, 0.72)
+            s.stab(bar, 11, chord, 1.3, 0.8)
+            s.stab(bar, 14, chord, 1.8, 0.88)
+        if part == 1:
+            s.sing(bar, lead[inside % 4], lambda p, d: b.brass(p, d, 1.35), 0.42, 0.12, 0.24, 0, 0.88)
+        if part == 2:
+            s.sing(bar, lead[inside % 4], b.whistle, 0.32, -0.1, 0.35, 0, 0.9)
+            s.sing(bar, lead[inside % 4], b.vibes, 0.18, 0.28, 0.35, -12, 1.1)
+        if part == 3:
+            s.sing(bar, lead[inside % 4], lambda p, d: b.brass(p, d, 1.35), 0.44, 0.15, 0.24, 0, 0.88)
+            s.sing(bar, lead[inside % 4], lambda p, d: b.brass(p, d, 1.2), 0.20, -0.35, 0.24, -12, 0.88)
+            if inside in (1, 3, 5, 7):
+                s.stab(bar, 14, chord, 1.8, 0.85)
+        if bar in (7, 15, 23, 31):
+            s.play(b.cuica("B4", "E5", 0.18), bar, 8, 0.18, 0.58, 0.28)
+            s.play(b.cuica("E5", "A4", 0.24), bar, 11, 0.18, 0.58, 0.28)
+        if bar in (15, 31):
+            s.play(b.rise(8 * s.step, 500, 9_000), bar, 8, 0.28, 0.0, 0.3)
+    return s.tape.master(-18.5, curve=b.SONG_CURVE)
+
+
+def victory():
+    """Result screen: radiant championship samba in C major."""
+    s = Score(118, 16, 0.9, seed=71)
+    chords = ["Cmaj9", "Am9", "Dm9", "G13", "Fmaj7", "Em7", "Dm9", "G9", "Cmaj9", "C69", "Fmaj7", "G13", "Em7", "Am9", "Dm9", "G13"]
+    fanfare = [
+        [(0, 2, "G5"), (2, 2, "A5"), (4, 3, "C6"), (8, 3, "E6"), (12, 4, "D6")],
+        [(0, 4, "C6"), (4, 2, "A5"), (6, 4, "G5"), (10, 2, "E5"), (12, 4, "G5")],
+        [(0, 3, "A5"), (3, 3, "C6"), (6, 4, "D6"), (10, 2, "E6"), (12, 4, "G6")],
+        [(0, 6, "E6"), (6, 2, "D6"), (8, 4, "C6"), (12, 4, "B5")],
+    ]
+    for bar, chord in enumerate(chords):
+        part, inside = bar // 8, bar % 8
+        s.drums(bar, 1.15)
+        s.beat(bar, "9475947594759475", b.shaker, 0.12, 0.36)
+        s.beat(bar, "9.5.7.59.5.7.57.", b.pandeiro, 0.18, -0.4)
+        s.beat(bar, TAMBORIM, b.tamborim, 0.15, 0.55)
+        s.bells(bar, "h..h..l.h.l..h.l", 0.13, 0.45)
+        s.beat(bar, "....9..3....9.46" if inside < 7 else "..6.9.4.6.8.9.78", b.snare, 0.24)
+        s.low(bar, chord, chords[(bar + 1) % 16], 1.0, "funk")
+        s.chops(bar, chord, "9.49..94..94.94.", 0.85, 0.5)
+        s.comp(bar, chord, ((0, 4), (6, 2), (10, 4)), 0.78, 0.9, -0.25)
+        s.sing(bar, fanfare[inside % 4], lambda p, d: b.brass(p, d, 1.4), 0.46, 0.12, 0.24, 0, 0.92)
+        if part == 1:
+            s.sing(bar, fanfare[inside % 4], lambda p, d: b.brass(p, d, 1.25), 0.22, -0.35, 0.24, -12, 0.92)
+            s.sing(bar, fanfare[inside % 4], b.whistle, 0.18, -0.1, 0.32, 0, 0.95)
+        # Sparkling bell accents on the downbeats for instant celebratory contrast.
+        if inside % 2 == 0:
+            top_note = CHORDS[chord][0].split()[-1]
+            s.play(b.bell(b.midi(top_note) + 12, 0.9, 2.5, 1.5, 5.0), bar, 0, 0.16, 0.38, 0.35)
+        if inside in (3, 7):
+            s.stab(bar, 12, chord, 1.4, 0.78)
+            s.stab(bar, 14, chord, 2.0, 0.88)
+            s.play(b.cuica("C5", "G5", 0.2), bar, 8, 0.18, 0.6, 0.28)
+            s.play(b.cuica("G5", "C5", 0.26), bar, 11, 0.18, 0.6, 0.28)
+    return s.tape.master(-17.0, curve=b.SONG_CURVE)
+
+
+SONGS = {
+    "menu": menu,
+    "lobby": lobby,
+    "match": match,
+    "dispute": dispute,
+    "casting": casting,
+    "crisis": crisis,
+    "endgame": endgame,
+    "victory": victory,
+    "sz": baile.sz,
+    "trem": trem.arrives,
+    "trem_volta": trem.leaves,
+}

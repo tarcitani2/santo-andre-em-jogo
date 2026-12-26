@@ -10,7 +10,7 @@ const INTEREST: Array[int] = [0, 5, 10, 20, 30, 50]
 const NO_STREET := 999
 
 
-static func open(on: Node, data: MatchData, orders: Orders, friend: Variant) -> void:
+static func open(on: Node, data: MatchData, orders: Orders, friend: Variant, wants: Callable) -> void:
 	var modal := Modal.open(on, "Banco", &"bank", SIDE, true)
 	var line := modal.columns()
 	var left := VBoxContainer.new()
@@ -18,7 +18,8 @@ static func open(on: Node, data: MatchData, orders: Orders, friend: Variant) -> 
 	left.add_theme_constant_override(&"separation", 14)
 	line.add_child(left)
 	_bank(left, data, orders, modal)
-	_debts(left, data)
+	_sale(left, data, wants, modal)
+	_debts(left, data, wants, modal)
 	_friends(line, data, orders, friend, modal)
 
 
@@ -67,24 +68,30 @@ static func _bank(on: Control, data: MatchData, orders: Orders, modal: Modal) ->
 	card.body.add_child(key)
 
 
-static func _debts(on: Control, data: MatchData) -> void:
+## The way out for who has streets and no money.
+static func _sale(on: Control, data: MatchData, wants: Callable, modal: Modal) -> void:
+	var has_any := data.properties_of(data.me).any(func(property: int) -> bool: return data.bank_price(property) != MatchData.NO_PRICE)
+	var key := SolidKey.create("Vender ruas ao banco", "rate_down", modal.then(wants.bind(&"bank_sale", null)), SolidKey.Tone.PAPER)
+	key.disabled = not has_any or not data.is_my_turn() or data.is_jailed(data.me)
+	key.tooltip_text = "Só na sua vez, e fora da prisão" if key.disabled else "O banco paga metade"
+	key.custom_minimum_size.y = 46.0
+	on.add_child(key)
+
+
+static func _debts(on: Control, data: MatchData, wants: Callable, modal: Modal) -> void:
 	var card := CardBox.create()
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	on.add_child(card)
 	card.head("Deve e tem a receber", Palette.TRANSIT, "doc")
-	if data.my_loans().is_empty():
+	var due := DebtsDialog.sum_of(data.loans_where(false))
+	if data.my_debt() == 0 and due == 0:
 		card.write("Nada. Durma tranquilo.")
-	for loan: Dictionary in data.my_loans():
-		var owes := int(loan["borrower"]) == data.me
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override(&"separation", 10)
-		line.add_child(Tag.create("Deve" if owes else "Recebe", Palette.DEBT if owes else Palette.SIGNED))
-		var who: String = ("ao banco" if loan["lender"] == null else "a %s" % data.name_of(loan["lender"])) if owes else "de %s" % data.player_name(loan["borrower"])
-		var text := "%s: %d × %s" % [who, int(loan["remaining"]), GameClient.format_money(loan["installment"])]
-		if loan["collateral"] != null:
-			text += "\nGarantia: %s" % data.property_short(loan["collateral"])
-		CardBox.words(line, text, &"Small")
-		card.body.add_child(line)
+		return
+	card.body.add_child(FactRow.create("Você deve", GameClient.format_money(data.my_debt())))
+	card.body.add_child(FactRow.create("Devem a você", GameClient.format_money(due)))
+	var key := SolidKey.create("Ver uma por uma", "doc", modal.then(wants.bind(&"debts", null)), SolidKey.Tone.PAPER)
+	key.custom_minimum_size.y = 46.0
+	card.body.add_child(key)
 
 
 static func _friends(on: Control, data: MatchData, orders: Orders, friend: Variant, modal: Modal) -> void:

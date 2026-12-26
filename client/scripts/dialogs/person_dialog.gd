@@ -25,6 +25,10 @@ static func open(on: Node, data: MatchData, orders: Orders, id: int, wants: Call
 	_keys(modal, data, orders, id, wants)
 
 
+static func ask_to_kick(on: Node, data: MatchData, orders: Orders, id: int) -> void:
+	Dialogs.confirm(on, "Expulsar %s?" % data.player_name(id), "Sai da partida na hora e não volta para este lugar. O dinheiro e as ruas vão para o banco, e as dívidas acabam.", "Expulsar", orders.kick.bind(id))
+
+
 static func _titles(column: VBoxContainer, data: MatchData, id: int) -> void:
 	var streets := data.properties_of(id)
 	var card := CardBox.create()
@@ -57,6 +61,11 @@ static func _keys(modal: Modal, data: MatchData, orders: Orders, id: int, wants:
 	if not data.properties_of(id).is_empty():
 		keys.append(["Propor negócio", "trade", modal.then(wants.bind(&"trade", {"owner": id})), SolidKey.Tone.GOLD])
 	modal.keys(keys)
+	if data.is_host():
+		# The question goes over the same place where this window was.
+		var on := modal.get_parent()
+		modal.keys([["Expulsar da partida", "exit", modal.then(ask_to_kick.bind(on, data, orders, id)), SolidKey.Tone.RED]])
+		return
 	var away: Variant = data.member(id).get("absent_ms")
 	if away != null and int(away) >= LONG_ABSENCE_MS:
 		modal.keys([["Votar pela remoção", "exit", modal.then(orders.vote_removal.bind(id, true)), SolidKey.Tone.RED]])

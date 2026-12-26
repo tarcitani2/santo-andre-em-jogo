@@ -26,6 +26,11 @@ impl Loan {
         u32::try_from((self.balance.cents() + each - 1) / each).unwrap_or(u32::MAX)
     }
 
+    /// What the next `count` installments cost together. Never more than what is owed.
+    pub fn cost_of(&self, count: u8) -> Result<Money, MoneyError> {
+        Ok(self.installment.times(u32::from(count))?.min(self.balance))
+    }
+
     pub fn reduce(&mut self, amount: Money) {
         self.balance = self.balance.checked_sub(amount).unwrap_or(Money::ZERO);
     }
@@ -67,6 +72,8 @@ mod tests {
             balance: total,
             collateral: None,
         };
+        let costs = [1, 2, 3, 9].map(|count| loan.cost_of(count).unwrap().cents());
+        assert_eq!(costs, [34, 68, 100, 100]);
         let mut paid = Vec::new();
         while !loan.balance.is_zero() {
             assert_eq!(loan.remaining() as usize, 3 - paid.len());

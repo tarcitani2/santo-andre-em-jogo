@@ -6,7 +6,8 @@
 use sa_contracts::{Bundle, ContractError, Negotiation, Offer, Stage, Terms, WindowOutcome};
 use sa_domain::{LogicalTime, MoneyError, NegotiationId, OfferId, PlayerId, PropertyId};
 
-use super::{Game, MAX_OPEN_PROPOSALS, Outcome, is_in_window};
+use super::talks::{Promised, Subject};
+use super::{Debt, Game, MAX_OPEN_PROPOSALS, Outcome, is_in_window};
 use crate::{CloseReason, GameEvent, RuleError};
 
 impl Game {
@@ -89,11 +90,15 @@ impl Game {
         if mine.count() >= MAX_OPEN_PROPOSALS {
             return Err(RuleError::TooManyOffers.into());
         }
+        let about = Subject::Trade(terms.receives.properties.clone());
+        self.check_not_refused(actor, owner, &about)?;
+        self.count_proposal(actor)?;
         let id = NegotiationId(self.new_id());
         self.check_traders(owner, actor)?;
         self.check_disclosure(actor, &terms.receives, &Bundle::default())?;
         self.check_assets(owner, actor, &terms)?;
         self.check_own_cash(actor, &terms.gives)?;
+        self.promise(actor, Promised::Deal(id));
         self.negotiations
             .push(Negotiation::publish(id, owner, actor, terms)?);
         events.push(GameEvent::OfferPublished {
@@ -112,6 +117,9 @@ impl Game {
         terms: Terms,
         events: &mut Vec<GameEvent>,
     ) -> Outcome {
+        if version > self.content.rules.talks.counters {
+            return Err(RuleError::TooManyCounters.into());
+        }
         let current = self.negotiation(id)?;
         let (owner, buyer) = (current.owner(), current.buyer());
         let shown = current.opening().map(|offer| offer.terms.clone());
@@ -134,6 +142,7 @@ impl Game {
         self.check_assets(owner, buyer, &terms)?;
         self.check_own_cash(actor, side_of(actor, owner, &terms))?;
         self.negotiation_mut(id)?.counter(actor, version, terms)?;
+        self.promise(actor, Promised::Deal(id));
         events.push(GameEvent::OfferCountered {
             negotiation: id,
             by: actor,
@@ -159,6 +168,7 @@ impl Game {
         let terms = &current.opening().ok_or(ContractError::WrongStage)?.terms;
         self.check_assets(owner, buyer, terms)?;
         self.check_own_cash(actor, side_of(actor, owner, terms))?;
+        self.count_dispute()?;
         let closes_at = now.plus(self.content.rules.intervention_window_ms);
         self.negotiation_mut(id)?
             .accept(actor, version, closes_at)?;
@@ -177,7 +187,11 @@ impl Game {
     ) -> Outcome {
         let current = self.negotiation(id)?;
         current.check_close(actor)?;
-        let reason = if actor == current.owner() {
+        self.check_may_withdraw(actor, Promised::Deal(id))?;
+        let (owner, buyer) = (current.owner(), current.buyer());
+        let about = Subject::Trade(current.subject().properties.clone());
+        let reason = if actor == owner {
+            self.note_refusal(buyer, owner, about);
             CloseReason::Refused
         } else {
             CloseReason::Withdrawn
@@ -311,10 +325,10 @@ impl Game {
         offer: &Offer,
         events: &mut Vec<GameEvent>,
     ) {
-        if self.exchange(owner, offer).is_err() {
+        let Ok(missing) = self.exchange(owner, offer) else {
             self.expire_offer(id, offer.id, events);
             return;
-        }
+        };
         self.negotiations.retain(|item| item.id() != id);
         events.push(GameEvent::DealClosed {
             negotiation: id,
@@ -326,8 +340,24 @@ impl Game {
         for property in granted(&offer.terms) {
             self.void_offers_about(property, events);
         }
-        // Fails only if the money of the table overflows, and then nothing else would work.
+        // Both fail only if the money of the table overflows, and then nothing else would work.
+        if let Some((debtor, debt)) = missing {
+            let _ = self.owe(debtor, debt, events);
+        }
         let _ = self.review_turn(events);
+    }
+
+    /// Whoever offered more than what was left in the pocket keeps the deal and the debt.
+    fn owe(&mut self, debtor: PlayerId, debt: Debt, events: &mut Vec<GameEvent>) -> Outcome {
+        if let Some(creditor) = debt.creditor {
+            events.push(GameEvent::DealOwed {
+                player: debtor,
+                creditor,
+                amount: debt.amount,
+            });
+        }
+        self.demand(debtor, debt, events)?;
+        self.proceed_if_quiet(events)
     }
 
     fn remove_negotiation(

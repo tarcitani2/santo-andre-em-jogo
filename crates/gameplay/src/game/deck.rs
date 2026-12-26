@@ -26,6 +26,18 @@ impl<T: Copy> Deck<T> {
         self.waiting.pop()
     }
 
+    /// One of those that pass the test, wherever they are in the deck. The rest stays in order.
+    pub fn draw_where(&mut self, rng: &mut GameRng, is_wanted: impl Fn(T) -> bool) -> Option<T>
+    where
+        T: PartialEq,
+    {
+        let mut found: Vec<T> = self.iter().filter(|&card| is_wanted(card)).collect();
+        rng.shuffle(&mut found);
+        let card = found.pop()?;
+        self.take(card);
+        Some(card)
+    }
+
     pub fn discard(&mut self, card: T) {
         self.used.push(card);
     }
@@ -35,7 +47,6 @@ impl<T: Copy> Deck<T> {
     }
 }
 
-/// For arranged tables: tests and the developer mode.
 impl<T: Copy + PartialEq> Deck<T> {
     /// Leaves the deck, as if somebody had drawn it.
     pub fn take(&mut self, card: T) {
@@ -43,6 +54,7 @@ impl<T: Copy + PartialEq> Deck<T> {
         self.used.retain(|&it| it != card);
     }
 
+    /// For arranged tables: tests and the developer mode.
     pub fn put_on_top(&mut self, card: T) {
         self.take(card);
         self.waiting.push(card);

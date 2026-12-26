@@ -66,6 +66,18 @@ static func city_event(code: String) -> Dictionary:
 	return _arrange("city_event", {"code": code})
 
 
+## The Christmas train comes now, or comes back for the presents.
+static func train(arrives: bool) -> Dictionary:
+	return _arrange("train", {"arrives": arrives})
+
+
+## Whoever is in turn opens this one: "cash", "works", "rents", "card", "coal" or "golden".
+static func gift(type: String) -> Dictionary:
+	var fields: Dictionary = {"cash": {"amount": 120 * CENTS_PER_THOUSAND}, "coal": {"amount": 40 * CENTS_PER_THOUSAND}, "rents": {"visits": 2},
+		"works": {"otherwise": 90 * CENTS_PER_THOUSAND}, "card": {"otherwise": 60 * CENTS_PER_THOUSAND}}.get(type, {})
+	return _arrange("gift", {"gift": {"type": type}.merged(fields)})
+
+
 static func jail(player: int, jailed := true) -> Dictionary:
 	return _arrange("jail", {"player": player, "jailed": jailed})
 

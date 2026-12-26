@@ -19,6 +19,8 @@ sa_domain::error_codes! {
         NoMatch => "no_match",
         CharacterUnavailable => "character_unavailable",
         CannotVote => "cannot_vote",
+        CannotKick => "cannot_kick",
+        Kicked => "kicked",
         VoteTooEarly => "vote_too_early",
         StaleCommand => "stale_command",
         MalformedMessage => "malformed_message",

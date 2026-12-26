@@ -16,6 +16,9 @@ const LENS := 13.0
 const RIM := 0.11
 const THICK := 0.22
 const FRAME := Color("3f5568")
+## What is beyond the table, day and night.
+const ROOM := Color("6b4020")
+const NIGHT := Color("0a0e26")
 ## The works stand over the drawing of the street, clear of its name.
 const WORKS_AT := -0.14
 ## Width of the board for each unit of its height, as the camera sees it.
@@ -35,6 +38,7 @@ const LEAN_IN := 0.004
 
 var circuit: Circuit
 var face := BoardFace.new()
+var gifts := GiftBoxes.new()
 
 var _paint := SubViewport.new()
 var _camera := Camera3D.new()
@@ -65,6 +69,16 @@ var _aside := Vector3.ZERO
 var _hurry := 0.0
 var _kick := 0.0
 var _time := 0.0
+## Another eye over the table for a while: where it is, its lens and how much it counts.
+var _film_eye := Vector3.ZERO
+var _film_look := Vector3.ZERO
+var _film_lens := LENS
+var _film_roll := 0.0
+var _film_share := 0.0
+var _air := Environment.new()
+var _deck_words: Array[Label3D] = []
+## When a pawn on its way goes over each space, in milliseconds.
+var _passing: Dictionary[int, int] = {}
 
 
 func _ready() -> void:
@@ -81,10 +95,11 @@ func _ready() -> void:
 	sun.light_color = Color("fff1d2")
 	add_child(sun)
 	var air := WorldEnvironment.new()
-	air.environment = Environment.new()
-	air.environment.background_mode = Environment.BG_COLOR
-	air.environment.background_color = Color("6b4020")
+	_air.background_mode = Environment.BG_COLOR
+	_air.background_color = ROOM
+	air.environment = _air
 	add_child(air)
+	add_child(gifts)
 	_wood.shader = preload("res://shaders/wood.gdshader")
 	add_child(_lay_wood())
 
@@ -107,6 +122,13 @@ func _process(delta: float) -> void:
 	_camera.v_offset = blow * 0.12 * cos(_kick * 33.0)
 	if _marker != null and _marker.visible:
 		_marker.position.y = 0.06 + 0.05 * sin(_time * 5.0)
+	if _film_share > 0.0:
+		# What it looks at moves along with it, so it never turns to the sky on the way.
+		var eye := _camera.position.lerp(_film_eye, _film_share)
+		_camera.look_at_from_position(eye, _at.lerp(_film_look, _film_share), Vector3.UP)
+		_camera.rotate_object_local(Vector3.BACK, _film_roll * _film_share)
+		_camera.fov = lerpf(LENS, _film_lens, _film_share)
+		_camera.force_update_transform()
 
 
 func build(data: MatchData) -> void:
@@ -123,6 +145,8 @@ func build(data: MatchData) -> void:
 	_closer = 1.0
 	_aside = Vector3.ZERO
 	_property_spaces = data.property_spaces
+	_deck_words.clear()
+	gifts.clear()
 	face.start(data)
 	circuit = face.circuit
 	_built = Node3D.new()
@@ -151,6 +175,7 @@ func refresh(data: MatchData, focus: int) -> void:
 			var first := _seen[property].is_empty()
 			_seen[property] = key
 			_build_works(property, data, not first)
+	gifts.refresh(data, world_of)
 	for player: Dictionary in data.view["players"]:
 		var id: int = player["id"]
 		if not _pawns.has(id):
@@ -163,6 +188,37 @@ func refresh(data: MatchData, focus: int) -> void:
 		pawn.set_turn(data.turn() == id)
 		if not is_walking(id) and not _on_hold.has(id) and _spots[id] != int(player["position"]):
 			_put(id, player["position"])
+
+
+## Looks at the table from somewhere else. `share` goes from zero, as always, to one.
+func film(eye: Vector3, look: Vector3, lens: float, roll: float, share: float) -> void:
+	_film_eye = eye
+	_film_look = look
+	_film_lens = lens
+	_film_roll = roll
+	_film_share = share
+
+
+## Turns the lights of the room off. `lamp` is the only light then: where it is and how far it goes.
+func set_night(night: float, lamp := Vector4.ZERO) -> void:
+	RenderingServer.global_shader_parameter_set(&"scene_night", night)
+	RenderingServer.global_shader_parameter_set(&"scene_lamp", lamp)
+	_air.background_color = ROOM.lerp(NIGHT, night)
+	for words: Label3D in _deck_words:
+		words.modulate = Palette.PAPER.lerp(Color(0.2, 0.22, 0.4), night)
+	for pawn: Pawn in _pawns.values():
+		pawn.film(night, _film_share > 0.0)
+	for works: Node3D in _works:
+		Works.stand(works, _film_share)
+
+
+static func set_snow(share: float) -> void:
+	RenderingServer.global_shader_parameter_set(&"scene_snow", share)
+
+
+## How long until a pawn on its way goes over this space.
+func seconds_until_passing(space: int) -> float:
+	return maxf(0.0, (_passing.get(space, 0) - Time.get_ticks_msec()) / 1000.0)
 
 
 func set_hover(space: int) -> void:
@@ -185,12 +241,14 @@ func walk(player: int, from: int, to: int, backwards := false) -> float:
 		steps = circuit.count
 	var pace := STEP_SECONDS * (1.0 if steps <= HURRY_AFTER else float(HURRY_AFTER) / steps)
 	var here := pawn.position
+	_passing.clear()
 	for step: int in range(1, steps + 1):
 		var space := posmod(from - step if backwards else from + step, circuit.count)
 		var target := _spot(player, space)
 		tween.tween_method(_hop.bind(pawn, here, target), 0.0, 1.0, pace)
 		tween.tween_callback(stepped.emit)
 		here = target
+		_passing[space] = Time.get_ticks_msec() + int(step * pace * 1000.0)
 	_spots[player] = to
 	_arrivals[player] = Time.get_ticks_msec() + int(steps * pace * 1000.0)
 	return steps * pace
@@ -353,6 +411,7 @@ func _ground(point: Vector2) -> Vector3:
 func _place_camera(at: Vector3, distance: float) -> void:
 	_camera.position = at + Vector3(0, sin(PITCH), cos(PITCH)) * distance
 	_camera.rotation = Vector3(-PITCH, 0, 0)
+	_camera.fov = LENS
 	_camera.force_update_transform()
 
 
@@ -399,9 +458,9 @@ func _draw_slab() -> void:
 	_built.add_child(kit.node())
 	var quad := PlaneMesh.new()
 	quad.size = size
-	var print_ := StandardMaterial3D.new()
-	print_.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	print_.albedo_texture = _paint.get_texture()
+	var print_ := ShaderMaterial.new()
+	print_.shader = preload("res://shaders/print.gdshader")
+	print_.set_shader_parameter(&"picture", _paint.get_texture())
 	quad.material = print_
 	var top := MeshInstance3D.new()
 	top.mesh = quad
@@ -418,6 +477,7 @@ func _draw_props() -> void:
 		deck.position = Vector3(3.2 * side, 0, -0.85)
 		deck.rotation.y = -0.16 * side
 		_built.add_child(deck)
+		_deck_words.append(deck.get_child(-1) as Label3D)
 
 
 func _draw_marker() -> Node3D:

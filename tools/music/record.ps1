@@ -6,10 +6,11 @@ param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Songs)
 # Same start in every file: half a second before the point where a song goes round. The player
 # comes back to it, see LOOP_FROM in client\scripts\audio\music.gd.
 $LeadSamples = 24000
-# This one is not a circle: it already has the beginning of the round written again, with two seconds to spare.
-$OwnLead = @{ sz = -96000 }
+# These are not a circle. The first one already has the beginning of the round written again, with two seconds
+# to spare, and the ones of the train play only once.
+$OwnLead = @{ sz = -96000; trem = 0; trem_volta = 0 }
 $Rate = 48000
-if (-not $Songs) { $Songs = 'menu', 'lobby', 'match', 'dispute', 'sz', 'keys' }
+if (-not $Songs) { $Songs = 'menu', 'lobby', 'match', 'dispute', 'casting', 'crisis', 'endgame', 'victory', 'sz', 'trem', 'trem_volta', 'keys', 'gifts' }
 $work = Join-Path $RepoRoot 'target\music'
 $sounds = Join-Path $ClientDir 'sounds'
 $godot = Get-GodotExe
@@ -24,6 +25,7 @@ foreach ($job in $jobs) { $job.WaitForExit(); if ($job.ExitCode -ne 0) { throw '
 
 foreach ($song in $Songs) {
     if ($song -eq 'keys') { Copy-Item "$work\menu_keys\*.wav" "$sounds\menu" -Force; continue }
+    if ($song -eq 'gifts') { Copy-Item "$work\gift*.wav" $sounds -Force; continue }
     # 44 bytes of header, then 4 bytes for each sample of two channels.
     $samples = ((Get-Item "$work\$song.wav").Length - 44) / 4 + $(if ($OwnLead.ContainsKey($song)) { $OwnLead[$song] } else { $LeadSamples })
     $seconds = [Math]::Ceiling($samples / $Rate) + 2

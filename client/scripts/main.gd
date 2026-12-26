@@ -197,6 +197,8 @@ func _on_match_started(start: Dictionary) -> void:
 	var is_new := not match_screen.visible
 	_show(match_screen, MATCH_HOLD_SECONDS)
 	match_screen.start(data)
+	if is_new and not _is_dev_room():
+		match_screen.draw_starter(func() -> bool: return curtain.visible)
 	if is_new:
 		MenuSounds.play(&"start")
 
@@ -241,6 +243,8 @@ func _ask_to_leave() -> void:
 		_show(lobby)
 	elif _is_host_of_others():
 		_confirm(_leave)
+	elif _is_playing():
+		_confirm_quit()
 	else:
 		_leave()
 
@@ -248,6 +252,16 @@ func _ask_to_leave() -> void:
 ## Nobody is left behind when a table of the developer mode closes.
 func _is_host_of_others() -> bool:
 	return client.is_hosting() and data.members().size() > 1 and not _is_dev_room()
+
+
+## Still in a match that goes on without me.
+func _is_playing() -> bool:
+	return data.room.get("stage") == "match" and not data.view.is_empty() and not data.is_bankrupt(data.me) and not client.is_hosting()
+
+
+func _confirm_quit() -> void:
+	if not is_instance_valid(question):
+		question = Dialogs.confirm(match_screen.dialogs, "Sair da partida?", "Você sai de vez: seu dinheiro e suas ruas voltam para o banco, e a mesa segue sem esperar. Se a conexão só cair, aí sim dá para voltar.", "Sair de vez", _leave)
 
 
 func _is_dev_room() -> bool:

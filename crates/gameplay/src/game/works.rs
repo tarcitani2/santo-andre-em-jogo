@@ -4,6 +4,7 @@ use sa_domain::{Money, MoneyError, PlayerId, PropertyId, RequestId};
 use sa_economy::Account;
 use serde::{Deserialize, Serialize};
 
+use super::talks::Subject;
 use super::{Game, MAX_OPEN_PROPOSALS, Outcome, Phase, Title};
 use crate::{BuildOption, GameEvent, PermitRequest, RuleError, WorksKind};
 
@@ -11,6 +12,14 @@ use crate::{BuildOption, GameEvent, PermitRequest, RuleError, WorksKind};
 pub struct Building {
     pub kind: WorksKind,
     pub level: u8,
+}
+
+const fn permit_subject(request: &PermitRequest) -> Subject {
+    Subject::Permit {
+        property: request.property,
+        fee: request.fee,
+        pass: request.pass,
+    }
 }
 
 impl Game {
@@ -58,9 +67,7 @@ impl Game {
             .title(property)?
             .building
             .ok_or(RuleError::NoBuilding)?;
-        if self.is_in_dispute(|terms| terms.mentions(property)) {
-            return Err(RuleError::WindowOpen.into());
-        }
+        self.check_not_tied(|terms| terms.mentions(property))?;
         let refund = self.level_refund(property);
         self.pay(Account::Bank, Account::Player(actor), refund)?;
         let level = building.level - 1;
@@ -88,6 +95,11 @@ impl Game {
         // One signature covers everything the neighbour has there, so asking the same person again
         // replaces the previous request, whatever the street it named.
         let signer = self.owner_of(request.neighbor);
+        if let Some(signer) = signer {
+            let about = permit_subject(&request);
+            self.check_not_refused(request.from, signer, &about)?;
+        }
+        self.count_proposal(request.from)?;
         let mut waiting = std::mem::take(&mut self.permit_requests);
         waiting.retain(|item| {
             item.property != request.property || self.owner_of(item.neighbor) != signer
@@ -111,7 +123,8 @@ impl Game {
         Ok(())
     }
 
-    /// A permit belongs to the land, forever: it survives any sale on both sides.
+    /// The neighbour cannot take it back, but it ends when any of the two streets is sold. The
+    /// works that are already there stay.
     pub(super) fn answer_permit(
         &mut self,
         actor: PlayerId,
@@ -146,6 +159,9 @@ impl Game {
                 // Whoever wanted that street did not know about the new guest.
                 self.void_offers_about(pass.property, events);
             }
+        }
+        if !accept {
+            self.note_refusal(request.from, actor, permit_subject(&request));
         }
         events.push(GameEvent::PermitAnswered {
             request: id,

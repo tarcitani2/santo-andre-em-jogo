@@ -4,7 +4,7 @@ use sa_domain::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{FinishReason, Standing, Weather, WorksKind};
+use crate::{FinishReason, OpenedGift, Standing, Weather, WorksKind};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -121,6 +121,30 @@ pub enum GameEvent {
     CityEventEnded {
         code: String,
     },
+    /// The Christmas train went around the board. `gifts` are spaces, `golden` among them.
+    GiftTrainArrived {
+        gifts: Vec<usize>,
+        golden: usize,
+    },
+    /// Somebody passed over a present. `golden` is how it looked, whatever was inside.
+    GiftOpened {
+        player: PlayerId,
+        space: usize,
+        golden: bool,
+        gift: OpenedGift,
+    },
+    /// The train took back what was `left` and gave `amount` to whoever had got nothing.
+    GiftTrainLeft {
+        left: Vec<usize>,
+        consoled: Vec<PlayerId>,
+        amount: Money,
+    },
+    /// The bank paid this rent in the place of the visitor, thanks to a present.
+    RentCovered {
+        player: PlayerId,
+        property: PropertyId,
+        amount: Money,
+    },
     /// A visit that cost nothing thanks to a card or a pass.
     RentWaived {
         player: PlayerId,
@@ -162,6 +186,12 @@ pub enum GameEvent {
         property: PropertyId,
         level: u8,
     },
+    /// `price` is the whole of it, before the partners take their part.
+    PropertySoldToBank {
+        player: PlayerId,
+        property: PropertyId,
+        price: Money,
+    },
     PermitRequested {
         request: RequestId,
         from: PlayerId,
@@ -180,6 +210,13 @@ pub enum GameEvent {
         request: RequestId,
     },
     /// An installment paid on time. The amount is between the two sides.
+    /// Installments paid before the time. How much stays between the two sides.
+    LoanPaidAhead {
+        player: PlayerId,
+        creditor: Option<PlayerId>,
+        /// Nothing is left of it.
+        settled: bool,
+    },
     InstallmentPaid {
         player: PlayerId,
         creditor: Option<PlayerId>,
@@ -232,7 +269,7 @@ pub enum GameEvent {
         creditor: Option<PlayerId>,
         amount: Money,
     },
-    /// Took too long to decide and everybody else agreed to move on.
+    /// Took too long to decide and most of the others agreed to move on.
     TurnSkipped {
         player: PlayerId,
     },
@@ -280,6 +317,13 @@ pub enum GameEvent {
         owner: PlayerId,
         buyer: PlayerId,
         terms: Box<Terms>,
+    },
+    /// The money offered was not there when the deal closed. The deal stands, and what was missing
+    /// is now owed to the other side.
+    DealOwed {
+        player: PlayerId,
+        creditor: PlayerId,
+        amount: Money,
     },
     NegotiationClosed {
         negotiation: NegotiationId,
