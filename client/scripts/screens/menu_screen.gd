@@ -11,6 +11,7 @@ signal search_requested
 signal character_requested
 signal settings_requested
 signal credits_requested
+signal update_requested
 signal quit_requested
 ## The secret code was typed here.
 signal secret_typed
@@ -51,6 +52,7 @@ func _build_verbs() -> void:
 	_verb("Meu personagem", "mask", character_requested.emit, MenuSounds.SILENT)
 	_verb("Ajustes", "gear", settings_requested.emit, &"open")
 	_verb("Créditos", "star", credits_requested.emit, &"open")
+	_verb("Atualizar o jogo", "sync", update_requested.emit, &"open")
 	_verb("Sair", "exit", quit_requested.emit, &"back").has_line = false
 
 

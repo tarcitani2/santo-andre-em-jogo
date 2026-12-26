@@ -18,13 +18,14 @@ var data := MatchData.new()
 var _reconnecting: bool = false
 ## Confirmation on the screen, if any.
 var question: Modal
-## Only in debug builds.
+## Only in debug builds, or after the clicks in the credits.
 var dev: DevMode
 ## Only while the secret cast is being unlocked.
 var secret: SecretReveal
 
 ## Only in the installed game.
 var updater: Updater
+var _is_offering := false
 
 @onready var client: GameClient = $Client
 @onready var backdrop: Backdrop = $Backdrop
@@ -54,7 +55,8 @@ func _ready() -> void:
 	menu.search_requested.connect(client.search_rooms)
 	menu.character_requested.connect(character.open.bind([] as Array[int]))
 	menu.settings_requested.connect(SettingsDialog.open.bind(menu))
-	menu.credits_requested.connect(CreditsDialog.open.bind(menu))
+	menu.credits_requested.connect(CreditsDialog.open.bind(menu, open_dev))
+	menu.update_requested.connect(func() -> void: UpdateDialog.ask(menu, updater))
 	menu.quit_requested.connect(quit_game)
 	menu.secret_typed.connect(reveal_secret)
 	menu.code.may_listen = func() -> bool:
@@ -99,6 +101,14 @@ func _ready() -> void:
 		again.start(NEWS_SECONDS)
 
 
+## Five clicks on who made the game.
+func open_dev() -> void:
+	if dev == null:
+		dev = DevMode.new()
+		add_child(dev)
+	dev.show_panel()
+
+
 ## Whoever left the game open also hears of a new version, but never in a room or a match.
 func _look_for_news() -> void:
 	if _is_menu_free():
@@ -111,8 +121,12 @@ func _is_menu_free() -> bool:
 
 ## Waits for the menu to be free: a window never falls over what somebody is doing.
 func _offer_update(version: String, bytes: int) -> void:
+	if _is_offering:
+		return
+	_is_offering = true
 	while not _is_menu_free():
-		await get_tree().create_timer(1.0).timeout
+		await get_tree().create_timer(0.3).timeout
+	_is_offering = false
 	UpdateDialog.open(menu, updater, version, bytes)
 
 
@@ -299,6 +313,8 @@ func _leave() -> void:
 
 
 func _go_to_menu(reason: String) -> void:
+	if dev != null:
+		dev.forget_room()
 	data = MatchData.new()
 	character.hide()
 	match_screen.close_result()

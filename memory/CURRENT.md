@@ -1,8 +1,8 @@
 # Estado atual
 
-**26/12/2026 · Santo André em Jogo · v0.5.2 publicada**
+**26/12/2026 · Santo André em Jogo · v0.5.3 publicada**
 
-A 0.5.2 está no ar desde 26/12 e joga com a 0.5.1; só muda a procura de versão nova. **Protocolo 7:** quem está na 0.5.0 não entra na sala, mas o jogo oferece a atualização ao abrir.
+A 0.5.3 está no ar desde 26/12, com as regras da 0.5.1. **Protocolo 7:** quem está na 0.5.0 não entra na sala, mas o jogo oferece a atualização ao abrir.
 
 ## O que a 0.5.1 traz
 
@@ -17,6 +17,8 @@ A 0.5.2 está no ar desde 26/12 e joga com a 0.5.1; só muda a procura de versã
 Testes, clippy, passeios (inclusive `trem`) e `e2e -Train`: quatro jogos na mesma máquina viram o trem juntos. A cena roda a mais de 200 quadros por segundo numa RX 5700 XT; vídeo integrado não foi medido.
 
 Depois de publicar, uma cópia da 0.5.0 instalada foi montada como 0.5.1 pelo código do próprio jogo, baixando 7,6 MB do GitHub em 14 s, com todos os arquivos conferidos. A cópia também trocou os arquivos e reabriu sozinha. A 0.5.1 só procura versão nova ao abrir. A 0.5.2 procura também a cada 5 minutos na tela inicial, sem insistir numa versão já avisada (`Updater.check_again`).
+
+**Novo na 0.5.3:** cinco cliques nos créditos abrem o modo desenvolvedor no jogo instalado (D45); botão "Atualizar o jogo" na tela inicial (`UpdateDialog.ask`, `Updater.ask`), que diz por que a procura falhou e abre a página do instalador. Motivo: no PC de um amigo o aviso não aparece e a causa ainda é desconhecida; falta saber que versão ele tem.
 
 ## Fora do git
 

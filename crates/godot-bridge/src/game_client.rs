@@ -131,8 +131,7 @@ impl GameClient {
         self.start_server(config, &player_name, character);
     }
 
-    /// Opens a room of the developer mode, which only this computer can reach. Servers built
-    /// for players refuse it.
+    /// Opens a room of the developer mode, which only this computer can reach.
     #[func]
     fn host_dev_room(&mut self, player_name: GString, character: i64) {
         let config = serde_json::json!({

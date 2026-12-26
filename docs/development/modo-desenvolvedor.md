@@ -6,7 +6,9 @@ Testa qualquer situação, animação, janela ou tela sem jogar até chegar nela
 .\dev.cmd dev
 ```
 
-Também abre com **F1** em qualquer tela de `.\dev.cmd client`. Não existe no jogo exportado.
+Também abre com **F1** em `.\dev.cmd client`, menos dentro de uma sala de verdade.
+
+**No jogo instalado:** nos créditos, cinco cliques seguidos em “Criação e direção” ou em “Programação” abrem o painel. Vale até fechar o jogo.
 
 | Tecla | Faz |
 |---|---|
@@ -41,4 +43,4 @@ O que entra nessas listas ganha botão e parada no passeio.
 
 ## Travas
 
-O servidor só aceita o modo com três coisas juntas: compilação de desenvolvimento, sala aberta com `dev` e endereço deste computador. Uma sala comum responde `dev_only`. Toda mesa montada precisa ser possível numa partida: um teste sorteia milhares de mudanças e confere as regras depois de cada uma.
+O servidor só aceita o modo com duas coisas juntas: sala aberta com `dev` e endereço deste computador, que ninguém de fora alcança. Uma sala comum responde `dev_only`. Ao entrar numa sala de verdade, o painel fecha, as teclas param de responder e a velocidade volta ao normal. Toda mesa montada precisa ser possível numa partida: um teste sorteia milhares de mudanças e confere as regras depois de cada uma.

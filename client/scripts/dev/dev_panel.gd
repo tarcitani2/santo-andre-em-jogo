@@ -17,7 +17,7 @@ const DIALOGS: Dictionary[StringName, String] = {
 }
 const SCREENS: Dictionary[StringName, String] = {
 	&"opening": "Abertura do jogo", &"curtain": "Passagem com o brasão", &"menu": "Menu", &"host": "Abrir sala", &"join": "Entrar na sala",
-	&"cast": "Elenco", &"secret": "Segredo dos SZ Boys", &"settings": "Ajustes", &"credits": "Créditos", &"update": "Versão nova", &"lobby": "Sala de espera",
+	&"cast": "Elenco", &"secret": "Segredo dos SZ Boys", &"settings": "Ajustes", &"credits": "Créditos", &"update": "Versão nova", &"ask_update": "Procurar atualização", &"lobby": "Sala de espera",
 	&"guest": "Sala vista por convidado", &"offline": "Conexão caiu", &"starter": "Sorteio de quem começa", &"train": "Trem de Natal", &"train_back": "Trem indo embora", &"table": "Mesa",
 }
 const PARTIES: Dictionary[String, Variant] = {

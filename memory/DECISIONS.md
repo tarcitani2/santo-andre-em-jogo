@@ -34,6 +34,7 @@ As que não aparecem aqui, até a D25, estão em `memory/archive/2026-12-25-deci
 | D42 | 2026-12-26 | Trem de Natal: evento único por partida, com cena de 14,8 s calculada pela batida da música; o servidor para o relógio | Pedido da pessoa. Fica fora de `seasons.json` porque atravessa o Ano Novo (1/12 a 6/1). |
 | D43 | 2026-12-26 | Quem oferece honra: promessa por uma volta, dívida se faltar caixa, lance que não supera é recusado, e limites por vez (`talks`) | Pedidos da pessoa: propostas eram usadas para enrolar e para blefar. |
 | D44 | 2026-12-26 | Anfitrião expulsa e pode seguir sem esperar; sair por vontade própria tira da partida na hora | Pedido da pessoa. Antes o jogo de quem saía jogava a chave fora e a mesa esperava 60 s por quem não podia voltar. |
+| D45 | 2026-12-26 | O modo desenvolvedor também existe no jogo instalado, por cinco cliques nos créditos; troca parte da D17 | Pedido da pessoa. O que protege a partida é o servidor: sala comum recusa, e a sala `dev` só abre neste computador. |
 
 ## Provisórias (trocar exige só decidir)
 

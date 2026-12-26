@@ -8,11 +8,15 @@ signal found(version: String, bytes: int)
 ## From 0 to 1.
 signal advanced(share: float)
 signal failed(why: String)
+## The answer to whoever asked, when there is nothing to bring.
+signal nothing_new(why: String)
 ## The game has to close now. The other program opens it again.
 signal ready_to_restart
 
 const RELEASES := "https://github.com/tarcitani2/santo-andre-em-jogo/releases/latest/download/"
 const LIST := "atualizacao.json"
+## Where a person downloads the installer by hand.
+const PAGE := "https://github.com/tarcitani2/santo-andre-em-jogo/releases/latest"
 const SWAPPER := "santo-andre-atualizador.exe"
 const STAGING := "atualizacao"
 const OLD := ".antigo"
@@ -24,7 +28,7 @@ const GAP := 64 * 1024
 const MOST_AT_ONCE := 8 * 1024 * 1024
 const MOST_FILES := 30
 const MOST_SIZE := 1024 * 1024 * 1024
-const LIST_SECONDS := 30.0
+const LIST_SECONDS := 15.0
 ## Between one look and the next, while the game stays open.
 const AGAIN_MS := 5 * 60 * 1000
 
@@ -39,6 +43,10 @@ var _is_handed_over := false
 var _looked_at := 0
 ## The last version that was announced. Looking again does not insist on it.
 var _announced := ""
+## Somebody pressed the key and waits for an answer.
+var _is_asked := false
+## Why the last request brought nothing.
+var _trouble := ""
 
 
 ## Only the installed game updates itself.
@@ -50,6 +58,22 @@ static func is_available() -> bool:
 func check_again() -> void:
 	if Time.get_ticks_msec() - _looked_at >= AGAIN_MS:
 		check(_announced)
+
+
+## Somebody wants to know now: always ends in `found` or in `nothing_new`.
+func ask() -> void:
+	_is_asked = true
+	if _is_handed_over:
+		_answer("O jogo já está trocando os arquivos.")
+	# A look that is already under way answers this too.
+	elif not _is_busy:
+		check()
+
+
+func _answer(why: String) -> void:
+	if _is_asked:
+		_is_asked = false
+		nothing_new.emit(why)
 
 
 ## Looks for a version newer than this one and than `known`, in silence when there is none or no network.
@@ -64,10 +88,11 @@ func check(known := "") -> void:
 	_sweep()
 	var list := await _fetch(_source + LIST)
 	var news: Variant = JSON.parse_string(list.get_string_from_utf8()) if not list.is_empty() else null
-	if news is Dictionary and _is_sound(news as Dictionary) and is_newer(news["version"], GameClient.core_version()) and is_newer(news["version"], known):
+	if news is Dictionary and _is_sound(news as Dictionary) and is_newer(news["version"], GameClient.core_version()) and (_is_asked or is_newer(news["version"], known)):
 		_news = news
 		await _in_background(_look_around)
 		_is_busy = false
+		_is_asked = false
 		_announced = _news["version"]
 		if _source == RELEASES:
 			found.emit(String(_news["version"]), _missing_bytes())
@@ -78,6 +103,14 @@ func check(known := "") -> void:
 			install()
 	else:
 		_is_busy = false
+		if list.is_empty():
+			# The next look does not wait its whole time.
+			_looked_at = -AGAIN_MS
+			_answer(_trouble)
+		elif not (news is Dictionary and _is_sound(news as Dictionary)):
+			_answer("A resposta do GitHub veio estragada. Tente de novo ou baixe pelo site.")
+		else:
+			_answer("Você já tem a versão mais nova, a %s." % GameClient.core_version())
 
 
 static func is_newer(there: String, here: String) -> bool:
@@ -243,7 +276,26 @@ func _fetch(url: String, from := -1, to := -1) -> PackedByteArray:
 		answer = await request.request_completed
 	request.queue_free()
 	var is_right: bool = not answer.is_empty() and answer[0] == HTTPRequest.RESULT_SUCCESS and answer[1] == (206 if from >= 0 else 200)
+	_trouble = "" if is_right else _explain(answer)
 	return answer[3] if is_right else PackedByteArray()
+
+
+static func _explain(answer: Array) -> String:
+	const HELP := " Confira a internet, o antivírus e o firewall, ou baixe pelo site."
+	if answer.is_empty():
+		return "O jogo não conseguiu usar a internet." + HELP
+	match answer[0]:
+		HTTPRequest.RESULT_CANT_RESOLVE:
+			return "O computador não achou o endereço do GitHub." + HELP
+		HTTPRequest.RESULT_CANT_CONNECT, HTTPRequest.RESULT_CONNECTION_ERROR, HTTPRequest.RESULT_NO_RESPONSE:
+			return "O GitHub não respondeu, ou algo barrou o jogo." + HELP
+		HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR:
+			return "A conexão segura com o GitHub foi recusada. Veja se a data do Windows está certa e se o antivírus não barrou o jogo, ou baixe pelo site."
+		HTTPRequest.RESULT_TIMEOUT:
+			return "O GitHub demorou demais para responder." + HELP
+		HTTPRequest.RESULT_SUCCESS:
+			return "O GitHub respondeu com o erro %d. Tente mais tarde ou baixe pelo site." % answer[1]
+	return "A procura falhou (código %d)." % answer[0] + HELP
 
 
 func _in_background(work: Callable) -> void:

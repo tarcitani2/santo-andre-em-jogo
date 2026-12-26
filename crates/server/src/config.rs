@@ -20,8 +20,8 @@ pub struct ServerConfig {
     pub password: Option<String>,
     /// When present, only the client that knows it becomes the host.
     pub host_token: Option<String>,
-    /// Whether the host may arrange the table by hand. Never in a build for players, and never
-    /// where another computer could reach it.
+    /// Whether the host may arrange the table by hand. Never where another computer could
+    /// reach it.
     pub dev: bool,
     /// The date at the host's home, for the cards of the holidays.
     pub today: Option<Day>,
@@ -51,8 +51,8 @@ impl ServerConfig {
                 self.max_players
             ));
         }
-        if self.dev && !(cfg!(debug_assertions) && self.bind.is_loopback()) {
-            return Err("the developer mode needs a debug build and a local address".into());
+        if self.dev && !self.bind.is_loopback() {
+            return Err("the developer mode needs a local address".into());
         }
         self.password = self.password.filter(|password| !password.is_empty());
         if self

@@ -6,9 +6,9 @@ extends Button
 enum Rank { FIRST, SECOND, MINOR }
 
 const LETTERS: Font = preload("res://fonts/trilho_inclinado.tres")
-const HEIGHT: Array[float] = [86.0, 78.0, 58.0]
+const HEIGHT: Array[float] = [86.0, 78.0, 50.0]
 const SIZES: Array[int] = [40, 36, 29]
-const ICONS: Array[float] = [46.0, 48.0, 40.0]
+const ICONS: Array[float] = [46.0, 48.0, 36.0]
 const SLANT := 20.0
 
 var word := ""

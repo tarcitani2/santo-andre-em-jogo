@@ -1,8 +1,9 @@
 class_name DevMode
 extends Node
 ## The developer mode: a room that only this computer reaches, where one person commands every
-## seat and arranges any table. The screens, the server and the rules are the real ones. It
-## exists only in debug builds; the exported game never creates it and its server refuses it.
+## seat and arranges any table. The screens, the server and the rules are the real ones. A debug
+## build has it from the start; in the exported game, five clicks in the credits create it. It
+## stays shut in a real room, whose server refuses its commands anyway.
 ##
 ## F1 shows the panel, F2 repeats the last thing and F3 stops the pictures.
 
@@ -88,7 +89,7 @@ func _ready() -> void:
 	client.match_started.connect(changed.emit.unbind(1))
 	client.match_updated.connect(_on_updated)
 	client.command_refused.connect(func(code: String) -> void: told.emit("Recusado: " + Messages.of(code), true))
-	client.connection_ended.connect(_on_ended)
+	client.connection_ended.connect(forget_room.unbind(1))
 	((main.get("menu") as MenuScreen).get_node("%Version") as Label).text += " · F1 ABRE O MODO DESENVOLVEDOR"
 	if not tour_folder().is_empty():
 		add_child(DevTour.new())
@@ -109,7 +110,7 @@ func _input(event: InputEvent) -> void:
 ## The panel is another window and sends its keys here too.
 func take_key(event: InputEvent) -> bool:
 	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo:
+	if key == null or not key.pressed or key.echo or is_barred():
 		return false
 	match key.keycode:
 		KEY_F1:
@@ -124,7 +125,23 @@ func take_key(event: InputEvent) -> bool:
 	return true
 
 
+## In a room with other people, or on the way to one.
+func is_barred() -> bool:
+	return not is_open and not _opening and (client.is_hosting() or client.can_reconnect())
+
+
+## Leaves nothing of this mode behind for a real room.
+func _withdraw() -> void:
+	if panel != null:
+		panel.hide()
+	is_frozen = false
+	pace = 1.0
+	Season.forced = null
+
+
 func show_panel(is_shown := true) -> void:
+	if is_shown and is_barred():
+		return
 	if panel == null:
 		panel = DevPanel.create(self)
 		add_child(panel)
@@ -333,6 +350,8 @@ func show_screen(which: StringName) -> void:
 					SettingsDialog.open(menu)
 				&"credits":
 					CreditsDialog.open(menu)
+				&"ask_update":
+					UpdateDialog.ask(menu, null)
 				&"update":
 					var updater := Updater.new()
 					menu.add_child(updater)
@@ -423,6 +442,8 @@ func _on_welcomed(_me: int, _room: Dictionary) -> void:
 		for steps: Array in _pending:
 			run(steps)
 		_pending.clear()
+	elif is_barred():
+		_withdraw()
 	changed.emit()
 
 
@@ -435,7 +456,8 @@ func _on_updated(_events: Array, view: Dictionary) -> void:
 		become(data().turn())
 
 
-func _on_ended(_code: String) -> void:
+## The table is gone, because it ended or because somebody walked out of it.
+func forget_room() -> void:
 	is_open = false
 	_opening = false
 	bots_play = false

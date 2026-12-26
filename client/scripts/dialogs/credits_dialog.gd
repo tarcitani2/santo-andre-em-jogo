@@ -5,6 +5,11 @@ extends Overlay
 
 const SIDE := Vector2(1000, 598)
 const TEAR: Array[Vector2] = [Vector2(0.47, 0.0), Vector2(0.44, 0.13), Vector2(0.462, 0.17), Vector2(0.435, 0.4), Vector2(0.452, 0.45), Vector2(0.44, 1.0)]
+## Who made it opens the developer mode, for whoever insists: these lines of CREDITS, this many
+## clicks, each one soon after the other.
+const MAKERS: Array[int] = [0, 2]
+const CLICKS := 5
+const PATIENCE_MS := 1500
 const CREDITS: Array[Array] = [
 	["Criação e direção", "Colaboradores do projeto Santo André em jogo", "chair"],
 	["Artes dos personagens e da cidade", "Direção do projeto", "palette"],
@@ -14,10 +19,15 @@ const CREDITS: Array[Array] = [
 ]
 
 var _frame: Frame
+var _found := Callable()
+var _clicks := 0
+var _clicked_at := 0
 
 
-static func open(on: Node) -> void:
-	on.add_child(CreditsDialog.new())
+static func open(on: Node, found := Callable()) -> void:
+	var dialog := CreditsDialog.new()
+	dialog._found = found
+	on.add_child(dialog)
 
 
 func _init() -> void:
@@ -40,8 +50,12 @@ func _init() -> void:
 	card.add_child(version)
 	_frame.body.offset_left = SIDE.x * 0.47
 	_frame.body.add_theme_constant_override(&"separation", 2)
-	for credit: Array in CREDITS:
-		_frame.body.add_child(InfoRow.create(credit[0], credit[1], credit[2]))
+	for index: int in CREDITS.size():
+		var row := InfoRow.create(CREDITS[index][0], CREDITS[index][1], CREDITS[index][2])
+		if index in MAKERS:
+			row.mouse_filter = MOUSE_FILTER_STOP
+			row.gui_input.connect(_count)
+		_frame.body.add_child(row)
 	var names: Array[String] = []
 	for character: int in Cast.open_count():
 		names.append(Cast.title(character))
@@ -59,6 +73,23 @@ func _ready() -> void:
 	resized.connect(_place)
 	_place()
 	land(_frame)
+
+
+func _count(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT or not _found.is_valid():
+		return
+	var now := Time.get_ticks_msec()
+	_clicks = _clicks + 1 if now - _clicked_at <= PATIENCE_MS else 1
+	_clicked_at = now
+	if _clicks < CLICKS:
+		MenuSounds.play(&"select")
+		return
+	MenuSounds.play(&"all_ready")
+	var found := _found
+	_found = Callable()
+	close()
+	found.call()
 
 
 func _place() -> void:
