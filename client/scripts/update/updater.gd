@@ -24,6 +24,9 @@ const GAP := 64 * 1024
 const MOST_AT_ONCE := 8 * 1024 * 1024
 const MOST_FILES := 30
 const MOST_SIZE := 1024 * 1024 * 1024
+const LIST_SECONDS := 30.0
+## Between one look and the next, while the game stays open.
+const AGAIN_MS := 5 * 60 * 1000
 
 var _source := RELEASES
 var _folder := OS.get_executable_path().get_base_dir()
@@ -31,6 +34,11 @@ var _news: Dictionary = {}
 ## What this computer already has. See Pieces.index.
 var _here: Dictionary[String, Array] = {}
 var _is_busy := false
+## The new files are with the other program: nothing here may touch them any more.
+var _is_handed_over := false
+var _looked_at := 0
+## The last version that was announced. Looking again does not insist on it.
+var _announced := ""
 
 
 ## Only the installed game updates itself.
@@ -38,21 +46,29 @@ static func is_available() -> bool:
 	return OS.has_feature("template") and FileAccess.file_exists(OS.get_executable_path().get_base_dir().path_join(SWAPPER))
 
 
-## Looks for a newer version, in silence when there is none or no network.
-func check() -> void:
-	if _is_busy:
+## For a game that stays open: from time to time, and only for a version not announced yet.
+func check_again() -> void:
+	if Time.get_ticks_msec() - _looked_at >= AGAIN_MS:
+		check(_announced)
+
+
+## Looks for a version newer than this one and than `known`, in silence when there is none or no network.
+func check(known := "") -> void:
+	if _is_busy or _is_handed_over:
 		return
 	_is_busy = true
+	_looked_at = Time.get_ticks_msec()
 	var chosen := DevMode.argument(SOURCE_FLAG)
 	if chosen.begins_with(LOCAL):
 		_source = chosen
 	_sweep()
 	var list := await _fetch(_source + LIST)
 	var news: Variant = JSON.parse_string(list.get_string_from_utf8()) if not list.is_empty() else null
-	if news is Dictionary and _is_sound(news as Dictionary) and is_newer(news["version"], GameClient.core_version()):
+	if news is Dictionary and _is_sound(news as Dictionary) and is_newer(news["version"], GameClient.core_version()) and is_newer(news["version"], known):
 		_news = news
 		await _in_background(_look_around)
 		_is_busy = false
+		_announced = _news["version"]
 		if _source == RELEASES:
 			found.emit(String(_news["version"]), _missing_bytes())
 		else:
@@ -90,6 +106,7 @@ func install() -> void:
 	if OS.create_process(_folder.path_join(SWAPPER), arguments) < 0:
 		failed.emit("O Windows não deixou trocar os arquivos. Baixe o instalador na página do jogo.")
 		return
+	_is_handed_over = true
 	ready_to_restart.emit()
 
 
@@ -217,7 +234,9 @@ func _fetch(url: String, from := -1, to := -1) -> PackedByteArray:
 	request.use_threads = true
 	add_child(request)
 	var headers := PackedStringArray()
-	if from >= 0:
+	if from < 0:
+		request.timeout = LIST_SECONDS
+	else:
 		headers.append("Range: bytes=%d-%d" % [from, to - 1])
 	var answer: Array = []
 	if request.request(url, headers) == OK:

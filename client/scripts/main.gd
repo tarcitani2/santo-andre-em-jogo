@@ -4,6 +4,8 @@ extends Node
 const SERVER_FILE := "santo-andre-server.exe"
 const RECONNECT_SECONDS := 2.0
 const LAST_SOUND_SECONDS := 0.1
+## How often an open menu asks whether it is time to look for a new version.
+const NEWS_SECONDS := 30.0
 ## The crest stays longer before a match than between menus.
 const MATCH_HOLD_SECONDS := 0.9
 ## Over the grain and under the curtain.
@@ -91,11 +93,25 @@ func _ready() -> void:
 		updater.found.connect(_offer_update)
 		updater.ready_to_restart.connect(quit_game)
 		updater.check()
+		var again := Timer.new()
+		again.timeout.connect(_look_for_news)
+		add_child(again)
+		again.start(NEWS_SECONDS)
+
+
+## Whoever left the game open also hears of a new version, but never in a room or a match.
+func _look_for_news() -> void:
+	if _is_menu_free():
+		updater.check_again()
+
+
+func _is_menu_free() -> bool:
+	return menu.is_bare() and not curtain.visible and not character.visible and secret == null
 
 
 ## Waits for the menu to be free: a window never falls over what somebody is doing.
 func _offer_update(version: String, bytes: int) -> void:
-	while not menu.is_bare() or curtain.visible or character.visible or secret != null:
+	while not _is_menu_free():
 		await get_tree().create_timer(1.0).timeout
 	UpdateDialog.open(menu, updater, version, bytes)
 
