@@ -11,7 +11,7 @@
 - **Rixas (D53):** `Feuds`, escolhidas por `Banter`. Créditos em quadro de investigação: `credits/`.
 - **Fotos com rosto inteiro (D54):** `Cutout.draw_head`.
 
-Quem está na 0.5.3 ou antes não entra em sala da 0.6.0; o jogo oferece a atualização.
+Quem está na 0.5.3 ou antes não entra em sala da 0.6.0; o jogo oferece a atualização. Conferido depois de publicar: uma cópia do jogo instalado virou 0.6.0 pelo código do próprio jogo, baixando 20 MB em 12 s, com todos os arquivos iguais aos da release.
 
 ## Fora do git
 
