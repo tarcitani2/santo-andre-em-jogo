@@ -160,7 +160,7 @@ impl Game {
         }
     }
 
-    fn check_unmortgaged(&self, property: PropertyId) -> Result<(), RuleError> {
+    pub(super) fn check_unmortgaged(&self, property: PropertyId) -> Result<(), RuleError> {
         if self.is_mortgaged(property) {
             Err(RuleError::Mortgaged)
         } else {

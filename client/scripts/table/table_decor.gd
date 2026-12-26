@@ -1,12 +1,10 @@
 class_name TableDecor
 extends Control
 ## The rim of the wooden table: over the 3D and under every piece of the HUD. A soft vignette all
-## year long and, at the end of it, strings of lights out of focus. Still, and never in the way.
+## year long and, on the holidays that ask for it, strings of lights out of focus. Still, and never in the way.
 
 const CORD := Color("1f2b22")
 const DARK := Color("1a0f0a")
-const CHRISTMAS: Array[Color] = [Color("e8483f"), Color("f6bf45"), Color("4fae62"), Color("5aa9dc")]
-const NEW_YEAR: Array[Color] = [Color("f6bf45"), Color("fbeecb")]
 ## How long each loop of the string is, and how far it hangs into the table.
 const LOOP := 168.0
 const SAG := 20.0
@@ -28,14 +26,12 @@ func _init() -> void:
 
 func _draw() -> void:
 	draw_texture_rect(_vignette, Rect2(Vector2.ZERO, size), false)
-	match Season.now():
-		Season.Party.CHRISTMAS:
-			_hang(CHRISTMAS)
-		Season.Party.NEW_YEAR:
-			_hang(NEW_YEAR)
+	var colors := Season.lights()
+	if not colors.is_empty():
+		_hang(colors)
 
 
-func _hang(colors: Array[Color]) -> void:
+func _hang(colors: Array) -> void:
 	var corners: Array[Vector2] = [Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]
 	# What is behind first: large, faint and quite out of focus.
 	for side: int in 4:
@@ -44,7 +40,7 @@ func _hang(colors: Array[Color]) -> void:
 		_string(corners[side], corners[(side + 1) % 4], colors, false, side)
 
 
-func _string(from: Vector2, to: Vector2, colors: Array[Color], is_behind: bool, first: int) -> void:
+func _string(from: Vector2, to: Vector2, colors: Array, is_behind: bool, first: int) -> void:
 	var loops := maxi(1, roundi(from.distance_to(to) / LOOP))
 	var along := (to - from) / loops
 	var inward := along.normalized().orthogonal() * -1.0
@@ -62,7 +58,7 @@ func _string(from: Vector2, to: Vector2, colors: Array[Color], is_behind: bool, 
 		var at := (index + 0.5) / BULBS
 		var deep := absf(sin(PI * (at + shift)))
 		var center := from + along * at + inward * (sag * deep + 6.0)
-		var color := colors[(index + first) % colors.size()]
+		var color: Color = colors[(index + first) % colors.size()]
 		if is_behind:
 			if index % 2 == 0:
 				_light(_blurred, center, 17.0, Color(color, 0.3))

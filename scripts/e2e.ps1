@@ -9,11 +9,12 @@ param(
 )
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
 
-$TimeoutSeconds = 90
+$TimeoutSeconds = 110
 $folder = Join-Path $RepoRoot ("target\e2e\{0}clients-{1}-{2}" -f $Clients, (Get-Date -Format 'HHmmss'), $PID)
 New-Item -ItemType Directory -Force $folder | Out-Null
 
-$roles = @('host', 'buyer', 'rival')[0..($Clients - 1)]
+# One more arrives when the match is already going on.
+$roles = @(@('host', 'buyer', 'rival')[0..($Clients - 1)]) + 'late'
 $engineArgs = @()
 if ($GameExe) { $exe = (Resolve-Path $GameExe).Path } else { $exe = Get-GodotExe; $engineArgs += @('--path', "`"$ClientDir`"") }
 if (-not $Windowed) { $engineArgs += '--headless' }
@@ -51,7 +52,7 @@ foreach ($player in $players) {
     $errors = @($text -split "`n" | Where-Object { $_ -match 'SCRIPT ERROR|^ERROR|panicked' })
     if ($errors) { $failures += "$($player.Role) registrou erros: $($errors[0])" }
 }
-if ($public.Count -ne $Clients -or @($public | Sort-Object -Unique).Count -ne 1) { $failures += 'os clientes terminaram com estados publicos diferentes' }
+if ($public.Count -ne $roles.Count -or @($public | Sort-Object -Unique).Count -ne 1) { $failures += 'os clientes terminaram com estados publicos diferentes' }
 
 $hostId = ($players | Where-Object { $_.Role -eq 'host' }).Process.Id
 $orphans = @(Get-CimInstance Win32_Process -Filter "Name='$ServerExeName'" | Where-Object { $_.ParentProcessId -eq $hostId })
@@ -59,4 +60,4 @@ if ($orphans) { $failures += 'o servidor continuou aberto depois do anfitriao' }
 
 Write-Host "Registros: $folder"
 if ($failures) { $failures | ForEach-Object { Write-Host "FALHA: $_" -ForegroundColor Red }; exit 1 }
-Write-Host "E2E OK: $Clients processos do jogo + 1 servidor, na mesma maquina." -ForegroundColor Green
+Write-Host "E2E OK: $($roles.Count) processos do jogo + 1 servidor, na mesma maquina." -ForegroundColor Green

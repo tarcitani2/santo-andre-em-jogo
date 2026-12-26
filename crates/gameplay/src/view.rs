@@ -1,4 +1,4 @@
-use sa_contracts::{Stage, Terms};
+use sa_contracts::{Pass, Stage, Terms};
 use sa_domain::{
     BasisPoints, CardId, Dice, ListingId, LoanId, LogicalTime, Money, NegotiationId, OfferId,
     PlayerId, PropertyId, ProposalId, RequestId,
@@ -151,6 +151,8 @@ pub struct PermitRequest {
     pub property: PropertyId,
     pub neighbor: PropertyId,
     pub fee: Money,
+    /// Visits without rent, on top of the fee.
+    pub pass: Option<Pass>,
 }
 
 /// A loan that still needs the signature of the side that did not propose it.

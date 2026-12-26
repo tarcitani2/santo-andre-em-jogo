@@ -28,7 +28,7 @@
     {"kind": "street", "name": "Avenida Nova Zelândia", "short": "Av. Nova Zelândia", "neighborhood": "capuava", "reference_price": 35000000, "note": "Fica no loteamento de 1957, vizinho das torres do polo petroquímico."},
     {"kind": "jail", "name": "Prisão"},
     {"kind": "city_event", "name": "Evento municipal"},
-    {"kind": "company", "name": "Companhia Férrea do Planalto", "short": "Férrea do Planalto", "sector": "rail", "reference_price": 60000000, "fare_per_pip": 1800000, "note": "A estação abriu em 1867, quando a cidade nem se chamava Santo André."},
+    {"kind": "company", "name": "CPTÊMI", "short": "CPTÊMI", "sector": "rail", "reference_price": 60000000, "fare_per_pip": 1800000, "note": "A estação é de 1867. O próximo trem também."},
     {"kind": "street", "name": "Avenida Utinga", "short": "Av. Utinga", "neighborhood": "utinga", "reference_price": 42000000, "note": "Uma imobiliária de família está nela desde os anos 1950."},
     {"kind": "street", "name": "Rua Comendador Júlio Pignatari", "short": "Júlio Pignatari", "neighborhood": "utinga", "reference_price": 45000000, "note": "Ficou décadas fechada, à espera da canalização do córrego."},
     {"kind": "street", "name": "Rua Nápoli", "short": "Rua Nápoli", "neighborhood": "utinga", "reference_price": 48000000, "note": "Fica na Vila Metalúrgica, onde dá para ir de Nápoli ao Cairo a pé."},

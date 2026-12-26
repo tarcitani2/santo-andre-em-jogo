@@ -2,6 +2,12 @@ class_name Cutout
 extends RefCounted
 ## Places a picture of somebody in an area, standing on its lower edge.
 
+## How much of a small frame the head takes, how much the picture may grow for that and the air
+## over the hair.
+const HEAD_WIDE := 0.8
+const HEAD_ZOOM := 1.2
+const HEADROOM := 0.05
+
 
 ## `cover` fills the area and lets the sides or the chest out of it, never the head. Otherwise
 ## all of it shows. `room` is what has to fit, when that is more than this one picture.
@@ -11,6 +17,22 @@ static func place(picture: Texture2D, area: Rect2, cover := false, room := Vecto
 	var zoom := maxf(share.x, share.y) if cover else minf(share.x, share.y)
 	var top := area.position.y if cover else area.end.y - side.y * zoom
 	return Rect2(Vector2(area.get_center().x - side.x * zoom / 2.0, top), side * zoom)
+
+
+## Fills the area with the head in the middle, whatever the shoulders and the hands do, and with
+## about the same size in every face. The sides of the picture never show.
+static func place_head(picture: Texture2D, area: Rect2) -> Rect2:
+	var whole := place(picture, area, true)
+	var path := picture.resource_path.get_basename()
+	var head: Vector2 = Heads.PLACES.get("%s/%s" % [path.get_base_dir().get_file(), path.get_file()], Vector2.ZERO)
+	if head == Vector2.ZERO:
+		return whole
+	var middle := area.get_center().x
+	# From the middle of the head to the nearest side there has to be half of the area.
+	var needed := area.size.x / (2.0 * whole.size.x * minf(head.x, 1.0 - head.x))
+	var zoom := maxf(needed, minf(HEAD_WIDE * area.size.x / (head.y * whole.size.x), HEAD_ZOOM))
+	var side := whole.size * maxf(zoom, area.size.y * (1.0 - HEADROOM) / whole.size.y)
+	return Rect2(Vector2(middle - side.x * head.x, area.position.y + area.size.y * HEADROOM), side)
 
 
 ## Draws it leaning and growing from the point where it stands. `trim` cuts the lower right

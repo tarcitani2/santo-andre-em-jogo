@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bqcsh8saliuew"
-path.bptc="res://.godot/imported/hero.webp-72443f6ad30ac79b16ca99d1d7eb9f23.bptc.ctex"
+path="res://.godot/imported/hero.webp-72443f6ad30ac79b16ca99d1d7eb9f23.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/stage/cleiton/hero.webp"
-dest_files=["res://.godot/imported/hero.webp-72443f6ad30ac79b16ca99d1d7eb9f23.bptc.ctex"]
+dest_files=["res://.godot/imported/hero.webp-72443f6ad30ac79b16ca99d1d7eb9f23.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

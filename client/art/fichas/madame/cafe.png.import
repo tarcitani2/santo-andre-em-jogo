@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cakbg7nbq3gi6"
-path.bptc="res://.godot/imported/cafe.png-d3f8de882b12ae9b6e681d4166468306.bptc.ctex"
+path="res://.godot/imported/cafe.png-d3f8de882b12ae9b6e681d4166468306.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/fichas/madame/cafe.png"
-dest_files=["res://.godot/imported/cafe.png-d3f8de882b12ae9b6e681d4166468306.bptc.ctex"]
+dest_files=["res://.godot/imported/cafe.png-d3f8de882b12ae9b6e681d4166468306.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

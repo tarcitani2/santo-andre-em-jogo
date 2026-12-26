@@ -34,14 +34,25 @@ impl Ledger {
             bank_cents: 0,
         };
         for player in players {
-            ledger.balances.insert(player, Money::ZERO);
-            ledger.apply(&[Transfer {
-                from: Account::Bank,
-                to: Account::Player(player),
-                amount: starting_cash,
-            }])?;
+            ledger.add_player(player, starting_cash)?;
         }
         Ok(ledger)
+    }
+
+    /// Opens the account of somebody who has none, with money of the bank.
+    pub fn add_player(&mut self, player: PlayerId, cash: Money) -> Result<(), MoneyError> {
+        if self.balances.contains_key(&player) {
+            return Err(MoneyError::OutOfRange);
+        }
+        self.balances.insert(player, Money::ZERO);
+        let opening = Transfer {
+            from: Account::Bank,
+            to: Account::Player(player),
+            amount: cash,
+        };
+        self.apply(&[opening]).inspect_err(|_| {
+            self.balances.remove(&player);
+        })
     }
 
     /// Balance of a player. Someone outside the match owns nothing.

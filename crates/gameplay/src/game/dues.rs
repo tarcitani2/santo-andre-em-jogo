@@ -3,7 +3,9 @@
 //! Obligations wait in a queue and are settled one at a time, only while their debtor is in
 //! turn. `next_phase` remembers what the turn was about to do.
 
-use sa_domain::{BasisPoints, LoanId, Money, PlayerId, PropertyId};
+use std::collections::BTreeMap;
+
+use sa_domain::{BasisPoints, LoanId, Money, MoneyError, PlayerId, PropertyId};
 use sa_economy::{Account, Loan, Transfer};
 use serde::{Deserialize, Serialize};
 
@@ -205,7 +207,7 @@ impl Game {
         self.seize(loan, collateral, events)
     }
 
-    /// Final failure: the remaining cash goes to the creditor and the titles to the bank.
+    /// Final failure: the bank keeps the titles, sells them and pays every creditor in proportion.
     ///
     /// Collateral is executed first, so giving up on a secured installment only costs the
     /// collateral. That also frees the table when the creditor does not answer.
@@ -222,16 +224,78 @@ impl Game {
         if let Some((loan, collateral)) = self.collateral_of(debt) {
             return self.seize(loan, collateral, events);
         }
+        let owed = self.debts_of(actor, debt);
+        let raised = remaining.checked_add(self.sale_of_estate(actor)?)?;
         self.player_mut(actor)?.is_out = true;
         events.push(GameEvent::PlayerBankrupt { player: actor });
-        // Before paying, or a debtor who was also a partner would get part of it back.
+        self.pay(Account::Player(actor), Account::Bank, remaining)?;
         self.clear_estate(actor);
-        let last = Debt {
-            amount: remaining,
-            ..debt
-        };
-        self.collect(actor, last, events)?;
+        self.share_estate(actor, raised, &owed, events)?;
         self.pass_turn(events)
+    }
+
+    /// Everything this player owes to each one: the pending obligation, those that wait for the
+    /// turn and what is left of the loans. The bank comes as nobody.
+    fn debts_of(&self, debtor: PlayerId, pending: Debt) -> BTreeMap<Option<PlayerId>, Money> {
+        let waiting = self.claims.iter().filter(|claim| claim.debtor == debtor);
+        let bills = std::iter::once(pending)
+            .chain(waiting.map(|claim| claim.debt))
+            // An installment is already part of its loan.
+            .filter(|debt| debt.loan.is_none())
+            .flat_map(|debt| match debt.creditor {
+                Some(creditor) => self
+                    .split_rent(creditor, debt)
+                    .into_iter()
+                    .map(|(id, amount)| (Some(id), amount))
+                    .collect(),
+                None => vec![(None, debt.amount)],
+            });
+        let loans = self.loans.iter().filter(|loan| loan.borrower == debtor);
+        let mut owed: BTreeMap<Option<PlayerId>, Money> = BTreeMap::new();
+        for (creditor, amount) in bills.chain(loans.map(|loan| (loan.lender, loan.balance))) {
+            // Nobody owes the own part of a rent.
+            if creditor != Some(debtor) && !amount.is_zero() {
+                let total = owed.entry(creditor).or_default();
+                *total = total.checked_add(amount).unwrap_or(Money::MAX);
+            }
+        }
+        owed
+    }
+
+    /// What the bank gives for all the properties of this player, works included.
+    fn sale_of_estate(&self, player: PlayerId) -> Result<Money, MoneyError> {
+        let rate = self.content.rules.estate_sale;
+        self.owned_by(player)
+            .into_iter()
+            .try_fold(Money::ZERO, |total, property| {
+                total.checked_add(self.quote(property).scale(rate)?)
+            })
+    }
+
+    /// The bank pays each creditor the same share of the debt, and nobody more than it. What is
+    /// left over, and the cents that do not divide, stay with the bank.
+    fn share_estate(
+        &mut self,
+        debtor: PlayerId,
+        raised: Money,
+        owed: &BTreeMap<Option<PlayerId>, Money>,
+        events: &mut Vec<GameEvent>,
+    ) -> Outcome {
+        let total: i128 = owed.values().map(|it| i128::from(it.cents())).sum();
+        let raised = i128::from(raised.cents()).min(total);
+        for (&creditor, debt) in owed {
+            let part = i128::from(debt.cents()) * raised / total.max(1);
+            let amount = Money::from_cents(i64::try_from(part).unwrap_or(0))?;
+            if let Some(creditor) = creditor.filter(|&id| self.is_active(id)) {
+                self.pay(Account::Bank, Account::Player(creditor), amount)?;
+            }
+            events.push(GameEvent::EstatePaid {
+                player: debtor,
+                creditor,
+                amount,
+            });
+        }
+        Ok(())
     }
 
     /// Everything that belonged to someone who left goes back to the bank or stops existing.

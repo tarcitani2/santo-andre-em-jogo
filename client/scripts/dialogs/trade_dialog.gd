@@ -14,8 +14,8 @@ const TITLES: Dictionary[Mode, String] = {Mode.OFFER: "Negociar", Mode.COUNTER: 
 const EMBLEMS: Dictionary[Mode, StringName] = {Mode.OFFER: &"trade", Mode.COUNTER: &"trade", Mode.COVER: &"megaphone", Mode.SALE: &"megaphone"}
 const SUBMITS: Dictionary[Mode, String] = {Mode.OFFER: "Publicar proposta", Mode.COUNTER: "Enviar contraproposta", Mode.COVER: "Entrar na disputa", Mode.SALE: "Publicar anúncio"}
 
-var cash: SpinBox
-var change: SpinBox
+var cash: MoneyField
+var change: MoneyField
 var submit: SolidKey
 ## Property number to its box, on each side.
 var gives_boxes: Dictionary[int, TickRow] = {}
@@ -137,16 +137,16 @@ func _fill(wanted: int) -> void:
 		var now: Dictionary = _negotiation["offers"][0]["terms"]
 		_now_receives = now["receives"]
 		# Who covers only follows the price. The rest was in somebody else's pocket.
-		_now_gives = now["gives"] if _mode == Mode.COUNTER else {"cash": now["gives"]["cash"]}
-	cash = _money(_left, _now_gives.get("cash", 0))
-	change = _money(_right, _now_receives.get("cash", 0))
+		_now_gives = now["gives"] if _mode == Mode.COUNTER else {"cash": _highest_bid()}
+	cash = _money(_left, _now_gives.get("cash", 0), i_buy)
+	change = _money(_right, _now_receives.get("cash", 0), i_own)
 	var gives_list := _list(_left)
 	var wants_list := _list(_right)
 	if _buyer != MatchData.NOBODY:
 		_streets(gives_list, _buyer, gives_boxes, _now_gives.get("properties", []), false)
 	_streets(wants_list, _owner, wants_boxes, _now_receives.get("properties", [wanted]), not _negotiation.is_empty())
 	if _buyer == MatchData.NOBODY:
-		CardBox.words(gives_list, "Quando alguém aceitar, os outros têm 10 segundos para cobrir.", &"Small")
+		CardBox.words(gives_list, "Quando alguém aceitar, os outros têm 20 segundos para cobrir.", &"Small")
 	if i_buy:
 		_papers(gives_list, _now_gives)
 	if i_own:
@@ -155,16 +155,29 @@ func _fill(wanted: int) -> void:
 		_perk(_left, _buyer, true)
 	_perk(_right, _owner, false)
 	if _mode in [Mode.OFFER, Mode.SALE] and wanted != MatchData.NOBODY:
-		cash.value = _data.quote(wanted) / MoneyField.CENTS_PER_THOUSAND
+		# As much of the quote as there is, in whole thousands.
+		var price := _data.quote(wanted) if _mode == Mode.SALE else mini(_data.quote(wanted), _data.my_cash())
+		cash.cents = price / MoneyField.THOUSAND * MoneyField.THOUSAND
 	_say()
-	cash.get_line_edit().grab_focus.call_deferred()
+	cash.focus.call_deferred()
 
 
-func _money(card: CardBox, cents: int) -> SpinBox:
-	var field := MoneyField.create(cents / MoneyField.CENTS_PER_THOUSAND)
-	field.box.value_changed.connect(_say.unbind(1))
+## Nobody covers with less than what is already on the table without wanting to.
+func _highest_bid() -> int:
+	var most := 0
+	for offer: Dictionary in _negotiation["offers"]:
+		most = maxi(most, int(offer["terms"]["gives"]["cash"]))
+	return most
+
+
+## `is_mine` money may not go beyond what I have. About the others nothing is known.
+func _money(card: CardBox, cents: int, is_mine: bool) -> MoneyField:
+	var field := MoneyField.create(cents)
+	if is_mine:
+		field.limit = _data.my_cash()
+	field.changed.connect(_say)
 	card.body.add_child(field)
-	return field.box
+	return field
 
 
 func _list(card: CardBox) -> VBoxContainer:
@@ -237,8 +250,8 @@ func _select_perk(where: OptionButton, what: OptionButton, now: Dictionary) -> v
 
 func terms() -> Dictionary:
 	var i_buy := _buyer == _data.me
-	var gives := Orders.bundle(int(cash.value) * MoneyField.CENTS_PER_THOUSAND, _checked(gives_boxes))
-	var receives := Orders.bundle(int(change.value) * MoneyField.CENTS_PER_THOUSAND, _checked(wants_boxes))
+	var gives := Orders.bundle(cash.cents, _checked(gives_boxes))
+	var receives := Orders.bundle(change.cents, _checked(wants_boxes))
 	var my_side := gives if i_buy else receives
 	var other_side := receives if i_buy else gives
 	var other_now := _now_receives if i_buy else _now_gives
@@ -262,12 +275,17 @@ func _checked(boxes: Dictionary[int, TickRow]) -> Array:
 
 
 func _say() -> void:
+	if change == null:
+		return
 	var deal := terms()
 	var gives := _data.describe_side(deal["gives"])
 	var wants := _data.describe_side(deal["receives"])
 	var who := "Você entrega" if _buyer == _data.me else ("Quem comprar entrega" if _buyer == MatchData.NOBODY else "%s entrega" % _data.player_name(_buyer))
 	_sentence.text = "%s %s e recebe %s." % [who, "nada" if gives.is_empty() else ", ".join(gives), "nada" if wants.is_empty() else ", ".join(wants)]
-	submit.disabled = wants.is_empty()
+	var is_broke := cash.is_over() or change.is_over()
+	if is_broke:
+		_sentence.text = "Você só tem %s. Baixe o valor para enviar." % GameClient.format_money(_data.my_cash())
+	submit.disabled = wants.is_empty() or is_broke
 
 
 func _submit() -> void:

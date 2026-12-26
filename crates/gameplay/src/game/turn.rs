@@ -139,6 +139,10 @@ impl Game {
 
     /// Works, partners and passes follow the property to a new owner. The bank keeps none.
     pub(super) fn set_owner(&mut self, property: PropertyId, owner: Option<PlayerId>) {
+        if self.visiting == Some(property) {
+            // Whoever gets it was not visiting a street of their own.
+            self.visiting = None;
+        }
         if let Some(title) = self.titles.get_mut(property.index()) {
             title.owner = owner;
             match owner {
@@ -165,6 +169,7 @@ impl Game {
     ) -> Result<Phase, GameError> {
         if let Some(property) = self.content.board.property_at(space) {
             let owner = self.title(property)?.owner;
+            self.visiting = (owner == Some(actor)).then_some(property);
             if owner.is_none() {
                 return Ok(Phase::AwaitingPurchase { property });
             }
@@ -222,7 +227,8 @@ impl Game {
             self.age_marks(seat);
             self.age_events(seat, events);
         }
-        self.built_this_turn.clear();
+        self.visiting = None;
+        self.has_built = false;
         events.push(GameEvent::TurnStarted { player: self.turn });
         self.charge_installments(self.turn);
         self.proceed(Phase::AwaitingRoll, events)
@@ -231,6 +237,10 @@ impl Game {
     pub(super) fn move_to(&mut self, actor: PlayerId, position: usize) {
         if let Some(player) = self.players.iter_mut().find(|player| player.id == actor) {
             player.position = position;
+        }
+        if actor == self.turn {
+            // Only resolving the space reached may say that it is a visit home.
+            self.visiting = None;
         }
     }
 

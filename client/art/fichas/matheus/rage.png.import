@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4qloas7y4kkf"
-path.bptc="res://.godot/imported/rage.png-e35a9f592b1ad0be0296b419253fd8bf.bptc.ctex"
+path="res://.godot/imported/rage.png-e35a9f592b1ad0be0296b419253fd8bf.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/fichas/matheus/rage.png"
-dest_files=["res://.godot/imported/rage.png-e35a9f592b1ad0be0296b419253fd8bf.bptc.ctex"]
+dest_files=["res://.godot/imported/rage.png-e35a9f592b1ad0be0296b419253fd8bf.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

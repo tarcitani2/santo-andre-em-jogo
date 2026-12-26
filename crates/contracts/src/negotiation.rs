@@ -42,6 +42,8 @@ pub struct Negotiation {
     offers: Vec<Offer>,
     next_offer: OfferId,
     stage: Stage,
+    /// When the window would close without any cover.
+    first_deadline: Option<LogicalTime>,
 }
 
 impl Negotiation {
@@ -70,6 +72,7 @@ impl Negotiation {
             }],
             next_offer: OfferId(Self::OPENING_OFFER.0 + 1),
             stage: Stage::Open { awaiting: owner },
+            first_deadline: None,
         })
     }
 
@@ -83,6 +86,7 @@ impl Negotiation {
     ) -> Result<Self, ContractError> {
         let mut sale = Self::publish(id, owner, buyer, terms)?;
         sale.stage = Stage::Window { closes_at };
+        sale.first_deadline = Some(closes_at);
         Ok(sale)
     }
 
@@ -166,7 +170,17 @@ impl Negotiation {
     ) -> Result<(), ContractError> {
         self.check_answer(by, version)?;
         self.stage = Stage::Window { closes_at };
+        self.first_deadline = Some(closes_at);
         Ok(())
+    }
+
+    /// Keeps the window open at least until `until`, so that nobody wins by covering when there
+    /// is no time left to answer. All the extensions together never go beyond `longest_ms`.
+    pub fn extend_window(&mut self, until: LogicalTime, longest_ms: u64) {
+        if let (Stage::Window { closes_at }, Some(first)) = (self.stage, self.first_deadline) {
+            let closes_at = closes_at.max(until.min(first.plus(longest_ms)));
+            self.stage = Stage::Window { closes_at };
+        }
     }
 
     /// Checks that `by` may refuse or withdraw the offer before it is accepted.
@@ -360,6 +374,33 @@ mod tests {
                 Err(ContractError::WindowClosed)
             );
         }
+    }
+
+    #[test]
+    fn a_late_cover_leaves_time_to_answer_but_not_forever() {
+        let mut deal = in_window();
+        deal.extend_window(LogicalTime(9_000), 20_000);
+        assert_eq!(
+            deal.stage(),
+            Stage::Window {
+                closes_at: DEADLINE
+            },
+            "never shorter"
+        );
+        deal.intervene(BIA, cash_for_street(1), LogicalTime(9_900))
+            .unwrap();
+        deal.extend_window(LogicalTime(24_900), 20_000);
+        assert!(
+            deal.intervene(GUSTAVO, cash_for_street(2), LogicalTime(24_000))
+                .is_ok()
+        );
+        deal.extend_window(LogicalTime(39_000), 20_000);
+        assert_eq!(
+            deal.stage(),
+            Stage::Window {
+                closes_at: LogicalTime(30_000)
+            }
+        );
     }
 
     #[test]

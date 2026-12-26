@@ -1,4 +1,4 @@
-use sa_contracts::Terms;
+use sa_contracts::{Pass, Terms};
 use sa_domain::{
     CardId, ListingId, Money, NegotiationId, OfferId, PlayerId, PropertyId, ProposalId, RequestId,
 };
@@ -69,11 +69,14 @@ pub enum GameCommand {
     SellBuilding {
         property: PropertyId,
     },
-    /// Asks the owner of `neighbor` to allow works on `property`, for an optional fee.
+    /// Asks the owner of `neighbor` to allow works on `property`. The fee may be zero, and
+    /// `pass` offers visits without rent to a property of the sender.
     RequestPermit {
         property: PropertyId,
         neighbor: PropertyId,
         fee: Money,
+        #[serde(default)]
+        pass: Option<Pass>,
     },
     AnswerPermit {
         request: RequestId,

@@ -45,6 +45,9 @@ pub use works::Building;
 /// Open proposals of each kind that one player may have at the same time.
 const MAX_OPEN_PROPOSALS: usize = 3;
 
+/// Seats of the largest table.
+pub const MAX_PLAYERS: usize = 8;
+
 type Outcome = Result<(), GameError>;
 
 /// What the match expects from the player in turn.
@@ -84,6 +87,21 @@ struct Player {
     late_installments: u32,
 }
 
+impl Player {
+    const fn new(id: PlayerId) -> Self {
+        Self {
+            id,
+            position: 0,
+            is_out: false,
+            was_removed: false,
+            jailed: None,
+            hand: Vec::new(),
+            free_rents: 0,
+            late_installments: 0,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Title {
     owner: Option<PlayerId>,
@@ -120,7 +138,10 @@ pub struct Game {
     last_dice: Option<Dice>,
     negotiations: Vec<Negotiation>,
     listings: Vec<Listing>,
-    built_this_turn: BTreeSet<PropertyId>,
+    /// Own street where the player in turn stopped in this turn. The only one that may get works.
+    visiting: Option<PropertyId>,
+    /// One level per turn, wherever it is.
+    has_built: bool,
     permit_requests: Vec<PermitRequest>,
     loans: Vec<Loan>,
     loan_proposals: Vec<LoanProposal>,
@@ -138,7 +159,7 @@ impl Game {
     ) -> Result<Self, GameError> {
         let first = *seats.first().ok_or(RuleError::InvalidSetup)?;
         let unique: BTreeSet<_> = seats.iter().collect();
-        if !(2..=6).contains(&seats.len()) || unique.len() != seats.len() {
+        if !(2..=MAX_PLAYERS).contains(&seats.len()) || unique.len() != seats.len() {
             return Err(RuleError::InvalidSetup.into());
         }
         goals.check(&content)?;
@@ -150,19 +171,7 @@ impl Game {
             .flat_map(|(index, event)| std::iter::repeat_n(index, event.copies.into()));
         Ok(Self {
             ledger: Ledger::open(seats.iter().copied(), content.rules.starting_cash)?,
-            players: seats
-                .iter()
-                .map(|&id| Player {
-                    id,
-                    position: 0,
-                    is_out: false,
-                    was_removed: false,
-                    jailed: None,
-                    hand: Vec::new(),
-                    free_rents: 0,
-                    late_installments: 0,
-                })
-                .collect(),
+            players: seats.iter().map(|&id| Player::new(id)).collect(),
             titles: vec![Title::default(); content.board.properties().len()],
             deck: Deck::new(content.chance.ids(), &mut rng),
             attack: None,
@@ -177,7 +186,8 @@ impl Game {
             last_dice: None,
             negotiations: Vec::new(),
             listings: Vec::new(),
-            built_this_turn: BTreeSet::new(),
+            visiting: None,
+            has_built: false,
             permit_requests: Vec::new(),
             loans: Vec::new(),
             loan_proposals: Vec::new(),
@@ -185,6 +195,27 @@ impl Game {
             content,
             goals,
         })
+    }
+
+    /// Seats somebody in a match that is already going on, at the start of the board and with the
+    /// same money that everybody had. They play after the ones who were already here.
+    pub fn add_player(&mut self, player: PlayerId) -> Result<Vec<GameEvent>, GameError> {
+        if self.is_finished() {
+            return Err(RuleError::MatchFinished.into());
+        }
+        if self.active_count() >= MAX_PLAYERS || self.player(player).is_ok() {
+            return Err(RuleError::InvalidSetup.into());
+        }
+        self.ledger
+            .add_player(player, self.content.rules.starting_cash)?;
+        self.players.push(Player::new(player));
+        Ok(vec![GameEvent::PlayerJoined { player }])
+    }
+
+    /// Whether this seat belongs to the match, even if its player is already out.
+    #[must_use]
+    pub fn knows(&self, player: PlayerId) -> bool {
+        self.player(player).is_ok()
     }
 
     /// Runs one command entirely or not at all.
@@ -267,6 +298,7 @@ impl Game {
                 property,
                 neighbor,
                 fee,
+                pass,
             } => {
                 let request = PermitRequest {
                     id: RequestId(self.new_id()),
@@ -274,6 +306,7 @@ impl Game {
                     property,
                     neighbor,
                     fee,
+                    pass,
                 };
                 self.request_permit(request, &mut events)
             }

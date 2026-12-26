@@ -12,7 +12,7 @@ pub use discovery::{DISCOVERY_PORT, FoundRoom, MAX_DATAGRAM, RoomAnnouncement, R
 pub use framing::{FrameDecoder, FrameError, encode_frame};
 pub use message::{
     ClientMessage, DevStep, Entry, MatchStart, MemberView, PauseView, RemovalVoteView, RoomCommand,
-    RoomStage, RoomView, ServerMessage,
+    RoomStage, RoomView, ServerMessage, SkipVoteView,
 };
 pub use name::clean_name;
 
@@ -21,7 +21,7 @@ pub use sa_contracts::{Bundle, Terms};
 pub use sa_domain::{Money, NegotiationId, OfferId, PlayerId, PropertyId};
 pub use sa_gameplay::{GameCommand, GameEvent, Goals, PlayerView};
 
-pub const PROTOCOL_VERSION: u32 = 5;
+pub const PROTOCOL_VERSION: u32 = 6;
 pub const DEFAULT_PORT: u16 = 40_240;
 
 /// Largest payload a client may send. Real commands stay below 1 KiB.

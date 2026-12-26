@@ -1,9 +1,13 @@
 //! Acceptance scenarios. IDs such as T05 refer to the table in the design document.
 
+use std::sync::Arc;
+
 use crate::common::*;
 use sa_contracts::ContractError;
-use sa_domain::{LogicalTime, MoneyError, NegotiationId, OfferId, PlayerId, PropertyId};
-use sa_gameplay::{CloseReason, GameCommand, GameError, GameEvent, Phase, RuleError};
+use sa_domain::{LogicalTime, Money, MoneyError, NegotiationId, OfferId, PlayerId, PropertyId};
+use sa_gameplay::{
+    CloseReason, Content, Game, GameCommand, GameError, GameEvent, Goals, Phase, RuleError,
+};
 
 const DEAL: NegotiationId = NegotiationId(1);
 
@@ -88,7 +92,11 @@ fn t05_the_window_uses_the_server_clock_and_the_owner_decides() {
     assert!(game.advance(in_time).is_empty());
     game.handle(rival, raise.clone(), in_time).unwrap();
 
-    let too_late = LogicalTime(10_100);
+    let too_late = LogicalTime(24_900);
+    assert!(
+        game.advance(LogicalTime(24_899)).is_empty(),
+        "a late cover leaves 15 seconds to answer"
+    );
     let events = game.advance(too_late);
     assert_eq!(
         events,
@@ -134,7 +142,7 @@ fn without_rivals_the_deal_closes_by_itself_once() {
     let paid = game.balance(buyer);
 
     let deadline = game.next_deadline().unwrap();
-    assert_eq!(deadline, LogicalTime(10_000));
+    assert_eq!(deadline, LogicalTime(20_000));
     assert!(matches!(
         game.advance(deadline)[..],
         [GameEvent::DealClosed { .. }]
@@ -180,7 +188,7 @@ fn t06_money_spent_before_the_confirmation_cancels_only_that_offer() {
         T0,
     )
     .unwrap();
-    game.advance(LogicalTime(10_000));
+    game.advance(LogicalTime(20_000));
 
     // While the owner thinks, the buyer's cash shrinks: rolling is allowed again.
     let start = game.balance(buyer);
@@ -192,7 +200,7 @@ fn t06_money_spent_before_the_confirmation_cancels_only_that_offer() {
         offer: OfferId(0),
         version: 1,
     };
-    let events = game.handle(owner, choice, LogicalTime(20_000)).unwrap();
+    let events = game.handle(owner, choice, LogicalTime(40_000)).unwrap();
     assert_eq!(
         events,
         [GameEvent::OfferExpired {
@@ -233,7 +241,7 @@ fn a_dispute_without_valid_offers_is_closed() {
     let (first, second) = (game.negotiations()[0].id(), game.negotiations()[1].id());
     game.handle(owner, accept(first), T0).unwrap();
     // The first deal takes the street, so the second offer has nothing left to buy.
-    let events = game.advance(LogicalTime(10_000));
+    let events = game.advance(LogicalTime(20_000));
     let reason = CloseReason::ConditionsChanged;
     assert!(events.contains(&GameEvent::NegotiationClosed {
         negotiation: second,
@@ -270,17 +278,17 @@ fn a_rival_offer_survives_when_the_opening_buyer_loses_what_was_promised() {
         terms: cash_offer(1_000, property),
     };
     run(&mut game, rival, intervene, 0);
-    game.advance(LogicalTime(10_000));
+    game.advance(LogicalTime(20_000));
 
     // While the owner thinks, the promised street is sold in another deal.
     let publish = GameCommand::PublishOffer {
         owner: buyer,
         terms: cash_offer(1_000, promised),
     };
-    run(&mut game, rival, publish, 10_000);
+    run(&mut game, rival, publish, 20_000);
     let side_deal = game.negotiations()[1].id();
-    run(&mut game, buyer, accept(side_deal), 10_000);
-    let events = game.advance(LogicalTime(20_000));
+    run(&mut game, buyer, accept(side_deal), 20_000);
+    let events = game.advance(LogicalTime(40_000));
     assert!(events.contains(&GameEvent::OfferExpired {
         negotiation: deal,
         offer: OfferId(0),
@@ -318,9 +326,9 @@ fn rolling_waits_for_the_window() {
     .unwrap();
     let refused = game.handle(game.turn(), GameCommand::RollDice, LogicalTime(5_000));
     assert_eq!(refused, Err(RuleError::WindowOpen.into()));
-    game.advance(LogicalTime(10_000));
+    game.advance(LogicalTime(20_000));
     assert!(
-        game.handle(game.turn(), GameCommand::RollDice, LogicalTime(10_000))
+        game.handle(game.turn(), GameCommand::RollDice, LogicalTime(20_000))
             .is_ok()
     );
 }
@@ -418,10 +426,10 @@ fn t09_an_unpaid_obligation_can_be_rescued_or_ends_in_bankruptcy() {
         T0,
     )
     .unwrap();
-    game.advance(LogicalTime(10_000));
-    let surrender = game.handle(debtor, GameCommand::DeclareBankruptcy, LogicalTime(10_000));
+    game.advance(LogicalTime(20_000));
+    let surrender = game.handle(debtor, GameCommand::DeclareBankruptcy, LogicalTime(20_000));
     assert_eq!(surrender, Err(RuleError::CanStillPay.into()));
-    game.handle(debtor, GameCommand::PayDebt, LogicalTime(10_000))
+    game.handle(debtor, GameCommand::PayDebt, LogicalTime(20_000))
         .unwrap();
     assert!(game.is_active(debtor));
     game.check_invariants().unwrap();
@@ -429,7 +437,14 @@ fn t09_an_unpaid_obligation_can_be_rescued_or_ends_in_bankruptcy() {
 
 #[test]
 fn t12_a_view_contains_no_private_data_of_others() {
-    let (game, _, _) = match_with_owner();
+    // An amount that no price of the board could be mistaken for.
+    let mut odd = Content::clone(&content());
+    odd.rules.starting_cash = Money::from_cents(123_456_789).unwrap();
+    let seats: Vec<PlayerId> = (0..4).map(PlayerId).collect();
+    let mut game = Game::new(Arc::new(odd), Goals::default(), &seats, 11).unwrap();
+    play_until(&mut game, |game| {
+        (0..4).any(|id| !owned_by(game, PlayerId(id)).is_empty())
+    });
     let secrets: Vec<_> = (0..4)
         .map(PlayerId)
         .flat_map(|id| [game.balance(id), game.net_worth(id)])

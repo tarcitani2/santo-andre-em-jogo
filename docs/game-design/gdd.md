@@ -1,7 +1,7 @@
 # Santo André em jogo
 ## Documento de design e desenvolvimento · v0.2
 
-**24 de dezembro de 2026 · Windows · 2 a 6 amigos · 45 a 90 minutos como meta**  
+**24 de dezembro de 2026 · Windows · 2 a 8 amigos · 45 a 90 minutos como meta**  
 Nome de trabalho. Projeto independente, gratuito e de código aberto. Esta é uma especificação. Não há jogo compilado nesta entrega.
 
 > A melhor hora da partida é ouvir alguém dizer “Espera, eu pago mais!” e ter dez segundos para transformar a provocação numa oferta.
@@ -22,7 +22,7 @@ A referência de usabilidade é o fluxo de [abrir uma partida em LAN no Minecraf
 | Anfitrião | Selecionar **Multiplayer → Criar partida → Abrir na rede local**. Escolher a interface virtual, conferir a lotação, senha, duração e vitória. A interface de rede é uma opção técnica, separada das regras da sala. |
 | Jogo | Iniciar o servidor no PC do anfitrião. Conectar o próprio anfitrião como jogador. Mostrar **Sala aberta** e o botão **Copiar endereço** com o IP virtual e a porta efetivamente usados. |
 | Amigos | Abrir **Multiplayer → Partidas na rede**. Selecionar a sala detectada ou **Conexão direta** e colar, por exemplo, `10.42.0.8:40240`. Esse endereço é ilustrativo. |
-| Sala de espera | Validar compatibilidade, senha e vaga. Escolher o personagem, conferir as condições de vitória e marcar **Pronto**. O anfitrião inicia com 2 a 6 pessoas. |
+| Sala de espera | Validar compatibilidade, senha e vaga. Escolher o personagem, conferir as condições de vitória e marcar **Pronto**. O anfitrião inicia com 2 a 8 pessoas. |
 | Saída | Um convidado pode voltar à mesma sessão enquanto ela existir. O anfitrião recebe aviso antes de encerrar a sala para todos. |
 
 A descoberta automática é uma conveniência. Redes virtuais podem não encaminhar os anúncios de descoberta. A conexão por endereço é o caminho principal de teste e precisa funcionar mesmo com a lista vazia. O código da rede virtual, o endereço do servidor e a senha da sala têm funções diferentes. O jogo só deve copiar o endereço.
@@ -54,18 +54,18 @@ flowchart TD
 | 01 | D | Partida caótica e divertida entre amigos. Favorecer blefes, viradas e rivalidades. |
 | 02 | Tradicional | Dados, turnos e percurso fechado pelas ruas de Santo André. |
 | 03 | D | Cores por bairro, ruas reais, valores inspirados no mercado e geografia adaptada ao equilíbrio. |
-| 04 | B | 40 posições, 24 ruas em 8 bairros de 3 ruas, 2 a 6 jogadores. Duração desejada de 45 a 90 minutos. |
+| 04 | B | 40 posições, 24 ruas em 8 bairros de 3 ruas, 2 a 8 jogadores (eram 6 até 25/12/2026). Duração desejada de 45 a 90 minutos. |
 | 05 | D | Compra e venda com obras, pacotes, permutas, doações, sociedades, parcelas, garantias e participação na renda. Contratos formais vinculam as partes. Promessas verbais podem ser quebradas. |
 | 06 | B ajustada | Donos, obras e hipotecas são públicos. Saldos, patrimônio total, dívidas acumuladas e mão de cartas são privados. A decisão 21 tornou públicas as ofertas formais e suas condições. |
 | 07 | A | Recusou a compra do banco, a rua continua livre até nova oportunidade. Sem leilão. |
 | 08 | D | Empreendimentos residenciais, comerciais, industriais ou de entretenimento, com diferentes riscos e efeitos de eventos. |
-| 09 | A ajustada | O dono do bairro completo pode construir. Quem não controla as três ruas precisa de autorização dos demais proprietários. |
+| 09 | A ajustada | O dono do bairro completo pode construir. Quem não controla as três ruas precisa de autorização dos demais proprietários. Uma obra por turno, só ao parar de novo na própria rua (25/12/2026). |
 | 10 | A | Autorização simples, gratuita ou negociada. Obra e receita pertencem ao investidor, salvo contrato de renda separado. |
 | 11 | A | Permissão permanente e irrevogável. Vender a rua de quem autorizou não cancela a autorização. |
 | 12 | D | Cobrar, reduzir, perdoar, parcelar, aceitar bens, criar dívida com juros ou negociar imunidade futura. |
 | 13 | D | Crédito bancário com limite, histórico, juros variáveis e inflação. Empréstimos privados, garantias, execução e negociação de dívidas. |
 | 14 | D | Antes da eliminação, os adversários podem oferecer resgate. Sem solução suficiente, falência definitiva. |
-| 15 | A | Na falência, os títulos remanescentes voltam ao banco, as construções são demolidas e credores podem sofrer perdas. |
+| 15 | A | Na falência, os títulos remanescentes voltam ao banco, as construções são demolidas e o valor paga os credores na proporção de cada dívida (25/12/2026). Eles podem sofrer perdas. |
 
 ### Eventos, partida e comunicação
 
@@ -76,7 +76,7 @@ flowchart TD
 | 18 | B ajustada | Preso recebe aluguel, mas não anda, compra, vende nem constrói. Outro jogador pode pagar sua fiança. |
 | 19 | E | Anfitrião escolhe ou combina sobrevivência, prazo, meta de patrimônio e domínio de bairros. |
 | 20 | A | Apenas lotação, senha, duração e condições de vitória na configuração da partida. |
-| 21 | D revisada | Propostas públicas. Após o aceite inicial há 10 segundos para intervenção. O proprietário conserva a decisão final. |
+| 21 | D revisada | Propostas públicas. Após o aceite inicial há 20 segundos para intervenção (eram 10 até 25/12/2026), e cada lance deixa tempo para resposta. O proprietário conserva a decisão final. |
 | 22 | A | Conversa por Discord ou outra ferramenta externa. A interface registra ofertas e contratos. |
 
 ### Cidade e personagens

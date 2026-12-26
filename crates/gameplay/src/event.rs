@@ -23,6 +23,8 @@ pub enum ReleaseReason {
     /// Rolled a double.
     Dice,
     Card,
+    /// Somebody blocked the card that had sent them there.
+    Blocked,
     /// Too many failed attempts: the bail became an obligation.
     Time,
 }
@@ -31,6 +33,10 @@ pub enum ReleaseReason {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "event", rename_all = "snake_case")]
 pub enum GameEvent {
+    /// Arrived when the match was already going on.
+    PlayerJoined {
+        player: PlayerId,
+    },
     RoundStarted {
         round: u32,
     },
@@ -101,6 +107,10 @@ pub enum GameEvent {
         code: String,
         target_property: Option<PropertyId>,
         target_player: Option<PlayerId>,
+    },
+    /// The time to react is over and there was nothing left to hit.
+    AttackFailed {
+        by: PlayerId,
     },
     /// `neighborhood` is the only one that feels it, if there is one.
     CityEvent {
@@ -213,6 +223,17 @@ pub enum GameEvent {
         debtor: PlayerId,
     },
     PlayerBankrupt {
+        player: PlayerId,
+    },
+    /// What each creditor got from the sale of what somebody bankrupt had. No creditor means the
+    /// bank. Whoever left has no secrets any more.
+    EstatePaid {
+        player: PlayerId,
+        creditor: Option<PlayerId>,
+        amount: Money,
+    },
+    /// Took too long to decide and everybody else agreed to move on.
+    TurnSkipped {
         player: PlayerId,
     },
     /// Voted out after a long absence.

@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://q64vulhnr0ci"
-path.bptc="res://.godot/imported/smug.png-12f2bf07f75aa5b31535ecd89d5d34d9.bptc.ctex"
+path="res://.godot/imported/smug.png-12f2bf07f75aa5b31535ecd89d5d34d9.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/fichas_hd/tarcitani/smug.png"
-dest_files=["res://.godot/imported/smug.png-12f2bf07f75aa5b31535ecd89d5d34d9.bptc.ctex"]
+dest_files=["res://.godot/imported/smug.png-12f2bf07f75aa5b31535ecd89d5d34d9.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

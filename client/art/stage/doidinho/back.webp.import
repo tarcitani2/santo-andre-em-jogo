@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://rg4qs8ldthtt"
-path.bptc="res://.godot/imported/back.webp-055334af98f0663a7a2f3b4a81f4dc1b.bptc.ctex"
+path="res://.godot/imported/back.webp-055334af98f0663a7a2f3b4a81f4dc1b.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/stage/doidinho/back.webp"
-dest_files=["res://.godot/imported/back.webp-055334af98f0663a7a2f3b4a81f4dc1b.bptc.ctex"]
+dest_files=["res://.godot/imported/back.webp-055334af98f0663a7a2f3b4a81f4dc1b.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

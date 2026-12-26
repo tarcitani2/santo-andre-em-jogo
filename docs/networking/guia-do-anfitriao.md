@@ -30,7 +30,7 @@ Clique em **Entrar numa sala**, preencha seu nome e cole o endereço que recebeu
 | Mensagem | O que conferir |
 |---|---|
 | Ninguém respondeu nesse endereço | Todos na mesma rede virtual, endereço e porta iguais aos copiados e permissão do `santo-andre-server.exe` no firewall do anfitrião. Não desative o firewall. |
-| Versões diferentes do jogo | Instalar a mesma versão em todos os computadores. |
-| A partida já começou | Só quem estava na partida pode voltar. |
+| Versões diferentes do jogo | Todos precisam da mesma versão. Da 0.5.0 em diante o jogo avisa na tela inicial e se atualiza por um botão. |
+| A partida já está no fim ou sem vaga | Dá para entrar no meio, enquanto houver vaga. Senão, espere a próxima. |
 
 A senha da sala e as jogadas trafegam sem criptografia própria. A rede virtual costuma criptografar o caminho, a rede local de casa não. Não use na sala uma senha que você usa em outro lugar.

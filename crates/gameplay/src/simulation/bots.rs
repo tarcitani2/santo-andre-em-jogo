@@ -221,10 +221,14 @@ pub fn bot_offer(game: &Game, me: PlayerId, mind: Mind, rng: &mut GameRng) -> Op
                 property,
                 neighbor: random(rng, &missing)?,
                 fee: between(rng, game.quote(property), 0, 10).min(cash),
+                pass: chance(rng, 3).then_some(Pass {
+                    property,
+                    visits: 1,
+                }),
             })
         }
         9 | 10 => {
-            let other = PlayerId(u8::try_from(rng.below(6)).unwrap_or(0));
+            let other = PlayerId(u8::try_from(rng.below(8)).unwrap_or(0));
             let (lender, borrower) = if chance(rng, 2) {
                 (me, other)
             } else {
@@ -389,7 +393,9 @@ fn manage(game: &Game, me: PlayerId, mind: Mind, rng: &mut GameRng) -> Option<Ga
             installments: longest(game),
         });
     }
-    let property = random(rng, &mine)?;
+    let property = *mine
+        .iter()
+        .find(|&&property| !game.build_options(me, property).is_empty())?;
     let kind = game
         .build_options(me, property)
         .first()

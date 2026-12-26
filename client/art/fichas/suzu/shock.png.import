@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c3t2pmr0kmq10"
-path.bptc="res://.godot/imported/shock.png-168c3d9effa53ad93595578b83da5350.bptc.ctex"
+path="res://.godot/imported/shock.png-168c3d9effa53ad93595578b83da5350.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/fichas/suzu/shock.png"
-dest_files=["res://.godot/imported/shock.png-168c3d9effa53ad93595578b83da5350.bptc.ctex"]
+dest_files=["res://.godot/imported/shock.png-168c3d9effa53ad93595578b83da5350.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

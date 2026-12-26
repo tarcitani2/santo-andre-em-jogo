@@ -23,6 +23,8 @@ const RATIO := 1.567
 ## The wheel brings the camera this much closer at most, and one notch at a time.
 const NEAREST := 1.6
 const NOTCH := 1.1
+## People side by side in one row of a space.
+const SPOTS := 4
 ## How fast the camera follows, by itself and after the wheel or the interface moved.
 const PACE := 4.0
 const HURRY := 11.0
@@ -134,12 +136,6 @@ func build(data: MatchData) -> void:
 		_works.append(works)
 		_seen.append("")
 	_marker = _draw_marker()
-	for player: Dictionary in data.view["players"]:
-		var id: int = player["id"]
-		var pawn := Pawn.create(data.character(id))
-		_built.add_child(pawn)
-		_pawns[id] = pawn
-		_put(id, player["position"])
 	refresh(data, MatchData.NOBODY)
 	_repaint()
 
@@ -157,6 +153,11 @@ func refresh(data: MatchData, focus: int) -> void:
 			_build_works(property, data, not first)
 	for player: Dictionary in data.view["players"]:
 		var id: int = player["id"]
+		if not _pawns.has(id):
+			# At the beginning, or somebody who arrived in the middle of the match.
+			_pawns[id] = Pawn.create(data.character(id))
+			_built.add_child(_pawns[id])
+			_put(id, player["position"])
 		var pawn := _pawns[id]
 		pawn.visible = not player["bankrupt"]
 		pawn.set_turn(data.turn() == id)
@@ -368,9 +369,10 @@ func _put(player: int, space: int) -> void:
 	_pawns[player].position = _spot(player, space)
 
 
-## Up to six people share a space: two rows of three, nobody hidden.
+## Everybody fits in the same space, in two rows and with nobody hidden.
 func _spot(player: int, space: int) -> Vector3:
-	return world_of(space) + Vector3((player % 3 - 1) * 0.22 + (player / 3) * 0.08, 0.0, 0.14 - (player / 3) * 0.3)
+	var row := player / SPOTS
+	return world_of(space) + Vector3((player % SPOTS - (SPOTS - 1) / 2.0) * 0.18 + row * 0.07 - 0.035, 0.0, 0.14 - row * 0.3)
 
 
 func _build_works(property: int, data: MatchData, animated: bool) -> void:

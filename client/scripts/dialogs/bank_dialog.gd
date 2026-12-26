@@ -3,6 +3,8 @@ extends RefCounted
 ## The bank on the left, friends on the right. Every value comes ready from the server.
 
 const SIDE := Vector2(1060, 624)
+## The loan between friends asks for more things than the one of the bank.
+const FRIENDS_SHARE := 1.35
 ## What a friend may ask for the favour, over the whole amount.
 const INTEREST: Array[int] = [0, 5, 10, 20, 30, 50]
 const NO_STREET := 999
@@ -88,6 +90,7 @@ static func _debts(on: Control, data: MatchData) -> void:
 static func _friends(on: Control, data: MatchData, orders: Orders, friend: Variant, modal: Modal) -> void:
 	var card := CardBox.create()
 	on.add_child(card)
+	card.size_flags_stretch_ratio = FRIENDS_SHARE
 	card.head("Entre amigos", Palette.SIGNED, "people")
 	var others: Array = []
 	for player: Dictionary in data.view["players"]:
@@ -102,14 +105,14 @@ static func _friends(on: Control, data: MatchData, orders: Orders, friend: Varia
 		who.select(maxi(0, who.get_item_index(friend)))
 	else:
 		direction.select(1)
-	var principal := MoneyField.create(100)
+	var principal := MoneyField.create(100 * MoneyField.THOUSAND)
 	var count := Modal.choice(range(2, data.longest_term() + 1).map(func(number: int) -> Array: return ["%d parcelas" % number, number]))
 	count.select(count.get_item_index(data.longest_term() / 2))
 	var interest := Modal.choice(INTEREST.map(func(share: int) -> Array: return ["sem juros" if share == 0 else "%d%% no total" % share, share]))
 	interest.select(INTEREST.find(10))
 	# Nobody does sums: the installment comes from the other three choices.
 	var installment := func() -> int:
-		var total := principal.cents() * (100 + interest.get_selected_id()) / 100
+		var total := principal.cents * (100 + interest.get_selected_id()) / 100
 		# Whole reais, so nobody reads cents.
 		return ceili(float(total) / count.get_selected_id() / 100.0) * 100
 	var bill := CenterContainer.new()
@@ -121,7 +124,7 @@ static func _friends(on: Control, data: MatchData, orders: Orders, friend: Varia
 		bill.add_child(plate)
 	for choice: OptionButton in [count, interest]:
 		choice.item_selected.connect(show_bill.unbind(1))
-	principal.box.value_changed.connect(show_bill.unbind(1))
+	principal.changed.connect(show_bill)
 	var collateral := Modal.choice([])
 	var list_streets := func() -> void:
 		collateral.clear()
@@ -161,11 +164,19 @@ static func _friends(on: Control, data: MatchData, orders: Orders, friend: Varia
 		var other := who.get_selected_id()
 		var asks := direction.get_selected_id() == 1
 		var street: Variant = null if collateral.get_selected_id() == NO_STREET else collateral.get_selected_id()
-		var terms: Array = [other if asks else data.me, data.me if asks else other, principal.cents(), count.get_selected_id(), installment.call(), street]
+		var terms: Array = [other if asks else data.me, data.me if asks else other, principal.cents, count.get_selected_id(), installment.call(), street]
 		modal.close()
 		orders.propose_loan.callv(terms))
 	key.custom_minimum_size.y = 54.0
 	card.body.add_child(key)
+	# Only what I would lend is known to me. What a friend has in the pocket is a secret.
+	var check := func() -> void:
+		principal.limit = data.my_cash() if direction.get_selected_id() == 0 else MoneyField.NO_LIMIT
+		key.disabled = principal.is_over() or principal.cents == 0
+		key.tooltip_text = "Você não tem esse dinheiro para emprestar." if principal.is_over() else ""
+	principal.changed.connect(check)
+	direction.item_selected.connect(check.unbind(1))
+	check.call()
 
 
 ## What has to be paid at each turn, and what it all adds up to.

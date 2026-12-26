@@ -14,7 +14,16 @@ use super::seat::{CommandLog, PAUSE_BUDGET_MS, Seat};
 use super::{Room, WallMs};
 
 /// Who fills the other seats. One name is as long as names can be, to test the screens.
-const NAMES: [&str; 6] = ["Ana", "Bia", "Caio", "Maximiliana Rosa", "Edu", "Fernanda"];
+const NAMES: [&str; 8] = [
+    "Ana",
+    "Bia",
+    "Caio",
+    "Maximiliana Rosa",
+    "Edu",
+    "Fernanda",
+    "Gui",
+    "Helena",
+];
 /// One new offer out of this many chances, so the table does not become a street market.
 const OFFER_ODDS: u64 = 12;
 

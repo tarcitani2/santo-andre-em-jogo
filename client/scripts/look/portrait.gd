@@ -108,7 +108,7 @@ func _draw() -> void:
 	if Cast.is_valid(character):
 		# The picture is cut by the frame itself, so it may lean or turn with its parent.
 		var picture := Cast.face(character, pose)
-		var place := Cutout.place(picture, area, true)
+		var place := Cutout.place_head(picture, area)
 		var motion := _motion()
 		var foot := Vector2(place.get_center().x, area.end.y)
 		var back := Transform2D(motion.lean, Vector2.ONE * motion.grow, 0.0, foot + motion.shift).affine_inverse()

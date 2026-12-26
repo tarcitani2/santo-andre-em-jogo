@@ -88,6 +88,8 @@ func start(data: MatchData) -> void:
 	desk.moment.notice("")
 	_close_dialogs()
 	result.hide()
+	Season.current = data.season
+	_prepare_faces(data)
 	table_view.start(data)
 	desk.start(data)
 	mine.start(data)
@@ -96,6 +98,13 @@ func start(data: MatchData) -> void:
 	banter.start(data)
 	_lay_out()
 	_refresh()
+
+
+static func _prepare_faces(data: MatchData) -> void:
+	var cast: Array[int] = []
+	for member: Dictionary in data.members():
+		cast.append(int(member["character"]))
+	Cast.prepare(cast)
 
 
 ## The room changes when somebody drops, returns or votes.
@@ -120,6 +129,10 @@ func update_match(events: Array, data: MatchData) -> void:
 		match String(event["event"]):
 			"turn_started":
 				desk.forget_selection()
+			"player_joined":
+				_prepare_faces(data)
+				people.start(data)
+				banter.start(data)
 			"match_finished":
 				_winner = event["winner"]
 				_close_dialogs()
@@ -185,7 +198,7 @@ func open_dialog(dialog: StringName, about: Variant) -> void:
 		&"leave":
 			leave_requested.emit()
 		&"bankruptcy":
-			Dialogs.confirm(dialogs, "Declarar falência", "Você sai da disputa e devolve tudo ao banco. Não tem volta.", "Declarar falência", orders.go_bankrupt)
+			Dialogs.confirm(dialogs, "Declarar falência", "Você sai da disputa. O banco vende o que é seu e paga cada dívida na mesma proporção. Não tem volta.", "Declarar falência", orders.go_bankrupt)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

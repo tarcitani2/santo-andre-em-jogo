@@ -1,5 +1,5 @@
-"""Diz ao Godot como guardar as figuras dos personagens: comprimidas na placa de video (BC7) e com
-versoes menores prontas. Sem isso, o elenco inteiro ocuparia mais de 1 GB de memoria.
+"""Diz ao Godot como guardar as figuras dos personagens: em WebP com perda quase invisivel e com versoes
+menores prontas. Em BC7 o jogo passava de 480 MB; quem cuida da memoria de video e client/scripts/look/cast.gd.
 
 Uso, na raiz do projeto, depois de criar figuras e de o Godot importar uma vez:
 python docs/design/pranchas-novas/importar.py
@@ -7,7 +7,7 @@ python docs/design/pranchas-novas/importar.py
 import glob
 import re
 
-WANTED = {"compress/mode": "2", "compress/high_quality": "true", "mipmaps/generate": "true"}
+WANTED = {"compress/mode": "1", "compress/high_quality": "false", "compress/lossy_quality": "0.88", "mipmaps/generate": "true"}
 
 changed = 0
 for folder in ("cast", "fichas", "fichas_hd", "stage"):

@@ -27,6 +27,8 @@ const DEPTH_PERSON := 9.0
 
 var _who := -1
 var _before := -1
+## Chosen, but still on the way from the disk.
+var _next := -1
 ## Seconds since the person arrived and since it was chosen.
 var _time := 0.0
 var _chosen_for := 100.0
@@ -50,7 +52,12 @@ func _init() -> void:
 
 
 func present(character: int) -> void:
+	_next = -1
 	if character == _who:
+		return
+	Cast.prepare_stage(character)
+	if _who >= 0 and not Cast.is_stage_ready(character):
+		_next = character
 		return
 	_before = _who
 	_who = character
@@ -72,6 +79,7 @@ func celebrate() -> void:
 func clear() -> void:
 	_who = -1
 	_before = -1
+	_next = -1
 
 
 func _lay_out() -> void:
@@ -107,6 +115,8 @@ func _arrival(at: float) -> float:
 
 
 func _process(delta: float) -> void:
+	if _next >= 0 and Cast.is_stage_ready(_next):
+		present(_next)
 	if is_visible_in_tree() and _who >= 0:
 		_step(minf(delta, 0.05))
 

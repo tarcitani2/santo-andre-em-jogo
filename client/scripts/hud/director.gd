@@ -126,7 +126,7 @@ func _price(events: Array, index: int) -> int:
 
 
 func _is_draw_cost(events: Array, index: int, code: String, who: int) -> bool:
-	if code == "aposta_no_calcadao":
+	if code in Cards.BETS:
 		for event: Dictionary in events.slice(index + 1):
 			if event["event"] in ["obligation_paid", "obligation_pending"] and int(event.get("player", -1)) == who:
 				return true
@@ -224,12 +224,17 @@ func _beats(event: Dictionary) -> Array[Beat]:
 			add.call(event["player"], &"buys", false, "comprou do banco")
 		"obligation_paid":
 			var creditor: Variant = event["creditor"]
-			if creditor != null and int(creditor) == _data.me:
+			if creditor == null and _is_tax(event):
+				add.call(event["player"], &"pays_tax", true, "caiu no imposto")
+			elif creditor != null and int(creditor) == _data.me:
 				add.call(creditor, &"gets_rent", false, "recebeu aluguel")
 			else:
 				add.call(event["player"], &"pays_rent", false, "pagou" if creditor == null else "pagou aluguel")
 		"obligation_pending":
-			add.call(event["player"], &"in_debt", true, "não tem como pagar")
+			if event["creditor"] == null and _is_tax(event):
+				add.call(event["player"], &"pays_tax", true, "não tem nem para o imposto")
+			else:
+				add.call(event["player"], &"in_debt", true, "não tem como pagar")
 		"debt_forgiven":
 			add.call(event["debtor"], &"rescued", false, "respirou")
 		"attack_opened":
@@ -237,7 +242,9 @@ func _beats(event: Dictionary) -> Array[Beat]:
 		"attack_blocked":
 			add.call(event["by"], &"defends", true, "anulou tudo")
 		"attack_landed":
-			add.call(event.get("target_player"), &"attacked", true, "foi atingido em cheio")
+			# Whoever was arrested had this scene when the card was played.
+			if event["code"] != "denuncia_anonima":
+				add.call(event.get("target_player"), &"attacked", true, "foi atingido em cheio")
 		"sent_to_jail":
 			add.call(event["player"], &"jailed", true, "vai para a prisão")
 		"released_from_jail":
@@ -249,6 +256,12 @@ func _beats(event: Dictionary) -> Array[Beat]:
 		"player_bankrupt":
 			add.call(event["player"], &"bankrupt", true, "faliu")
 	return beats
+
+
+## True when the bank charges what the space under that person says.
+func _is_tax(event: Dictionary) -> bool:
+	var space: Dictionary = _data.spaces()[int(_data.player(int(event["player"])).get("position", 0))]
+	return space["kind"] == "tax" and int(space["amount"]) == int(event["amount"])
 
 
 ## `strength` is one of Lines, or below zero to choose it here.

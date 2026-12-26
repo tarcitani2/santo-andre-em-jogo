@@ -33,6 +33,7 @@ O que o servidor aplica hoje. O [GDD](gdd.md) manda; o número entre parênteses
 ## Valores (32)
 
 - **Cotação** = referência × (100% + obra + vizinhança + eventos + inflação). Soma os percentuais e arredonda uma vez, meio centavo para cima. Todos os lotes são calculados a partir do mesmo estado.
+- **Caixa inicial** (P): R$ 1 milhão (era 2,5).
 - **Inflação** (P): +1% da referência por rodada.
 - **Aluguel de rua** = cotação × taxa base × fator da obra × fator de eventos.
 - **Tarifa de companhia** (P) = soma dos dados × valor por ponto da companhia × quantidade de companhias do mesmo dono.
@@ -47,17 +48,18 @@ O que o servidor aplica hoje. O [GDD](gdd.md) manda; o número entre parênteses
 | Industrial | alto | + | − | Sente crise industrial |
 | Entretenimento | muito alto | ++ | + | Sente apagão, enchente e chuva |
 
-- Três níveis por rua, um nível por rua por turno, custo por nível proporcional à referência (P). Companhia não recebe obra.
+- **Uma obra por turno, e só na rua onde a pessoa acabou de parar, se a rua já era dela.** A parada da compra não conta, nem continuar na casa de um turno para o outro. Pedido da pessoa em 25/12/2026.
+- Três níveis por rua, custo por nível proporcional à referência (P). Companhia não recebe obra.
 - O tipo é escolhido no primeiro nível e vale até demolir.
 - **Autorização:** quem tem as três ruas do bairro constrói livremente. Quem não tem precisa da autorização de cada outro **dono** do bairro. Lote ainda no banco não impede (P).
-- O pedido pode oferecer dinheiro. Autorizar é permanente e irrevogável, vale para o lote, não para a pessoa: continua se quem autorizou vender e acompanha o lote se quem construiu vender (P).
+- O pedido pode oferecer dinheiro e visitas grátis numa rua de quem pede. Uma assinatura vale por todas as ruas do vizinho no bairro. Pode ser feito a qualquer momento. Autorizar é permanente e irrevogável, vale para o lote, não para a pessoa: continua se quem autorizou vender e acompanha o lote se quem construiu vender (P).
 - Vender obra ao banco devolve metade do custo do nível (P). Venda normal da rua leva a obra junto. Falência demole.
 
 ## Negociação (05, 21)
 
-Oferta pública do comprador, contraproposta, aceite inicial, janela de 10 s e escolha final do dono, como descrito no GDD. Acrescentam-se:
+Oferta pública do comprador, contraproposta, aceite inicial, janela de 20 s e escolha final do dono. O GDD diz 10 s; a pessoa pediu mais tempo depois de jogar. **Cada lance deixa pelo menos 15 s para responder**, até 2 min além do prazo inicial (P): cobrir no último segundo não ganha mais nada. Acrescentam-se:
 
-- **Anúncio de venda:** o dono publica “vendo por X”. O primeiro que aceitar abre a janela de 10 s e os outros podem cobrir.
+- **Anúncio de venda:** o dono publica “vendo por X”. O primeiro que aceitar abre a janela de 20 s e os outros podem cobrir.
 - **O que pode trocar de mãos:** dinheiro (em uma direção), ruas, companhias, cartas da mão, créditos a receber, passe livre (N visitas sem pagar aluguel numa rua de quem dá) e participação na renda (percentual do aluguel de uma rua de quem dá, até a falência de uma das partes). Participação é a forma de sociedade do jogo.
 - Rua com obra, participação ou passe leva tudo isso para o novo dono.
 - A soma das participações de uma rua não passa de 90% (P).
@@ -77,12 +79,13 @@ Quem tem caixa paga na hora. Sem caixa, a dívida fica aberta e o credor pode **
 
 ## Falência (14, 15)
 
-Só com obrigação que o caixa não cobre. Antes, o credor pode executar garantia e os amigos podem resgatar. Ao falir: caixa restante ao credor da obrigação, obras demolidas, ruas e companhias ao banco, cartas ao descarte, empréstimos em que era devedor viram perda, créditos em que era credor passam ao banco (P), participações e passes terminam.
+Só com obrigação que o caixa não cobre. Antes, o credor pode executar garantia e os amigos podem resgatar. Ao falir, o banco fica com ruas e companhias, paga por elas metade da cotação (P) e soma o caixa que restou. Esse valor paga **todas** as dívidas na mesma proporção: a que venceu, as que esperavam a vez e o saldo dos empréstimos. Ninguém recebe mais do que tinha a receber; a sobra fica com o banco. Obras demolidas, cartas ao descarte, créditos em que era credor passam ao banco (P), participações e passes terminam.
 
 ## Prisão (18)
 
 - Vai preso quem cai em “Vá para a prisão” ou tira a carta. Não passa pelo Início.
 - Preso recebe aluguel, mas não anda, compra, vende nem constrói.
+- A carta Denúncia anônima prende na hora. Se alguém defender em 10 s, a pessoa volta para onde estava.
 - Sai com habeas corpus, fiança paga por **qualquer** jogador, ou dupla nos dados na sua vez. No terceiro turno preso, a fiança vira obrigação e a pessoa sai (P).
 
 ## Cartas (17)
@@ -94,6 +97,18 @@ Só com obrigação que o caixa não cobre. Antes, o credor pode executar garant
 ## Eventos municipais (16, 30)
 
 Quem cai na casa sorteia. O efeito vale para todos por um número de rodadas e aplica-se uma única vez. Cada evento tem um clima visual, que não mexe em dinheiro. Dia e noite nunca alteram valores (29).
+
+## Feriados
+
+O computador do anfitrião diz a data ao abrir a sala. Em cada época do ano entram no baralho duas cartas imediatas e um evento municipal próprios: Ano Novo, Carnaval, Páscoa, Tiradentes, Trabalho, Corpus Christi, Independência, Padroeira, Finados, República, Consciência Negra, Natal, Festa Junina e aniversário da cidade. Datas, inclusive as que dependem da Páscoa, e efeitos em `data/cards/seasons.json` (P).
+
+## Quem demora
+
+Passados 3 min na mesma decisão, todos os outros conectados podem votar para pular a vez. Precisa ser unânime. A compra pendente volta ao banco; a dívida não some, cobra de novo na vez seguinte. Propostas não reiniciam o relógio.
+
+## Entrar no meio
+
+Quem chega com a partida andando pega uma vaga livre, começa do Início com o caixa inicial e joga depois dos que já estavam. Um lugar que já jogou não é reaproveitado.
 
 ## Ausência (37)
 

@@ -1,7 +1,7 @@
 # Arquitetura
 > Camadas, dependências entre crates, comandos e distribuição
 
-- Arquivos: `Cargo.toml`, `scripts/`, `installer/`
+- Arquivos: `Cargo.toml`, `scripts/`, `installer/`, `crates/updater/`
 - Testes: `scripts/check-architecture.ps1`, `scripts/check-docs.ps1`
 - GDD: Engenharia
 
@@ -10,6 +10,8 @@
 `domain` ← `economy`, `contracts` ← `gameplay` ← `protocol` ← `server` e `net-client` ← `godot-bridge`. As regras não veem rede nem Godot. `net-client` e a ponte só conhecem `protocol`, que reexporta os tipos necessários.
 
 O servidor é um processo filho do jogo do anfitrião. Configuração vai por uma linha JSON na entrada padrão (senha e token ficam fora da lista de processos). Quando a entrada fecha, ele encerra: não sobra processo órfão nem se o jogo travar.
+
+**Atualização:** `dist` corta cada arquivo em pedaços que se repetem entre versões (`tools/build_update.gd`) e gera `atualizacao.json` e um `.pedacos`, que vão na release com o instalador. O jogo instalado compara, baixa só o que falta por `Range`, confere SHA-256 de cada pedaço e do arquivo inteiro e chama `santo-andre-atualizador.exe` (`crates/updater`), que troca os arquivos com o jogo fechado, desfaz se falhar e abre o jogo. Release sem esses dois arquivos deixa os jogadores sem aviso.
 
 Dados de `data/` são embutidos no servidor na compilação. O cliente recebe o tabuleiro pela rede.
 

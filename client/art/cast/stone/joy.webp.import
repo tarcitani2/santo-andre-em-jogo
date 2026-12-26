@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://banooxo84s0kb"
-path.bptc="res://.godot/imported/joy.webp-4a817b0c8d6819e33a3d5d5be1b41d60.bptc.ctex"
+path="res://.godot/imported/joy.webp-4a817b0c8d6819e33a3d5d5be1b41d60.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/cast/stone/joy.webp"
-dest_files=["res://.godot/imported/joy.webp-4a817b0c8d6819e33a3d5d5be1b41d60.bptc.ctex"]
+dest_files=["res://.godot/imported/joy.webp-4a817b0c8d6819e33a3d5d5be1b41d60.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

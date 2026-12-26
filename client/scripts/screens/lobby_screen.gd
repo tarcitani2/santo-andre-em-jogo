@@ -1,14 +1,14 @@
 class_name LobbyScreen
 extends Control
-## The waiting room: six places, who already has one and who is ready. Below them, three sheets:
+## The waiting room: eight places, who already has one and who is ready. Below them, three sheets:
 ## the invitation, how the match is won and the key that starts it.
 
 signal leave_requested
 signal character_requested(taken: Array[int])
 
-const SEATS := 6
+const SEATS := 8
 const MINUTES: Array[int] = [0, 30, 45, 60, 90, 120]
-const WORTH_MILLIONS: Array[int] = [0, 8, 10, 15, 20]
+const WORTH_MILLIONS: Array[int] = [0, 5, 8, 10, 15, 20]
 const NEIGHBORHOODS: Array[int] = [0, 1, 2, 3]
 const CENTS_PER_MILLION := 100_000_000
 ## Of the title, at most.

@@ -82,14 +82,14 @@ fn when_the_time_is_up_the_wealthiest_player_wins() {
 #[test]
 fn a_deal_counts_only_if_its_window_closed_in_time() {
     // The window closes one second before the end, and nobody looked at the clock until later.
-    let (mut game, _, buyer, street) = match_with_window(LogicalTime(LIMIT.0 - 11_000));
+    let (mut game, _, buyer, street) = match_with_window(LogicalTime(LIMIT.0 - 21_000));
     let events = game.advance(LogicalTime(LIMIT.0 + 5_000));
     assert!(matches!(events[0], GameEvent::DealClosed { .. }));
     assert_eq!(result(&events).1, FinishReason::TimeUp);
     assert_eq!(owner_of(&game, street), Some(buyer));
 
     // This one would close one second after the end.
-    let (mut game, owner, _, street) = match_with_window(LogicalTime(LIMIT.0 - 9_000));
+    let (mut game, owner, _, street) = match_with_window(LogicalTime(LIMIT.0 - 19_000));
     let events = game.advance(LogicalTime(LIMIT.0 + 5_000));
     assert_eq!(events.len(), 1);
     assert_eq!(owner_of(&game, street), Some(owner));

@@ -21,6 +21,9 @@ var dev: DevMode
 ## Only while the secret cast is being unlocked.
 var secret: SecretReveal
 
+## Only in the installed game.
+var updater: Updater
+
 @onready var client: GameClient = $Client
 @onready var backdrop: Backdrop = $Backdrop
 @onready var grain: Grain = $Grain
@@ -82,6 +85,19 @@ func _ready() -> void:
 		add_child(dev)
 	if not DevMode.is_wanted():
 		_open_game()
+	if Updater.is_available():
+		updater = Updater.new()
+		add_child(updater)
+		updater.found.connect(_offer_update)
+		updater.ready_to_restart.connect(quit_game)
+		updater.check()
+
+
+## Waits for the menu to be free: a window never falls over what somebody is doing.
+func _offer_update(version: String, bytes: int) -> void:
+	while not menu.is_bare() or curtain.visible or character.visible or secret != null:
+		await get_tree().create_timer(1.0).timeout
+	UpdateDialog.open(menu, updater, version, bytes)
 
 
 func _notification(what: int) -> void:
@@ -206,6 +222,9 @@ func _on_connection_ended(code: String) -> void:
 	overlay.hide()
 	client.leave_room()
 	_go_to_menu(Messages.of(code))
+	if code == "incompatible_protocol" and updater != null:
+		menu.close_form()
+		updater.check()
 
 
 func _retry() -> void:

@@ -351,6 +351,7 @@ fn a_halted_work_lasts_through_the_next_turn_of_the_owner() {
     game.advance(DEADLINE);
     game.phase = Phase::AwaitingEndTurn;
     game.run(ANA, GameCommand::EndTurn).unwrap();
+    game.visit(street);
     let build = GameCommand::Build {
         property: street,
         kind: WorksKind::Commercial,
@@ -360,6 +361,7 @@ fn a_halted_work_lasts_through_the_next_turn_of_the_owner() {
         Err(RuleError::WorksHalted.into())
     );
     game.full_round();
+    game.visit(street);
     game.run(BIA, build).unwrap();
 }
 
@@ -457,7 +459,12 @@ fn an_attack_dies_with_the_target_or_the_attacker() {
     game.run(ANA, play(card, Some(street))).unwrap();
     let mut without_target = game.clone();
     without_target.set_owner(street, None);
-    assert!(without_target.advance(DEADLINE).is_empty());
+    // The table hears that it is over, or it would wait for a clock that has stopped.
+    assert_eq!(
+        without_target.advance(DEADLINE),
+        [GameEvent::AttackFailed { by: ANA }]
+    );
+    assert!(without_target.attack.is_none());
     game.clear_estate(ANA);
     assert!(game.attack.is_none());
 }
@@ -646,9 +653,25 @@ fn player_targeted_troll_sabotages_work() {
         game.run(ANA, play_on(card, ANA)),
         Err(RuleError::InvalidTarget.into())
     );
-    game.run(ANA, play_on(card, BIA)).unwrap();
-    game.advance(DEADLINE);
+    let events = game.run(ANA, play_on(card, BIA)).unwrap();
+    assert_eq!(events[1], GameEvent::SentToJail { player: BIA });
+    assert_eq!(game.player(BIA).unwrap().jailed, Some(3), "at once");
+    assert_eq!(position(&game, BIA), game.content.board.jail());
+    let events = game.advance(DEADLINE);
+    assert!(matches!(events[..], [GameEvent::AttackLanded { .. }]));
     assert_eq!(game.player(BIA).unwrap().jailed, Some(3));
+
+    // The shield still works, and takes the victim back to the same place.
+    let mut game = table();
+    let card = game.deal(ANA, "denuncia_anonima");
+    let shield = game.deal(BIA, "ta_no_papel");
+    game.move_to(BIA, 7);
+    game.run(ANA, play_on(card, BIA)).unwrap();
+    game.run(BIA, GameCommand::UseDefense { card: shield })
+        .unwrap();
+    assert_eq!(game.player(BIA).unwrap().jailed, None);
+    assert_eq!(position(&game, BIA), 7);
+    assert!(game.advance(DEADLINE).is_empty());
 
     let mut game = table();
     let card = game.deal(ANA, "denuncia_anonima");

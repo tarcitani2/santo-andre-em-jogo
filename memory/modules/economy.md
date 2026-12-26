@@ -14,4 +14,4 @@
 
 ## Provisório
 
-Tudo em `data/economy/rules.json`: caixa inicial R$ 2,5 mi (hipótese do GDD), salário R$ 200 mil, aluguel de 30% da cotação, crédito de até 25% do patrimônio em 2 a 12 parcelas. O cliente lê o prazo máximo de `my_credit.max_installments`. O que mudou e por quê: D18.
+Tudo em `data/economy/rules.json`: caixa inicial R$ 1 mi (pedido de quem jogou), salário R$ 200 mil, aluguel de 30% da cotação, crédito de até 25% do patrimônio em 2 a 12 parcelas. O cliente lê o prazo máximo de `my_credit.max_installments`. O que mudou e por quê: D18.

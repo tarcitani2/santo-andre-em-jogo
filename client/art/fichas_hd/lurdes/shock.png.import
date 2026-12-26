@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://448dnayixsn"
-path.bptc="res://.godot/imported/shock.png-4b7144cd3255d73264c3d90090fcbe28.bptc.ctex"
+path="res://.godot/imported/shock.png-4b7144cd3255d73264c3d90090fcbe28.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/fichas_hd/lurdes/shock.png"
-dest_files=["res://.godot/imported/shock.png-4b7144cd3255d73264c3d90090fcbe28.bptc.ctex"]
+dest_files=["res://.godot/imported/shock.png-4b7144cd3255d73264c3d90090fcbe28.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

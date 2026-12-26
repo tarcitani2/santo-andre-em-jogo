@@ -7,6 +7,8 @@ const CLEAN := 0
 const LIGHT := 1
 const RAW := 2
 
+const TAX := &"pays_tax"
+
 ## Occasion, then strength, then options.
 const SAID: Dictionary[StringName, Array] = {
 	&"outbid": [
@@ -37,6 +39,11 @@ const SAID: Dictionary[StringName, Array] = {
 		["VOU|A PÉ.", "É UM|ASSALTO!", "SÓ|PASSEI AQUI!"],
 		["LÁ SE FOI|A GRANA.", "QUE|FACADA!", "ISSO É|RESGATE?"],
 		["CARALHO,|ERA SÓ UMA RUA!", "QUE|ROUBO, PORRA!", "ME|FUDI!"]],
+	# The only occasion where everybody says the same thing, own voice or not.
+	TAX: [
+		["FAZ|O L!", "FAZ O L|E PAGA!", "FEZ O L?|AGORA PAGA!", "TODO MUNDO|FAZENDO O L!"],
+		["FAZ O L,|OTÁRIO!", "FAZ O L!|CADÊ A PICANHA?", "FEZ O L?|SE LASCOU!"],
+		["FAZ O L,|PORRA!", "FAZ O L|AGORA, CARALHO!", "FEZ O L?|SE FODEU!"]],
 	&"gets_rent": [
 		["CAIU|AQUI!", "VOLTE|SEMPRE!", "ACEITO|PIX!"],
 		["PINGOU|NA CONTA!", "PASSA|A GRANA!", "OBRIGADO,|TROUXA!"],
@@ -121,7 +128,7 @@ static func banter(kind: StringName, character: int, salt: int) -> String:
 
 ## `salt` comes from the event, so the same event always gets the same line here.
 static func pick(occasion: StringName, character: int, strength: int, salt: int) -> Array[String]:
-	var is_own := Voices.has(character)
+	var is_own := Voices.has(character) and occasion != TAX
 	var options: Array = Voices.said(character, occasion, strength) if is_own else SAID[occasion][clampi(strength, CLEAN, RAW)]
 	var text: String = options[absi(salt) % options.size()]
 	if absi(salt) % 3 == 0 and not is_own:

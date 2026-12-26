@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://nwhae7lqxipp"
-path.bptc="res://.godot/imported/notas.png-928bd2c1a4198fb7c4c90bcf2c790d0f.bptc.ctex"
+path="res://.godot/imported/notas.png-928bd2c1a4198fb7c4c90bcf2c790d0f.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/fichas/barao/notas.png"
-dest_files=["res://.godot/imported/notas.png-928bd2c1a4198fb7c4c90bcf2c790d0f.bptc.ctex"]
+dest_files=["res://.godot/imported/notas.png-928bd2c1a4198fb7c4c90bcf2c790d0f.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

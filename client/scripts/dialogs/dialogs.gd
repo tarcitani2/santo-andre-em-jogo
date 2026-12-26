@@ -5,7 +5,7 @@ extends RefCounted
 
 static func permit(on: Node, data: MatchData, orders: Orders, about: Dictionary) -> void:
 	var neighbor: int = about["neighbor"]
-	var modal := Modal.open(on, "Licença", &"doc", Vector2(640, 560), true)
+	var modal := Modal.open(on, "Licença", &"doc", Vector2(700, 610), true)
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override(&"separation", 14)
 	line.add_child(Portrait.create(data.character(data.owner_of(neighbor)), Vector2(76, 82)))
@@ -15,13 +15,37 @@ static func permit(on: Node, data: MatchData, orders: Orders, about: Dictionary)
 	var card := CardBox.create()
 	card.write("Quanto você oferece por ela", &"Strong")
 	var fee := MoneyField.create(0)
+	fee.limit = data.my_cash()
 	card.body.add_child(fee)
-	card.write("A licença é para sempre, mesmo se a rua mudar de dono.", &"Small")
+	card.write("E visitas grátis numa rua sua", &"Strong")
+	var visits := Modal.choice([["nenhuma", 0], ["1 visita grátis", 1], ["2 visitas grátis", 2], ["3 visitas grátis", 3], ["5 visitas grátis", 5]])
+	var streets: Array = []
+	for mine: int in data.properties_of(data.me):
+		if not data.title(mine).get("mortgaged", false):
+			streets.append([data.property_short(mine), mine])
+	var where := Modal.choice(streets)
+	var gift := HBoxContainer.new()
+	gift.add_theme_constant_override(&"separation", 8)
+	gift.add_child(visits)
+	gift.add_child(where)
+	card.body.add_child(gift)
+	card.write("A licença é para sempre, mesmo se a rua mudar de dono. Para construir, você ainda precisa parar na rua.", &"Small")
 	modal.body.add_child(card)
-	modal.keys([["Cancelar", "back", modal.close], ["Pedir licença", "doc", func() -> void:
-		var sum := fee.cents()
+	var ask := modal.keys([["Cancelar", "back", modal.close], ["Pedir licença", "doc", func() -> void:
+		var sum := fee.cents
+		var passage: Variant = null
+		if visits.get_selected_id() > 0:
+			passage = {"property": where.get_selected_id(), "visits": visits.get_selected_id()}
 		modal.close()
-		orders.request_permit(about["property"], neighbor, sum), SolidKey.Tone.GOLD]])
+		orders.request_permit(about["property"], neighbor, sum, passage), SolidKey.Tone.GOLD]])[1]
+	var check := func() -> void:
+		where.visible = visits.get_selected_id() > 0
+		ask.disabled = fee.is_over()
+		ask.tooltip_text = "Você não tem esse dinheiro." if fee.is_over() else ""
+	fee.changed.connect(check)
+	visits.item_selected.connect(check.unbind(1))
+	visits.disabled = streets.is_empty()
+	check.call()
 
 
 ## The latest news first.

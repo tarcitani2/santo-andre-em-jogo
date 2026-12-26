@@ -1,27 +1,23 @@
 class_name Season
 extends RefCounted
-## Which party the calendar of this computer is in. Only looks: no rule depends on it.
+## The holiday of the match. The server says which one it is, by the calendar of the host, and puts
+## its cards in the decks: see data/cards/seasons.json. Here is only what it hangs on the table.
 
-enum Party { NONE, CHRISTMAS, NEW_YEAR }
+const NONE := ""
+## Colours of the lights around the table. The quiet days hang nothing.
+const LIGHTS: Dictionary[String, Array] = {
+	"natal": [Color("e8483f"), Color("f6bf45"), Color("4fae62"), Color("5aa9dc")],
+	"ano_novo": [Color("f6bf45"), Color("fbeecb")],
+	"carnaval": [Color("d957b8"), Color("f6bf45"), Color("45c4b0"), Color("8b5fd6")],
+	"festa_junina": [Color("ef7f2e"), Color("f6bf45"), Color("e8483f"), Color("fbeecb")],
+	"independencia": [Color("3da35d"), Color("f6d13d")],
+	"aniversario_da_cidade": [Color("5aa9dc"), Color("fbeecb"), Color("e8483f")],
+}
 
-## First day of each, as month * 100 + day. New Year crosses into January.
-const CHRISTMAS_FROM := 1201
-const NEW_YEAR_FROM := 1227
-const NEW_YEAR_TO := 106
-
-## The developer mode may show another time of the year. Below zero the calendar decides.
-static var forced := -1
-
-
-static func now() -> Party:
-	if forced >= 0:
-		return forced as Party
-	var today := Time.get_date_dict_from_system()
-	return on(today["month"], today["day"])
+static var current := NONE
+## The developer mode may show another time of the year: its code, or null for the real one.
+static var forced: Variant = null
 
 
-static func on(month: int, day: int) -> Party:
-	var date := month * 100 + day
-	if date >= NEW_YEAR_FROM or date <= NEW_YEAR_TO:
-		return Party.NEW_YEAR
-	return Party.CHRISTMAS if date >= CHRISTMAS_FROM else Party.NONE
+static func lights() -> Array:
+	return LIGHTS.get(current if forced == null else String(forced), [])

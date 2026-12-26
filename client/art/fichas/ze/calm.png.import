@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://clk6xoubtxm"
-path.bptc="res://.godot/imported/calm.png-c76c0b245242b5d333e95be4f9e20746.bptc.ctex"
+path="res://.godot/imported/calm.png-c76c0b245242b5d333e95be4f9e20746.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/fichas/ze/calm.png"
-dest_files=["res://.godot/imported/calm.png-c76c0b245242b5d333e95be4f9e20746.bptc.ctex"]
+dest_files=["res://.godot/imported/calm.png-c76c0b245242b5d333e95be4f9e20746.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

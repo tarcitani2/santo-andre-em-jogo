@@ -13,6 +13,7 @@ mod event;
 mod game;
 mod goals;
 mod rules;
+mod season;
 pub mod simulation;
 mod view;
 
@@ -26,9 +27,10 @@ pub use command::GameCommand;
 pub use content::{Content, ContentError};
 pub use error::{GameError, RuleError};
 pub use event::{CloseReason, GameEvent, ReleaseReason};
-pub use game::{Building, Debt, Game, Phase, TableChange};
+pub use game::{Building, Debt, Game, MAX_PLAYERS, Phase, TableChange};
 pub use goals::{FinishReason, Goals, Standing};
 pub use rules::{CreditRules, JailRules, Rules, WorksEffect, WorksKind, WorksRules};
+pub use season::{Day, Season};
 pub use view::{
     AttackView, BuildOption, CardView, CityEventView, CityView, CreditOffer, CreditView,
     EffectView, LoanProposal, LoanView, NegotiationView, OfferView, PassView, PermitRequest,

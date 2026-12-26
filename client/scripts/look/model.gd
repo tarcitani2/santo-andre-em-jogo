@@ -22,6 +22,8 @@ var fill := 1.0
 var _time := randf() * 6.0
 var _feeling := Acting.Feeling.JOY
 var _acting := -1.0
+## Kept here, because a drawing keeps no hold on its texture.
+var _picture: Texture2D
 
 
 func _init() -> void:
@@ -58,7 +60,8 @@ func _draw() -> void:
 	var temper := Cast.temper(character)
 	var is_acting := _acting >= 0.0
 	var pose := Acting.pose(temper, _feeling, _acting) if is_acting else Cast.CALM
-	var picture := Cast.body(character, true) if stands else Cast.face(character, pose, true)
+	_picture = Cast.body(character, true) if stands else Cast.face(character, pose, true)
+	var picture := _picture
 	var room := Rect2(size.x * (1.0 - fill) / 2.0, size.y * (1.0 - fill), size.x * fill, size.y * fill)
 	Cutout.draw(self, picture, Cutout.place(picture, room, false, Vector2.ZERO if stands else Cast.face_room(character, pose)), _motion(temper, is_acting))
 

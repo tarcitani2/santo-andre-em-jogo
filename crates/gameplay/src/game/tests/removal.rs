@@ -94,3 +94,27 @@ fn a_rent_owed_to_who_was_removed_goes_to_the_bank() {
     };
     assert_eq!(game.phase, Phase::AwaitingPayment { debt: expected });
 }
+
+#[test]
+fn a_skipped_turn_loses_the_purchase_and_keeps_the_debt() {
+    let mut game = table();
+    game.visit(street(0, 0));
+    let events = game.skip_turn().unwrap();
+    assert_eq!(events[0], GameEvent::TurnSkipped { player: ANA });
+    assert_eq!((game.turn, game.phase), (BIA, Phase::AwaitingRoll));
+    assert_eq!(game.title(street(0, 0)).unwrap().owner, None);
+
+    // Not deciding is no way out of a debt: it comes back with the turn.
+    let mut game = table();
+    game.set_cash(ANA, 0);
+    let tax = game.content.board.spaces.len() - 1;
+    game.land(tax);
+    let owed = game.phase;
+    assert!(matches!(owed, Phase::AwaitingPayment { .. }));
+    game.skip_turn().unwrap();
+    game.check_invariants().unwrap();
+    for _ in 0..2 {
+        game.skip_turn().unwrap();
+    }
+    assert_eq!((game.turn, game.phase), (ANA, owed));
+}

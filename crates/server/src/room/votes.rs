@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use sa_domain::PlayerId;
-use sa_protocol::{RemovalVoteView, RoomError};
+use sa_protocol::{RemovalVoteView, RoomError, SkipVoteView};
 
 use super::{Room, WallMs};
 
@@ -11,10 +11,65 @@ use super::{Room, WallMs};
 /// on a debt it cannot pay. Counted since the drop.
 pub(super) const LONG_ABSENCE_MS: u64 = 5 * 60_000;
 
+/// How long somebody may think, in match time, before the table can move on.
+pub(super) const LONG_DECISION_MS: u64 = 3 * 60_000;
+
 /// Who wants each absent player out.
 pub(super) type RemovalVotes = BTreeMap<PlayerId, BTreeSet<PlayerId>>;
 
 impl Room {
+    pub(super) fn vote_skip(
+        &mut self,
+        me: PlayerId,
+        skip: bool,
+        now: WallMs,
+    ) -> Result<(), RoomError> {
+        let slow = self.slow_player(now).ok_or(RoomError::VoteTooEarly)?;
+        if me == slow || !self.is_playing(me) {
+            return Err(RoomError::CannotVote);
+        }
+        if let Some(play) = self.play.as_mut() {
+            if skip {
+                play.skip_votes.insert(me);
+            } else {
+                play.skip_votes.remove(&me);
+            }
+        }
+        if !self.settle_skip(now) {
+            self.announce_room(now);
+        }
+        Ok(())
+    }
+
+    /// Moves on when everybody else agrees. Returns whether it did.
+    pub(super) fn settle_skip(&mut self, now: WallMs) -> bool {
+        let agreed = self
+            .skip_view(now)
+            .is_some_and(|vote| vote.voted.len() >= usize::from(vote.needed));
+        agreed && self.skip_slow_player(now)
+    }
+
+    pub(super) fn skip_view(&self, now: WallMs) -> Option<SkipVoteView> {
+        let player = self.slow_player(now)?;
+        let voters: Vec<PlayerId> = self
+            .seats
+            .iter()
+            .filter(|seat| seat.link.is_some() && seat.id != player && self.is_playing(seat.id))
+            .map(|seat| seat.id)
+            .collect();
+        let votes = &self.play.as_ref()?.skip_votes;
+        Some(SkipVoteView {
+            player,
+            voted: voters
+                .iter()
+                .copied()
+                .filter(|id| votes.contains(id))
+                .collect(),
+            needed: u8::try_from(voters.len()).unwrap_or(u8::MAX),
+        })
+        .filter(|vote| vote.needed > 0)
+    }
+
     pub(super) fn vote_removal(
         &mut self,
         me: PlayerId,

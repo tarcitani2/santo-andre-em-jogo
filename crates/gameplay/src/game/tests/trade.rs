@@ -5,7 +5,7 @@ use sa_economy::Loan;
 use super::*;
 use crate::{Building, Debt, RuleError, WorksKind};
 
-const DEADLINE: LogicalTime = LogicalTime(10_000);
+const DEADLINE: LogicalTime = LogicalTime(20_000);
 
 impl Game {
     /// `owner` sells and `buyer` accepts, without rivals.
@@ -540,6 +540,8 @@ fn a_partner_who_goes_bankrupt_on_the_shared_street_keeps_nothing() {
     game.visit(theirs);
     game.run(ANA, GameCommand::DeclareBankruptcy).unwrap();
     assert_eq!(game.balance(ANA), Money::ZERO);
-    assert_eq!(game.balance(CAIO), caio.checked_add(money(10)).unwrap());
-    assert_eq!(game.balance(BIA), bia.checked_add(money(90)).unwrap());
+    // Ana's own part of the rent was never a debt. The other two keep 1 to 5 between them.
+    let gained = |id, before| game.balance(id).checked_sub(before).unwrap().cents();
+    assert_eq!(gained(CAIO, caio), 1_666);
+    assert_eq!(gained(BIA, bia), 8_333);
 }

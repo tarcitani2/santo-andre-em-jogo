@@ -9,10 +9,19 @@ const PAD := 6.0
 const STRIPE := 13.0
 const TALL := 58.0
 const TALL_IN_TURN := 84.0
+## With the table full.
+const FACE_SMALL := 34.0
+const TALL_SMALL := 46.0
 ## Room at the right for the shadow and for the step toward the board.
 const SPARE := 10.0
 const STEP := 5.0
 const GROW_SECONDS := 0.4
+
+## Leaves room for more people.
+var is_small := false:
+	set(value):
+		is_small = value
+		_shape()
 
 var _id := MatchData.NOBODY
 var _portrait := Portrait.create(-1, Vector2.ONE * FACE)
@@ -113,8 +122,8 @@ func _process(delta: float) -> void:
 # --- Shape: what a larger card changes ---
 
 func _shape() -> void:
-	custom_minimum_size.y = lerpf(TALL, TALL_IN_TURN, _lift)
-	var side := lerpf(FACE, FACE_IN_TURN, _lift)
+	custom_minimum_size.y = lerpf(TALL_SMALL if is_small else TALL, TALL_IN_TURN, _lift)
+	var side := lerpf(FACE_SMALL if is_small else FACE, FACE_IN_TURN, _lift)
 	_portrait.position = Vector2(PAD + STEP * _lift, PAD)
 	_portrait.size = Vector2.ONE * side
 	queue_redraw()
@@ -171,8 +180,9 @@ func _draw_glow(card: Rect2) -> void:
 
 func _draw_waiting(words: Rect2) -> void:
 	var title := _name.to_upper()
-	draw_string(Kit.UPRIGHT, words.position + Vector2(0, 27), title, HORIZONTAL_ALIGNMENT_LEFT, words.size.x, Kit.fit(Kit.UPRIGHT, title, 20, words.size.x), Palette.INK)
-	_draw_note(Vector2(words.position.x, 46), words)
+	var lines := Vector2(21, 38) if is_small else Vector2(27, 46)
+	draw_string(Kit.UPRIGHT, words.position + Vector2(0, lines.x), title, HORIZONTAL_ALIGNMENT_LEFT, words.size.x, Kit.fit(Kit.UPRIGHT, title, 17 if is_small else 20, words.size.x), Palette.INK)
+	_draw_note(Vector2(words.position.x, lines.y), words)
 
 
 ## The name on a red slab, the task under it and what is always there at the foot.

@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://te60dq5hn0fu"
-path.bptc="res://.godot/imported/joy.webp-29fdd2da796d86040c5dc32b1e70a23d.bptc.ctex"
+path="res://.godot/imported/joy.webp-29fdd2da796d86040c5dc32b1e70a23d.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/cast/matheus/joy.webp"
-dest_files=["res://.godot/imported/joy.webp-29fdd2da796d86040c5dc32b1e70a23d.bptc.ctex"]
+dest_files=["res://.godot/imported/joy.webp-29fdd2da796d86040c5dc32b1e70a23d.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

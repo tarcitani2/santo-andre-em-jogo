@@ -3,13 +3,15 @@ extends Node
 ## Scripted player for scripts/e2e.ps1. It presses the same buttons a person would, so it
 ## covers interface, bridge, network and server together.
 ##
-## Arguments after `--`: --e2e=host|buyer|rival --e2e-dir=<shared folder> [--e2e-clients=N]
+## Arguments after `--`: --e2e=host|buyer|rival|late --e2e-dir=<shared folder> [--e2e-clients=N]
 
-const TIMEOUT_SECONDS := 25.0
+## Who arrives late waits for most of the match before doing anything.
+const LATE_SECONDS := 80.0
+const TIMEOUT_SECONDS := 30.0
 const TURNS_AFTER_RETURN := 6
 const MINUTES := 30
-const OFFER := 300.0
-const HIGHER_OFFER := 350.0
+const OFFER := 300 * MoneyField.THOUSAND
+const HIGHER_OFFER := 350 * MoneyField.THOUSAND
 
 var _role := ""
 var _folder := ""
@@ -43,10 +45,15 @@ func _process(delta: float) -> void:
 
 
 func _play() -> void:
-	await _enter_room()
-	await _start_match()
-	await _trade()
-	await _drop_and_return()
+	if _role == "late":
+		await _until(func() -> bool: return FileAccess.file_exists(_folder.path_join("late.txt")), "the match to be going on")
+		await _enter_room()
+	else:
+		await _enter_room()
+		await _start_match()
+		await _trade()
+		await _drop_and_return()
+	await _receive_late()
 	await _finish()
 
 
@@ -64,11 +71,12 @@ func _enter_room() -> void:
 		DirAccess.rename_absolute(_folder.path_join("address.tmp"), _folder.path_join("address.txt"))
 	else:
 		menu.open_join_form()
-		menu.join.player_name.text = "Bia" if _role == "buyer" else "Caio"
+		menu.join.player_name.text = {"buyer": "Bia", "rival": "Caio"}.get(_role, "Davi")
 		await _until(func() -> bool: return FileAccess.file_exists(_folder.path_join("address.txt")), "address")
 		menu.join.address.text = FileAccess.get_file_as_string(_folder.path_join("address.txt"))
 		menu.join.main_key.pressed.emit()
-	await _until(func() -> bool: return _lobby().visible, "lobby")
+	# In the middle of a match there is no waiting room.
+	await _until(func() -> bool: return _match().visible if _role == "late" else _lobby().visible, "room")
 	_say("SEATED %d" % _data().me)
 
 
@@ -104,7 +112,7 @@ func _trade() -> void:
 	var screen := _match()
 	if _role == "buyer":
 		screen.open_dialog(&"trade", {"owner": _host_id(), "property": street})
-		screen.trade_dialog().cash.value = OFFER
+		screen.trade_dialog().cash.cents = OFFER
 		await _shot("offer")
 		screen.trade_dialog().submit.pressed.emit()
 	await _until(func() -> bool: return not _data().negotiations().is_empty(), "offer")
@@ -117,7 +125,7 @@ func _trade() -> void:
 		await _until(func() -> bool: return not screen.desk.is_quiet(), "keys")
 		screen.desk.main_button.pressed.emit()
 		await _until(func() -> bool: return screen.trade_dialog() != null, "cover dialog")
-		screen.trade_dialog().cash.value = HIGHER_OFFER
+		screen.trade_dialog().cash.cents = HIGHER_OFFER
 		screen.trade_dialog().submit.pressed.emit()
 	await _until(func() -> bool:
 		return _data().negotiations()[0]["offers"].size() == 2, "rival offer")
@@ -152,6 +160,19 @@ func _drop_and_return() -> void:
 	await _play_until(func() -> bool: return _turns >= target, "more turns")
 
 
+## Somebody arrives in the middle of the match, everybody sees them and their turn comes.
+func _receive_late() -> void:
+	if _role == "host":
+		_write("late.txt", "")
+	await _until(func() -> bool: return _data().view["players"].size() == _clients + 1, "who arrived late")
+	if _match().people.get_child_count() != _clients:
+		_fail("somebody is missing on the strip")
+	await _shot("late")
+	var newest: int = _data().view["players"][-1]["id"]
+	await _play_until(func() -> bool: return _data().turn() == newest, "the first turn of who arrived late")
+	_say("LATE %d" % newest)
+
+
 ## Nobody acts any more, so everyone reports the same state. Then the host closes the room.
 func _finish() -> void:
 	var view := _data().view
@@ -161,7 +182,7 @@ func _finish() -> void:
 	_write("done-%s" % _role, "")
 	if _role == "host":
 		await _until(func() -> bool:
-			return FileAccess.file_exists(_folder.path_join("done-buyer")) and (_clients < 3 or FileAccess.file_exists(_folder.path_join("done-rival"))), "others done")
+			return FileAccess.file_exists(_folder.path_join("done-buyer")) and FileAccess.file_exists(_folder.path_join("done-late")) and (_clients < 3 or FileAccess.file_exists(_folder.path_join("done-rival"))), "others done")
 		_match().open_dialog(&"leave", null)
 		await _until(func() -> bool: return main.get("question") != null, "question")
 		_find_solid(main.get("question") as Node, "Encerrar para todos").pressed.emit()
@@ -244,7 +265,7 @@ func _host_id() -> int:
 
 
 func _until(condition: Callable, what: String) -> void:
-	var deadline := Time.get_ticks_msec() + int(TIMEOUT_SECONDS * 1000.0)
+	var deadline := Time.get_ticks_msec() + int((LATE_SECONDS if _role == "late" else TIMEOUT_SECONDS) * 1000.0)
 	while not condition.call():
 		if Time.get_ticks_msec() > deadline:
 			_fail("timed out waiting for " + what)

@@ -54,8 +54,9 @@ func sell_building(property: int) -> void:
 	_client.play({"action": "sell_building", "property": property})
 
 
-func request_permit(property: int, neighbor: int, fee: int) -> void:
-	_client.play({"action": "request_permit", "property": property, "neighbor": neighbor, "fee": fee})
+## `passage` is `{"property", "visits"}`, free visits on top of the fee, or nothing.
+func request_permit(property: int, neighbor: int, fee: int, passage: Variant) -> void:
+	_client.play({"action": "request_permit", "property": property, "neighbor": neighbor, "fee": fee, "pass": passage})
 
 
 func answer_permit(request: int, accept: bool) -> void:
@@ -177,6 +178,11 @@ func set_goals(minutes: int, net_worth: int, neighborhoods: int) -> void:
 
 func start_match() -> void:
 	_client.room({"kind": "start_match"})
+
+
+## Whether to end the turn of who has been deciding for too long.
+func vote_skip(skip: bool) -> void:
+	_client.room({"kind": "vote_skip", "skip": skip})
 
 
 func vote_removal(player: int, remove: bool) -> void:

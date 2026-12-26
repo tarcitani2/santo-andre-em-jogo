@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://q7gu0ivwo13p"
-path.bptc="res://.godot/imported/pensar.png-4cf800d6c2053540830060079dd9705b.bptc.ctex"
+path="res://.godot/imported/pensar.png-4cf800d6c2053540830060079dd9705b.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/fichas/operario/pensar.png"
-dest_files=["res://.godot/imported/pensar.png-4cf800d6c2053540830060079dd9705b.bptc.ctex"]
+dest_files=["res://.godot/imported/pensar.png-4cf800d6c2053540830060079dd9705b.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -172,6 +172,8 @@ func refresh(data: MatchData, paused: bool) -> void:
 	var before := [main_button.word, second_button.word]
 	_choose_paper()
 	_choose_actions()
+	if _data.is_my_turn() and not _data.skip_vote().is_empty():
+		moment.hint("Você está demorando. Se todo mundo concordar, a mesa pula a sua vez.")
 	if [main_button.word, second_button.word] != before:
 		_quiet_until_ms = Time.get_ticks_msec() + QUIET_MS
 
@@ -343,11 +345,30 @@ func _write_deed_actions(property: int, holder: int, title: Dictionary) -> void:
 		return
 	if not (title.get("build_options", []) as Array).is_empty():
 		paper.button("Construir", "crane", wants.emit.bind(&"works", property), SolidKey.Tone.PAPER, may_manage)
+	elif not _data.is_company(property) and _data.level(property) < WorksDialog.MOST:
+		paper.remark("Para construir, pare aqui de novo. Só uma obra por vez de jogar.")
+	# One signature covers every street of the same neighbour, so each one is asked once.
+	var asked: Array[int] = []
 	for neighbor: int in title.get("missing_permits", []):
+		var signer := _data.owner_of(neighbor)
+		if signer in asked:
+			continue
+		asked.append(signer)
+		if _is_waiting_for(signer, property):
+			paper.remark("Licença pedida. %s ainda não respondeu." % _data.player_name(signer))
+			continue
 		paper.button("Pedir licença a %s" % _data.player_name(_data.owner_of(neighbor)), "doc", wants.emit.bind(&"permit", {"property": property, "neighbor": neighbor}))
 	if title.get("sell_value") != null:
 		paper.button("Vender um nível por %s" % GameClient.short_money(title["sell_value"]), "rate_down", orders.sell_building.bind(property), SolidKey.Tone.PAPER, _data.is_my_turn() and not _paused)
 	paper.button("Anunciar venda", "megaphone", wants.emit.bind(&"sale", property), SolidKey.Tone.PAPER, not _paused)
+
+
+## Whether that neighbour already has a request of mine about this street.
+func _is_waiting_for(signer: int, property: int) -> bool:
+	for request: Dictionary in _data.view.get("permit_requests", []):
+		if int(request["property"]) == property and _data.owner_of(int(request["neighbor"])) == signer:
+			return true
+	return false
 
 
 ## The contract everybody reads. Bids keep their order, so nothing moves under the mouse.
@@ -371,7 +392,7 @@ func _write_deal(item: Dictionary) -> void:
 	if kind == "deciding" and not i_own:
 		paper.write("%s escolhe com quem fechar." % owner_name, &"Small")
 	if kind == "open" and int(stage["awaiting"]) == _data.me:
-		paper.remark("Aceitar abre 10 segundos para os outros cobrirem.")
+		paper.remark("Aceitar abre 20 segundos para os outros cobrirem.")
 		paper.button("Aceitar", "check", orders.accept_offer.bind(item), SolidKey.Tone.GOLD, not _paused)
 		paper.button("Contrapor", "sync", wants.emit.bind(&"counter", item), SolidKey.Tone.PAPER, not _paused)
 		paper.button("Recusar", "back", orders.close_offer.bind(item), SolidKey.Tone.PAPER, not _paused)
@@ -458,12 +479,14 @@ func _offer_debt_actions() -> void:
 		second_button.disabled = _paused or missing <= 0
 	elif _data.debt_creditor() == _data.me and debt.get("proposed_installments") != null:
 		_set_actions("Aceitar parcelas", "check", orders.answer_installments.bind(true), "Não aceito", "back", orders.answer_installments.bind(false))
-	else:
+	elif not _offer_skip():
 		moment.hint("%s precisa resolver uma dívida." % _data.player_name(_data.turn()))
 
 
 func _offer_turn_actions() -> void:
 	if not _data.is_my_turn():
+		if _offer_skip():
+			return
 		moment.hint("Vez de %s. Dá para negociar enquanto isso." % _data.player_name(_data.turn()))
 		return
 	if _paused:
@@ -486,10 +509,29 @@ func _offer_turn_actions() -> void:
 			else:
 				moment.hint("Preço exato:\n%s" % GameClient.format_money(price))
 		"awaiting_end_turn":
-			_set_actions("Encerrar turno", "check", orders.end_turn)
+			var street := _data.street_to_build()
+			if street == MatchData.NOBODY:
+				_set_actions("Encerrar turno", "check", orders.end_turn)
+			else:
+				_set_actions("Encerrar turno", "check", orders.end_turn, "Construir", "crane", wants.emit.bind(&"works", street))
 		"awaiting_discard":
 			moment.hint("Sua mão passou do limite.")
 			_set_actions("Escolher descarte", "cards", wants.emit.bind(&"hand", null))
+
+
+## Somebody has been thinking for minutes and the others may move on. Returns whether they may.
+func _offer_skip() -> bool:
+	var vote := _data.skip_vote()
+	if vote.is_empty() or _paused or _data.is_bankrupt(_data.me):
+		return false
+	var voted: Array = vote["voted"]
+	moment.hint("%s está demorando. %d de %d já querem pular a vez." % [_data.player_name(int(vote["player"])), voted.size(), int(vote["needed"])])
+	if voted.any(func(id: Variant) -> bool: return int(id) == _data.me):
+		_set_actions("", "", Callable(), "Deixa pensar", "back", orders.vote_skip.bind(false))
+	else:
+		_set_actions("Pular a vez", "right", orders.vote_skip.bind(true))
+		main_button.tone = SolidKey.Tone.RED
+	return true
 
 
 func _set_actions(main_text := "", main_icon := "", main := Callable(), second_text := "", second_icon := "", second := Callable()) -> void:

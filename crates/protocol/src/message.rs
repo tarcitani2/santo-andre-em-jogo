@@ -55,6 +55,10 @@ pub enum RoomCommand {
         player: PlayerId,
         remove: bool,
     },
+    /// Whether to end the turn of somebody who has been deciding for too long.
+    VoteSkip {
+        skip: bool,
+    },
     CloseRoom,
     Leave,
     /// Arranges the table. All the steps work or nothing changes. Refused outside a room
@@ -159,6 +163,16 @@ pub struct RoomView {
     pub pause: Option<PauseView>,
     /// Players away for long enough to be voted out.
     pub removal_votes: Vec<RemovalVoteView>,
+    /// Present while the table may end the turn of somebody who does not decide.
+    pub skip_vote: Option<SkipVoteView>,
+}
+
+/// Everybody else in the match, and still connected, has to agree.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SkipVoteView {
+    pub player: PlayerId,
+    pub voted: Vec<PlayerId>,
+    pub needed: u8,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -194,6 +208,8 @@ pub struct MatchStart {
     /// What the bank pays to whoever goes past the start.
     pub salary: Money,
     pub revision: u64,
+    /// Holiday whose cards are in the decks.
+    pub season: Option<String>,
     pub view: PlayerView,
 }
 

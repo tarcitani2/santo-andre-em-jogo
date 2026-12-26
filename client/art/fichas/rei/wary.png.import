@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://clhdthwmjdq3h"
-path.bptc="res://.godot/imported/wary.png-aad5ce60ea2c91c0dc156fd242117a8f.bptc.ctex"
+path="res://.godot/imported/wary.png-aad5ce60ea2c91c0dc156fd242117a8f.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/fichas/rei/wary.png"
-dest_files=["res://.godot/imported/wary.png-aad5ce60ea2c91c0dc156fd242117a8f.bptc.ctex"]
+dest_files=["res://.godot/imported/wary.png-aad5ce60ea2c91c0dc156fd242117a8f.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

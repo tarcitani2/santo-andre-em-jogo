@@ -23,8 +23,8 @@ Gerada por `.\dev.cmd docs -Update`.
 <!-- modules:start -->
 | Tema | Arquivos |
 |---|---|
-| `memory/modules/architecture.md`: Camadas, dependências entre crates, comandos e distribuição | `Cargo.toml`, `scripts/`, `installer/` |
-| `memory/modules/contracts.md`: Oferta pública, contraproposta, janela de 10 s e decisão final do dono | `crates/contracts/`, `crates/gameplay/src/game/negotiation.rs` |
+| `memory/modules/architecture.md`: Camadas, dependências entre crates, comandos e distribuição | `Cargo.toml`, `scripts/`, `installer/`, `crates/updater/` |
+| `memory/modules/contracts.md`: Oferta pública, contraproposta, janela de 20 s e decisão final do dono | `crates/contracts/`, `crates/gameplay/src/game/negotiation.rs` |
 | `memory/modules/economy.md`: Dinheiro em centavos, livro-caixa atômico, cotação e aluguel | `crates/domain/src/money.rs`, `crates/economy/`, `data/economy/` |
 | `memory/modules/gameplay.md`: Tabuleiro, turnos, dívida, falência, condições de vitória, visão privada, piloto e simulação | `crates/gameplay/`, `crates/domain/src/dice.rs`, `data/board/` |
 | `memory/modules/interface.md`: Telas, HUD, tabuleiro 3D, personagens, ponte GDExtension e textos em português | `client/`, `crates/godot-bridge/`, `tools/` |

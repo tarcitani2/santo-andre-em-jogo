@@ -62,8 +62,8 @@ impl Room {
     pub fn new(config: ServerConfig, content: Content, entropy: Entropy) -> Self {
         Self {
             goals: content.rules.default_goals,
+            content: Arc::new(in_todays_season(content, &config)),
             config,
-            content: Arc::new(content),
             entropy,
             seats: Vec::new(),
             host: None,
@@ -99,7 +99,9 @@ impl Room {
                     host_token,
                     character,
                 };
-                self.join(link, &newcomer)?
+                let me = self.join(link, &newcomer)?;
+                self.join_match(me, now)?;
+                me
             }
             Entry::Resume { session_token } => self.resume(link, &session_token, now)?,
         };
@@ -165,6 +167,7 @@ impl Room {
             RoomCommand::VoteRemoval { player, remove } => {
                 self.vote_removal(me, player, remove, now).map_err(code)
             }
+            RoomCommand::VoteSkip { skip } => self.vote_skip(me, skip, now).map_err(code),
             RoomCommand::SetGoals { goals } => self.set_goals(me, goals, now),
             RoomCommand::StartMatch => self.start_match(me, now),
             RoomCommand::Dev { steps } => self.run_dev(me, steps, now),
@@ -202,6 +205,7 @@ impl Room {
                 .collect(),
             pause: self.pause_view(now),
             removal_votes: self.vote_views(now),
+            skip_vote: self.skip_view(now),
         }
     }
 
@@ -249,6 +253,17 @@ impl Room {
     fn seat_mut(&mut self, id: PlayerId) -> Option<&mut Seat> {
         self.seats.iter_mut().find(|seat| seat.id == id)
     }
+}
+
+/// The cards of the holiday of today join the decks, if there is one. The developer mode has
+/// them all at hand.
+fn in_todays_season(content: Content, config: &ServerConfig) -> Content {
+    if config.dev {
+        return content.in_every_season();
+    }
+    let season = config.today.and_then(|today| content.season_on(today));
+    let special = season.and_then(|code| content.in_season(code).ok());
+    special.unwrap_or(content)
 }
 
 fn code(error: RoomError) -> &'static str {

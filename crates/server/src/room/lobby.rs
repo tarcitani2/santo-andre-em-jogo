@@ -36,9 +36,6 @@ impl Room {
             return Err(RoomError::WrongPassword);
         }
         let name = clean_name(&newcomer.name)?;
-        if self.play.is_some() {
-            return Err(RoomError::MatchInProgress);
-        }
         if self.seats.len() >= usize::from(self.config.max_players) {
             return Err(RoomError::RoomFull);
         }
@@ -51,7 +48,7 @@ impl Room {
         }
         let id = (0..self.config.max_players)
             .map(PlayerId)
-            .find(|&id| self.seats.iter().all(|seat| seat.id != id))
+            .find(|&id| self.seats.iter().all(|seat| seat.id != id) && !self.has_played(id))
             .ok_or(RoomError::RoomFull)?;
         let character = newcomer
             .character

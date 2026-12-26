@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cpj871u2q8x2u"
-path.bptc="res://.godot/imported/profile.png-3421fbda3906a14ab3eae7e53668f64b.bptc.ctex"
+path="res://.godot/imported/profile.png-3421fbda3906a14ab3eae7e53668f64b.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/fichas/madame/profile.png"
-dest_files=["res://.godot/imported/profile.png-3421fbda3906a14ab3eae7e53668f64b.bptc.ctex"]
+dest_files=["res://.godot/imported/profile.png-3421fbda3906a14ab3eae7e53668f64b.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

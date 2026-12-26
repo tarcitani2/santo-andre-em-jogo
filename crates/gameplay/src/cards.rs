@@ -147,21 +147,18 @@ impl ChanceCards {
     pub fn from_json(json: &str) -> Result<Self, String> {
         let cards: Vec<ChanceCard> =
             serde_json::from_str(json).map_err(|error| error.to_string())?;
-        let codes: BTreeSet<_> = cards.iter().map(|card| &card.code).collect();
-        if codes.len() != cards.len() {
-            return Err("two cards have the same code".into());
-        }
-        for card in &cards {
-            let street = match card.kind {
-                CardKind::Sabotage(SabotageEffect::Street(effect))
-                | CardKind::Advantage(AdvantageEffect::Street(effect)) => Some(effect),
-                _ => None,
-            };
-            if card.copies == 0 || street.is_some_and(|effect| effect.rounds == 0) {
-                return Err(format!("{} would never have any effect", card.code));
-            }
-        }
+        check_cards(&cards)?;
         Ok(Self(cards))
+    }
+
+    /// The same deck and then these cards, so the first ones keep their identifiers.
+    #[must_use]
+    pub fn with(&self, extra: &[ChanceCard]) -> Self {
+        Self([&self.0, extra].concat())
+    }
+
+    pub fn codes(&self) -> impl Iterator<Item = &str> {
+        self.0.iter().map(|card| card.code.as_str())
     }
 
     /// Every copy, once.
@@ -178,6 +175,24 @@ impl ChanceCards {
             .flat_map(|card| std::iter::repeat_n(card, card.copies.into()));
         copies.nth(usize::try_from(id.0).ok()?)
     }
+}
+
+pub(crate) fn check_cards(cards: &[ChanceCard]) -> Result<(), String> {
+    let codes: BTreeSet<_> = cards.iter().map(|card| &card.code).collect();
+    if codes.len() != cards.len() {
+        return Err("two cards have the same code".into());
+    }
+    for card in cards {
+        let street = match card.kind {
+            CardKind::Sabotage(SabotageEffect::Street(effect))
+            | CardKind::Advantage(AdvantageEffect::Street(effect)) => Some(effect),
+            _ => None,
+        };
+        if card.copies == 0 || street.is_some_and(|effect| effect.rounds == 0) {
+            return Err(format!("{} would never have any effect", card.code));
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

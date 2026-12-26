@@ -36,23 +36,27 @@ function Write-Notices {
 }
 
 # Other files, such as packs of art, may live in dist\ too: only what this script makes is removed.
-foreach ($old in 'game', '*-instalador.exe', 'export.*', 'licenses.*') { Remove-Item (Join-Path $dist $old) -Recurse -Force -ErrorAction SilentlyContinue }
+foreach ($old in 'game', '*-instalador.exe', 'export.*', 'licenses.*', 'update.*', '*.pedacos', 'atualizacao.json') { Remove-Item (Join-Path $dist $old) -Recurse -Force -ErrorAction SilentlyContinue }
 New-Item -ItemType Directory -Force $game, $ClientBin | Out-Null
 
 Write-Step 'Compilando em modo release'
-Invoke-Checked 'cargo' @('build', '--locked', '--release', '-p', 'sa-server', '-p', 'sa-godot-bridge')
+Invoke-Checked 'cargo' @('build', '--locked', '--release', '-p', 'sa-server', '-p', 'sa-godot-bridge', '-p', 'sa-updater')
 Copy-Item (Join-Path $RepoRoot "target\release\$BridgeDllName"), (Join-Path $RepoRoot "target\release\$ServerExeName") $ClientBin -Force
 
 Write-Step 'Exportando o jogo'
 Import-GodotProject
 Invoke-Godot @('--headless', '--path', "`"$ClientDir`"", '--export-release', 'Windows', "`"$game\SantoAndreEmJogo.exe`"") 'export'
 Copy-Item (Join-Path $ClientBin $ServerExeName) $game
+Copy-Item (Join-Path $RepoRoot 'target\release\santo-andre-atualizador.exe') $game
 Copy-Item (Join-Path $RepoRoot 'LICENSE') (Join-Path $game 'LICENSE.txt')
 Copy-Item (Join-Path $RepoRoot 'docs\networking\guia-do-anfitriao.md') (Join-Path $game 'GUIA-DE-REDE.txt')
 Write-Notices (Join-Path $game 'LICENCAS-DE-TERCEIROS.txt')
-foreach ($name in 'SantoAndreEmJogo.exe', 'SantoAndreEmJogo.pck', $BridgeDllName, $ServerExeName) {
+foreach ($name in 'SantoAndreEmJogo.exe', 'SantoAndreEmJogo.pck', $BridgeDllName, $ServerExeName, 'santo-andre-atualizador.exe') {
     if (-not (Test-Path (Join-Path $game $name))) { throw "Faltou $name na exportacao" }
 }
+
+Write-Step 'Cortando os pedacos da atualizacao'
+Invoke-Godot @('--headless', '--path', "`"$ClientDir`"", '--script', "`"$RepoRoot\tools\build_update.gd`"", '--', "`"$game`"", $version, "`"$dist`"") 'update'
 
 Write-Step 'Gerando o instalador'
 Invoke-Checked $makensis @('/V2', '/INPUTCHARSET', 'UTF8', "/DVERSION=$version", "/DSOURCE=$game", "/DOUTPUT=$dist\SantoAndreEmJogo-$version-instalador.exe", (Join-Path $RepoRoot 'installer\installer.nsi'))

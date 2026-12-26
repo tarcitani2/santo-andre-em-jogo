@@ -98,9 +98,15 @@ pub struct Rules {
     pub jail: JailRules,
     /// Most of the rent of a property that its owner may promise to others.
     pub max_shares: BasisPoints,
+    /// What the bank gives for the properties of somebody bankrupt, as a share of their quote.
+    pub estate_sale: BasisPoints,
     /// Cards a player may keep. One more has to be discarded at once.
     pub hand_limit: u8,
     pub intervention_window_ms: u64,
+    /// What is left, at least, after each cover.
+    pub answer_window_ms: u64,
+    /// How much all the covers together may add to one window.
+    pub max_extension_ms: u64,
     /// Time to block a sabotage.
     pub reaction_window_ms: u64,
     /// Goals of a new room, until the host chooses others.

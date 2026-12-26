@@ -52,6 +52,7 @@ fn secured_loan() -> (Game, PropertyId) {
 #[test]
 fn the_bank_lends_up_to_a_share_of_the_net_worth() {
     let mut game = table();
+    game.set_cash(ANA, 2_500_000);
     let limit = game.credit(ANA).limit;
     let borrow = |amount, installments| GameCommand::Borrow {
         amount,
@@ -508,4 +509,91 @@ fn the_offers_of_the_bank_are_exactly_what_it_charges() {
     game.set_cash(ANA, 0);
     let broke = game.credit(ANA);
     assert!(broke.limit.is_zero() && broke.offers.is_empty());
+}
+
+#[test]
+fn the_estate_of_the_bankrupt_pays_every_creditor_in_proportion() {
+    let mut game = table();
+    let home = street(3, 0);
+    game.give(ANA, &[home]);
+    let lend = |lender, principal| GameCommand::ProposeLoan {
+        lender,
+        borrower: ANA,
+        principal,
+        installments: 2,
+        installment: principal,
+        collateral: None,
+    };
+    for (lender, principal) in [(BIA, money(100_000)), (CAIO, money(300_000))] {
+        game.run(lender, lend(lender, principal)).unwrap();
+        let proposal = game.loan_proposals[0].id;
+        let accept = GameCommand::AnswerLoan {
+            proposal,
+            accept: true,
+        };
+        game.run(ANA, accept).unwrap();
+    }
+    game.set_cash(ANA, 10_000);
+    let before = [BIA, CAIO].map(|id| game.balance(id));
+    let raised = money(10_000)
+        .checked_add(
+            game.quote(home)
+                .scale(game.content.rules.estate_sale)
+                .unwrap(),
+        )
+        .unwrap();
+
+    // The tax is what finally breaks Ana: three creditors, the bank among them.
+    let tax = game.content.board.spaces.len() - 1;
+    game.land(tax);
+    let Phase::AwaitingPayment { debt } = game.phase else {
+        panic!("Ana should owe the tax");
+    };
+    let events = game.run(ANA, GameCommand::DeclareBankruptcy).unwrap();
+    let total = debt.amount.cents() + money(800_000).cents();
+    let part = |owed: Money| {
+        let cents = i128::from(owed.cents()) * i128::from(raised.cents()) / i128::from(total);
+        Money::from_cents(i64::try_from(cents).unwrap()).unwrap()
+    };
+    let paid = |creditor, owed| GameEvent::EstatePaid {
+        player: ANA,
+        creditor,
+        amount: part(owed),
+    };
+    assert_eq!(events[0], GameEvent::PlayerBankrupt { player: ANA });
+    assert_eq!(
+        events[1..4],
+        [
+            paid(None, debt.amount),
+            paid(Some(BIA), money(200_000)),
+            paid(Some(CAIO), money(600_000)),
+        ]
+    );
+    let after = [BIA, CAIO].map(|id| game.balance(id));
+    assert_eq!(
+        after[0],
+        before[0].checked_add(part(money(200_000))).unwrap()
+    );
+    assert_eq!(
+        after[1],
+        before[1].checked_add(part(money(600_000))).unwrap()
+    );
+    assert_eq!(game.title(home).unwrap().owner, None);
+    assert!(game.loans.is_empty());
+}
+
+#[test]
+fn an_estate_worth_more_than_the_debts_pays_them_in_full_and_no_more() {
+    let mut game = table();
+    let [cheap, dear] = [street(0, 0), street(7, 2)];
+    game.give(ANA, &[dear]);
+    game.give(BIA, &[cheap]);
+    game.set_cash(ANA, 0);
+    let before = game.balance(BIA);
+    game.visit(cheap);
+    let Phase::AwaitingPayment { debt } = game.phase else {
+        panic!("Ana should owe the rent");
+    };
+    game.run(ANA, GameCommand::DeclareBankruptcy).unwrap();
+    assert_eq!(game.balance(BIA), before.checked_add(debt.amount).unwrap());
 }

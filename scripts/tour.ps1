@@ -4,7 +4,9 @@ param(
     # Opens a real window and saves one picture of each stop to target\tour.
     [switch]$Windowed,
     [string]$Size = '1280x720',
-    [ValidateSet('', 'situacoes', 'animacoes', 'janelas', 'telas', 'elenco', 'segredo', 'epocas', 'painel')][string]$Part = ''
+    [ValidateSet('', 'situacoes', 'animacoes', 'janelas', 'telas', 'elenco', 'segredo', 'epocas', 'painel')][string]$Part = '',
+    # Only the stops whose name has one of these, separated by commas.
+    [string]$Only = ''
 )
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
 
@@ -15,6 +17,7 @@ New-Item -ItemType Directory -Force $folder | Out-Null
 $arguments = @('--path', "`"$ClientDir`"")
 if ($Windowed) { $arguments += @('--disable-vsync', '--resolution', $Size) } else { $arguments += '--headless' }
 $arguments += @('--', "`"--dev-tour=$folder`"", "--dev-tour-part=$Part")
+if ($Only) { $arguments += "`"--dev-tour-only=$Only`"" }
 $process = Start-Process (Get-GodotExe) $arguments -PassThru -NoNewWindow `
     -RedirectStandardOutput "$folder\tour.log" -RedirectStandardError "$folder\tour.err"
 $null = $process.Handle  # Keeps the exit code available after the process ends.

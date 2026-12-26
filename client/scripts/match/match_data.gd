@@ -15,13 +15,16 @@ var view: Dictionary = {}
 var property_spaces: Array = []
 ## What the bank pays to whoever goes past the start.
 var salary := 0
-
+## Holiday whose cards are in the decks, or empty.
+var season := ""
 
 
 func start(match_start: Dictionary) -> void:
 	board = match_start["board"]
 	property_spaces = match_start["property_spaces"]
 	salary = match_start["salary"]
+	var holiday: Variant = match_start.get("season")
+	season = "" if holiday == null else String(holiday)
 	view = match_start["view"]
 
 
@@ -62,6 +65,13 @@ func player_color(id: int) -> Color:
 ## What the acting needs to put somebody on the scene.
 func person(id: int) -> Dictionary:
 	return {"id": id, "name": player_name(id), "character": character(id), "color": player_color(id)}
+
+
+## The vote to move on without somebody who takes too long: who, who already agreed and how many
+## have to. Empty while nobody does.
+func skip_vote() -> Dictionary:
+	var vote: Variant = room.get("skip_vote")
+	return {} if vote == null else vote
 
 
 func is_connected_now(id: int) -> bool:
@@ -141,6 +151,12 @@ func title(property: int) -> Dictionary:
 
 func owner_of(property: int) -> int:
 	return _id(title(property)["owner"])
+
+
+## My streets under my feet where one more level may be raised right now.
+func street_to_build() -> int:
+	var here := property_at(int(player(me).get("position", 0)))
+	return here if here != NOBODY and not (title(here).get("build_options", []) as Array).is_empty() else NOBODY
 
 
 func quote(property: int) -> int:

@@ -91,6 +91,11 @@ impl WorksRisk {
 
 pub(crate) fn read_events(json: &str, board: &Board) -> Result<Vec<CityEvent>, String> {
     let events: Vec<CityEvent> = serde_json::from_str(json).map_err(|error| error.to_string())?;
+    check_events(&events, board)?;
+    Ok(events)
+}
+
+pub(crate) fn check_events(events: &[CityEvent], board: &Board) -> Result<(), String> {
     let codes: BTreeSet<_> = events.iter().map(|event| &event.code).collect();
     if codes.len() != events.len() {
         return Err("two events have the same code".into());
@@ -101,7 +106,7 @@ pub(crate) fn read_events(json: &str, board: &Board) -> Result<Vec<CityEvent>, S
         weather,
         duration,
         effect,
-    } in &events
+    } in events
     {
         if *copies == 0 || *duration == (Duration::Passing { rounds: 0 }) {
             return Err(format!("{code} would never happen"));
@@ -115,7 +120,7 @@ pub(crate) fn read_events(json: &str, board: &Board) -> Result<Vec<CityEvent>, S
             return Err(format!("{code} points to unknown neighborhood {id}"));
         }
     }
-    Ok(events)
+    Ok(())
 }
 
 #[cfg(test)]

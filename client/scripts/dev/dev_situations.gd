@@ -13,7 +13,7 @@ const CAIO := 2
 const MAX := 3
 const EDU := 4
 const FE := 5
-const WINDOW_MS := 10_000
+const WINDOW_MS := 20_000
 const THOUSAND := DevSteps.CENTS_PER_THOUSAND
 
 
@@ -52,7 +52,12 @@ static func all() -> Dictionary[String, Array]:
 			Situation.new("Pagar aluguel", "Paro numa rua da Bia.", _town(), [DevSteps.land(26)]),
 			Situation.new("Comprar na Vila Assunção", "Paro na Baependi, ao lado da Visconde de Mauá.", [DevSteps.restart(), DevSteps.become(ME)], [DevSteps.land(30)]),
 			Situation.new("Receber aluguel", "Bia para numa rua minha.", _town([DevSteps.turn(BIA)]), [DevSteps.land(9)]),
-			Situation.new("Construir", "Janela de obras com os quatro tipos.", _town(), [], &"works", 9),
+			Situation.new("Construir", "Parei de novo numa rua minha: janela de obras.", _town([DevSteps.land(11)]), [], &"works", 9),
+			Situation.new("Parei na minha rua", "A tecla de construir aparece embaixo do tabuleiro.", _town(), [DevSteps.land(11)]),
+			Situation.new("Cair no imposto", "Faz o L.", _town(), [DevSteps.land(39)]),
+			Situation.new("Mesa com oito", "Todo mundo na tela, ninguém em cima de ninguém.", [DevSteps.restart(8), DevSteps.become(ME)]),
+			Situation.new("Negociar com oito", "Sete pessoas para escolher.", _crowd(), [], &"trade", {}),
+			Situation.new("Demorou demais", "Três minutos depois, posso votar para pular a Bia.", _town([DevSteps.turn(BIA)]), [DevSteps.skip(180_000)]),
 			Situation.new("Ler uma rua minha", "A folha mais cheia: licença, obra e venda.", _town([DevSteps.works(16, 1)]), [], READ, 16),
 			Situation.new("Obras de todo tipo", "Os quatro tipos, do primeiro ao último nível.", _town(_skyline())),
 			Situation.new("Descartar carta", "Quatro cartas na mão.", _town([DevSteps.card(ME, "passe_livre")]), [DevSteps.draw("habeas_corpus")], &"hand"),
@@ -60,7 +65,7 @@ static func all() -> Dictionary[String, Array]:
 		],
 		"Negócios": [
 			Situation.new("Proposta para mim", "Bia quer a Mato Grosso.", _town(), [_offer(BIA, ME, 16, 700)]),
-			Situation.new("Alguém paga mais?", "Relógio de 10 s. Posso cobrir.", _town([_offer(BIA, CAIO, 11, 500)]), [_accept(CAIO)]),
+			Situation.new("Alguém paga mais?", "Relógio de 20 s. Posso cobrir.", _town([_offer(BIA, CAIO, 11, 500)]), [_accept(CAIO)]),
 			Situation.new("Cobriram a minha oferta", "Fernanda passa na minha frente.", _town([_offer(ME, CAIO, 12, 500), _accept(CAIO)]), [_cover(FE, 12, 800)]),
 			Situation.new("Escolher com quem fechar", "O relógio acabou com duas ofertas.", _town(_disputed()), []),
 			Situation.new("Negócio fechado", "O relógio acaba e a rua muda de dono.", _town([_offer(ME, CAIO, 12, 500), _accept(CAIO)]), [DevSteps.skip(WINDOW_MS)]),
@@ -116,6 +121,14 @@ static func _town(more: Array = []) -> Array:
 	return steps + more
 
 
+## Eight people, each one with a street.
+static func _crowd() -> Array:
+	var steps: Array = [DevSteps.restart(8), DevSteps.become(ME)]
+	for player: int in 8:
+		steps.append(DevSteps.owner(player + 7, player))
+	return steps
+
+
 static func _skyline() -> Array:
 	var steps: Array = []
 	var streets := [0, 1, 2, 3, 4, 5, 13, 14, 15, 21, 22, 23]
@@ -155,7 +168,7 @@ static func _inbox() -> Array:
 		_offer(BIA, ME, 16, 700),
 		DevSteps.play(CAIO, "publish_sale", {"terms": _deal(11, 500)}),
 		DevSteps.owner(15, FE),
-		DevSteps.play(FE, "request_permit", {"property": 15, "neighbor": 16, "fee": 50 * THOUSAND}),
+		DevSteps.play(FE, "request_permit", {"property": 15, "neighbor": 16, "fee": 50 * THOUSAND, "pass": {"property": 15, "visits": 2}}),
 		_lend(MAX, MAX, ME, 9),
 	]
 

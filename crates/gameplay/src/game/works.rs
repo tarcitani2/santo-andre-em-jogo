@@ -34,7 +34,7 @@ impl Game {
         )?;
         let level = current.map_or(1, |building| building.level + 1);
         self.title_mut(property)?.building = Some(Building { kind, level });
-        self.built_this_turn.insert(property);
+        self.has_built = true;
         events.push(GameEvent::BuildingRaised {
             player: actor,
             property,
@@ -85,9 +85,14 @@ impl Game {
         if self.balance(request.from) < request.fee {
             return Err(MoneyError::Insufficient.into());
         }
-        // Asking the same neighbour again replaces the previous request.
-        self.permit_requests
-            .retain(|item| (item.property, item.neighbor) != (request.property, request.neighbor));
+        // One signature covers everything the neighbour has there, so asking the same person again
+        // replaces the previous request, whatever the street it named.
+        let signer = self.owner_of(request.neighbor);
+        let mut waiting = std::mem::take(&mut self.permit_requests);
+        waiting.retain(|item| {
+            item.property != request.property || self.owner_of(item.neighbor) != signer
+        });
+        self.permit_requests = waiting;
         let mine = self
             .permit_requests
             .iter()
@@ -134,6 +139,13 @@ impl Game {
                 .filter(|&street| self.check_owner(actor, street).is_ok())
                 .collect();
             self.title_mut(request.property)?.permits.extend(covered);
+            if let Some(pass) = request.pass {
+                let passes = &mut self.title_mut(pass.property)?.passes;
+                let visits = passes.entry(actor).or_default();
+                *visits = visits.saturating_add(pass.visits);
+                // Whoever wanted that street did not know about the new guest.
+                self.void_offers_about(pass.property, events);
+            }
         }
         events.push(GameEvent::PermitAnswered {
             request: id,
@@ -174,8 +186,11 @@ impl Game {
         if level >= self.content.rules.works.max_level {
             return Err(RuleError::MaxLevel);
         }
-        if self.built_this_turn.contains(&property) {
+        if self.has_built {
             return Err(RuleError::AlreadyBuilt);
+        }
+        if !self.is_visiting(property) {
+            return Err(RuleError::NotOnTheStreet);
         }
         if self.is_halted(property) {
             return Err(RuleError::WorksHalted);
@@ -184,6 +199,12 @@ impl Game {
             return Err(RuleError::MissingPermit);
         }
         Ok(())
+    }
+
+    /// Whether the player in turn stopped, in this turn, on a street that was already theirs.
+    /// The visit that buys a street never counts, nor does standing there since another turn.
+    fn is_visiting(&self, property: PropertyId) -> bool {
+        self.visiting == Some(property)
     }
 
     /// Every level this player could add here now, with exact numbers to confirm.
@@ -278,8 +299,16 @@ impl Game {
         }
     }
 
-    /// The neighbour must be someone else's street that has not signed yet.
+    /// The neighbour must be someone else's street that has not signed yet, and whoever asks must
+    /// still be able to give what was offered.
     fn check_permit_request(&self, request: &PermitRequest) -> Result<(), RuleError> {
+        if let Some(pass) = request.pass {
+            if pass.visits == 0 {
+                return Err(RuleError::InvalidAmount);
+            }
+            self.check_owner(request.from, pass.property)?;
+            self.check_unmortgaged(pass.property)?;
+        }
         let title = self.title(request.property)?;
         let owner = self.title(request.neighbor)?.owner;
         let is_neighbor = self

@@ -53,8 +53,11 @@ static func _permit(modal: Modal, data: MatchData, orders: Orders, request: Dict
 		keys = [
 			["Negar", "back", modal.then(orders.answer_permit.bind(id, false))],
 			["Dar licença para sempre", "check", modal.then(orders.answer_permit.bind(id, true)), SolidKey.Tone.GOLD]]
+	var worth: Array = data.describe_side({"cash": request["fee"], "passes": [] if request.get("pass") == null else [request["pass"]]})
+	if worth.is_empty():
+		worth = ["de graça"]
 	_card(modal, "Licença", Palette.SIGNED, data.character(request["from"]),
-		data.property_short(request["property"]), "%s quer construir aqui" % data.you_or_name(request["from"]), [GameClient.format_money(request["fee"])], keys)
+		data.property_short(request["property"]), "%s quer construir aqui" % data.you_or_name(request["from"]), worth, keys)
 
 
 static func _loan(modal: Modal, data: MatchData, orders: Orders, loan: Dictionary) -> void:

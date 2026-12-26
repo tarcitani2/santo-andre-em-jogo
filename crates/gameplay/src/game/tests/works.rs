@@ -1,4 +1,4 @@
-use sa_contracts::Terms;
+use sa_contracts::{Pass, Terms};
 use sa_domain::{MoneyError, RequestId};
 
 use super::*;
@@ -15,6 +15,7 @@ const fn ask(property: PropertyId, neighbor: PropertyId, fee: Money) -> GameComm
         property,
         neighbor,
         fee,
+        pass: None,
     }
 }
 
@@ -32,7 +33,7 @@ fn sell_to(game: &mut Game, owner: PlayerId, buyer: PlayerId, property: Property
         },
     )
     .unwrap();
-    game.advance(LogicalTime(10_000));
+    game.advance(LogicalTime(20_000));
     assert_eq!(game.title(property).unwrap().owner, Some(buyer));
 }
 
@@ -49,6 +50,7 @@ fn divided() -> (Game, [PropertyId; 3]) {
 #[test]
 fn t03_works_need_the_permit_of_every_other_owner() {
     let (mut game, [mine, bias, caios]) = divided();
+    game.visit(mine);
     assert_eq!(
         game.run(ANA, build(mine, HOME)),
         Err(RuleError::MissingPermit.into())
@@ -126,10 +128,11 @@ fn t04_a_permit_survives_the_sale_of_both_streets() {
     )
     .unwrap();
     sell_to(&mut game, BIA, CAIO, bias);
+    game.visit(mine);
     assert!(game.check_build(ANA, mine).is_ok());
     // The permit belongs to the land, so the next owner can build too.
     sell_to(&mut game, ANA, BIA, mine);
-    assert!(game.check_build(BIA, mine).is_ok());
+    assert_eq!(game.missing_permits(BIA, mine).next(), None);
 }
 
 #[test]
@@ -137,10 +140,12 @@ fn land_of_the_bank_forbids_nothing_and_one_signature_covers_all_streets_of_an_o
     let mut game = table();
     let [mine, bias, also_bias] = [street(0, 0), street(0, 1), street(0, 2)];
     game.give(ANA, &[mine]);
+    game.visit(mine);
     assert!(game.check_build(ANA, mine).is_ok());
     game.give(BIA, &[bias, also_bias]);
-    game.run(ANA, ask(mine, bias, Money::ZERO)).unwrap();
+    game.run(ANA, ask(mine, bias, money(5))).unwrap();
     game.run(ANA, ask(mine, also_bias, Money::ZERO)).unwrap();
+    assert_eq!(game.permit_requests.len(), 1, "one request for each person");
     let request = game.permit_requests[0].id;
     let events = game
         .run(
@@ -151,16 +156,42 @@ fn land_of_the_bank_forbids_nothing_and_one_signature_covers_all_streets_of_an_o
             },
         )
         .unwrap();
-    assert!(matches!(
-        events[..],
-        [
-            GameEvent::PermitAnswered { .. },
-            GameEvent::PermitExpired { .. }
-        ]
-    ));
+    assert!(matches!(events[..], [GameEvent::PermitAnswered { .. }]));
     assert!(game.check_build(ANA, mine).is_ok());
     let needless = game.run(ANA, ask(mine, also_bias, Money::ZERO));
     assert_eq!(needless, Err(RuleError::InvalidNeighbor.into()));
+}
+
+#[test]
+fn a_permit_may_be_paid_with_free_visits() {
+    let (mut game, [mine, bias, caios]) = divided();
+    let ask_for = |property, visits| GameCommand::RequestPermit {
+        property: mine,
+        neighbor: bias,
+        fee: Money::ZERO,
+        pass: Some(Pass { property, visits }),
+    };
+    let not_mine = Err(RuleError::NotYourProperty.into());
+    assert_eq!(game.run(ANA, ask_for(caios, 2)), not_mine);
+    let nothing = Err(RuleError::InvalidAmount.into());
+    assert_eq!(game.run(ANA, ask_for(mine, 0)), nothing);
+
+    let rail = game.company(Sector::Rail);
+    game.give(ANA, &[rail]);
+    game.run(ANA, ask_for(rail, 2)).unwrap();
+    let mut without_rail = game.clone();
+    let request = game.permit_requests[0].id;
+    let accept = GameCommand::AnswerPermit {
+        request,
+        accept: true,
+    };
+    game.run(BIA, accept).unwrap();
+    assert_eq!(game.title(rail).unwrap().passes[&BIA], 2);
+    assert_eq!(game.missing_permits(ANA, mine).collect::<Vec<_>>(), [caios]);
+
+    // What was offered is gone, and so is the request.
+    sell_to(&mut without_rail, ANA, CAIO, rail);
+    assert!(without_rail.permit_requests.is_empty());
 }
 
 #[test]
@@ -186,11 +217,12 @@ fn a_permit_that_the_builder_can_no_longer_pay_expires_quietly() {
 }
 
 #[test]
-fn a_street_grows_one_level_per_turn_with_a_single_kind() {
+fn a_street_grows_one_level_per_visit_with_a_single_kind() {
     let mut game = table();
     let mine = street(0, 0);
     game.give(ANA, &[mine, street(0, 1), street(0, 2)]);
     for level in 1..=3 {
+        game.visit(mine);
         let events = game.run(ANA, build(mine, HOME)).unwrap();
         assert!(
             matches!(events[..], [GameEvent::BuildingRaised { level: raised, .. }] if raised == level)
@@ -204,6 +236,7 @@ fn a_street_grows_one_level_per_turn_with_a_single_kind() {
         assert_eq!(refused, Err(expected.into()));
         game.full_round();
         if level < 3 {
+            game.visit(mine);
             let refused = game.run(ANA, build(mine, WorksKind::Industrial));
             assert_eq!(refused, Err(RuleError::OtherBuildingKind.into()));
         }
@@ -218,6 +251,59 @@ fn a_street_grows_one_level_per_turn_with_a_single_kind() {
         game.run(ANA, build(rail, HOME)),
         Err(RuleError::NotAStreet.into())
     );
+}
+
+#[test]
+fn the_visit_that_buys_a_street_does_not_build_on_it() {
+    let mut game = table();
+    let mine = street(0, 0);
+    game.visit(mine);
+    game.run(ANA, GameCommand::BuyProperty).unwrap();
+    let refused = Err(RuleError::NotOnTheStreet.into());
+    assert_eq!(game.run(ANA, build(mine, HOME)), refused);
+    // Still standing there in the next turn is not a new visit.
+    game.full_round();
+    assert_eq!(game.phase, Phase::AwaitingRoll);
+    assert_eq!(game.run(ANA, build(mine, HOME)), refused);
+    game.visit(mine);
+    assert!(game.run(ANA, build(mine, HOME)).is_ok());
+}
+
+#[test]
+fn there_is_one_work_per_turn_and_only_where_the_player_stopped() {
+    let mut game = table();
+    let [here, there] = [street(0, 0), street(1, 0)];
+    game.give(ANA, &[here, there]);
+    game.visit(here);
+    let refused = Err(RuleError::NotOnTheStreet.into());
+    assert_eq!(game.run(ANA, build(there, HOME)), refused);
+    game.run(ANA, build(here, HOME)).unwrap();
+    // Selling the level or being carried to another street gives no second chance.
+    game.run(ANA, GameCommand::SellBuilding { property: here })
+        .unwrap();
+    let again = Err(RuleError::AlreadyBuilt.into());
+    assert_eq!(game.run(ANA, build(here, HOME)), again);
+    game.visit(there);
+    assert_eq!(game.run(ANA, build(there, HOME)), again);
+    game.full_round();
+    game.visit(there);
+    assert!(game.run(ANA, build(there, HOME)).is_ok());
+}
+
+#[test]
+fn a_street_received_during_the_visit_waits_for_the_next_one() {
+    let mut game = table();
+    let property = street(0, 0);
+    game.give(BIA, &[property]);
+    game.visit(property);
+    sell_to(&mut game, BIA, ANA, property);
+    let refused = Err(RuleError::NotOnTheStreet.into());
+    assert_eq!(game.run(ANA, build(property, HOME)), refused);
+
+    game.full_round();
+    game.visit(property);
+    game.set_owner(property, Some(BIA));
+    assert!(!game.view_for(BIA, T0).properties[property.index()].can_build);
 }
 
 #[test]
@@ -256,6 +342,7 @@ fn selling_a_level_returns_half_and_voids_the_offers_over_it() {
         game.run(ANA, sell.clone()),
         Err(RuleError::NoBuilding.into())
     );
+    game.visit(mine);
     game.run(ANA, build(mine, HOME)).unwrap();
     let mut terms = Terms::default();
     terms.receives.properties.insert(mine);
@@ -283,6 +370,7 @@ fn selling_a_level_returns_half_and_voids_the_offers_over_it() {
 
     // After accepting to sell, the owner cannot strip the street.
     game.full_round();
+    game.visit(mine);
     game.run(ANA, build(mine, HOME)).unwrap();
     game.run(BIA, GameCommand::PublishOffer { owner: ANA, terms })
         .unwrap();
@@ -296,7 +384,7 @@ fn selling_a_level_returns_half_and_voids_the_offers_over_it() {
     )
     .unwrap();
     assert_eq!(game.run(ANA, sell), Err(RuleError::WindowOpen.into()));
-    game.advance(LogicalTime(10_000));
+    game.advance(LogicalTime(20_000));
     let title = game.title(mine).unwrap();
     assert_eq!((title.owner, title.building.is_some()), (Some(BIA), true));
 }
@@ -306,6 +394,7 @@ fn bankruptcy_demolishes() {
     let mut game = table();
     let mine = street(0, 0);
     game.give(ANA, &[mine]);
+    game.visit(mine);
     game.run(ANA, build(mine, HOME)).unwrap();
     game.set_cash(ANA, 0);
     let tax = game.content.board.spaces.len() - 1;
@@ -321,6 +410,8 @@ fn the_view_brings_the_exact_numbers_of_each_option() {
     let mine = street(0, 0);
     game.give(ANA, &[mine]);
     let view = |game: &Game, player| game.view_for(player, T0).properties[mine.index()].clone();
+    assert!(!view(&game, ANA).can_build, "nobody is there");
+    game.visit(mine);
     assert_eq!(view(&game, ANA).build_options.len(), 4);
     assert_eq!(view(&game, ANA).sell_value, None);
     assert!(view(&game, BIA).build_options.is_empty());
@@ -339,7 +430,8 @@ fn the_view_brings_the_exact_numbers_of_each_option() {
             option.rent,
             "what was promised is what is charged"
         );
-        game.built_this_turn.clear();
+        game.has_built = false;
+        game.visit(mine);
     }
     let full = view(&game, ANA);
     assert!(!full.can_build && full.build_options.is_empty());

@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ba86kgbww8svj"
-path.bptc="res://.godot/imported/smug.png-7abcad8506929c9ceab8abba50360687.bptc.ctex"
+path="res://.godot/imported/smug.png-7abcad8506929c9ceab8abba50360687.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/fichas_hd/rei/smug.png"
-dest_files=["res://.godot/imported/smug.png-7abcad8506929c9ceab8abba50360687.bptc.ctex"]
+dest_files=["res://.godot/imported/smug.png-7abcad8506929c9ceab8abba50360687.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

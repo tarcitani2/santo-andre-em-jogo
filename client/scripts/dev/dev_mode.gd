@@ -21,7 +21,7 @@ const OCCASIONS: Dictionary[StringName, Array] = {
 	&"covers": ["Cobre a oferta", "cobriu a oferta", true], &"outbid": ["Perde a dianteira", "perdeu a dianteira", true],
 	&"buys": ["Compra", "fechou negócio", true], &"sells": ["Vende", "vendeu", false],
 	&"refuses": ["Não vende", "não vende", true], &"was_refused": ["Leva um não", "levou um não", false],
-	&"pays_rent": ["Paga aluguel", "pagou aluguel", false], &"gets_rent": ["Recebe aluguel", "recebeu aluguel", false],
+	&"pays_rent": ["Paga aluguel", "pagou aluguel", false], &"pays_tax": ["Cai no imposto", "caiu no imposto", true], &"gets_rent": ["Recebe aluguel", "recebeu aluguel", false],
 	&"in_debt": ["Fica devendo", "não tem como pagar", true], &"rescued": ["É perdoado", "respirou", false],
 	&"attacks": ["Sabota", "jogou sabotagem", true], &"attacked": ["É sabotado", "foi atingido em cheio", true],
 	&"defends": ["Se defende", "anulou tudo", true], &"builds": ["Constrói", "ergueu uma obra", false],
@@ -256,14 +256,14 @@ func show_dice(first: int, second: int) -> void:
 	Sounds.play(&"dice")
 
 
-## Somebody away, as everybody else sees it.
-## Another time of the year on the rim of the table, or the one of the calendar with less than zero.
-func show_season(party: int) -> void:
+## Another time of the year on the rim of the table, or the real one with null.
+func show_season(party: Variant) -> void:
 	await _reach_table()
 	Season.forced = party
 	table.table_view.decor.queue_redraw()
 
 
+## Somebody away, as everybody else sees it.
 func show_pause(player: int) -> void:
 	await _reach_table()
 	var room := data().room.duplicate()
@@ -324,6 +324,11 @@ func show_screen(which: StringName) -> void:
 					SettingsDialog.open(menu)
 				&"credits":
 					CreditsDialog.open(menu)
+				&"update":
+					var updater := Updater.new()
+					menu.add_child(updater)
+					UpdateDialog.open(menu, updater, "9.9.9", 12_000_000)
+					updater.advanced.emit(0.4)
 
 
 ## The waiting room as somebody who has just come in sees it: three people, one without a
@@ -332,7 +337,7 @@ func _half_empty_room() -> MatchData:
 	var seen := MatchData.new()
 	var room := data().room.duplicate(true)
 	room["members"] = (room["members"] as Array).slice(0, 3)
-	room["max_players"] = 5
+	room["max_players"] = 7
 	room["host"] = room["members"][1]["id"]
 	room["has_password"] = true
 	room["members"][0]["ready"] = false

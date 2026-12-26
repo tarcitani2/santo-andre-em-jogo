@@ -3,10 +3,37 @@
 use sa_domain::PlayerId;
 use sa_economy::Account;
 
-use super::Game;
+use super::{Claim, Game, Phase};
 use crate::{FinishReason, GameError, GameEvent, RuleError};
 
 impl Game {
+    /// Ends the turn of somebody who does not decide. Nothing is lost: a purchase goes back to the
+    /// bank and an obligation waits for the next turn. The room decides when this may happen.
+    pub fn skip_turn(&mut self) -> Result<Vec<GameEvent>, GameError> {
+        if self.is_finished() {
+            return Err(RuleError::MatchFinished.into());
+        }
+        if self.is_under_attack() {
+            return Err(RuleError::WindowOpen.into());
+        }
+        let mut next = self.clone();
+        let player = next.turn;
+        let mut events = vec![GameEvent::TurnSkipped { player }];
+        if let Phase::AwaitingPayment { mut debt } = next.phase {
+            debt.proposed_installments = None;
+            next.claims.push_front(Claim {
+                debtor: player,
+                debt,
+            });
+        }
+        next.discard_excess(player)?;
+        next.pass_turn(&mut events)?;
+        next.drop_broken_offers(&mut events);
+        next.settle_goals(&mut events);
+        *self = next;
+        Ok(events)
+    }
+
     /// Takes an absent player out. Cash and titles go to the bank and the debts are cancelled.
     /// The room decides when this may happen.
     pub fn remove_player(&mut self, player: PlayerId) -> Result<Vec<GameEvent>, GameError> {

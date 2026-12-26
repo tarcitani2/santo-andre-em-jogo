@@ -9,6 +9,7 @@ $allowed = @{
     'gameplay'     = @('sa-contracts', 'sa-domain', 'sa-economy', 'serde', 'serde_json')
     'protocol'     = @('sa-contracts', 'sa-domain', 'sa-gameplay', 'serde', 'serde_json')
     'net-client'   = @('sa-protocol', 'serde_json')
+    'updater'      = @()
     'server'       = @('getrandom', 'sa-domain', 'sa-gameplay', 'sa-protocol', 'serde', 'serde_json', 'tokio', 'tracing', 'tracing-subscriber')
     'godot-bridge' = @('getrandom', 'godot', 'sa-net-client', 'sa-protocol', 'serde', 'serde_json')
 }

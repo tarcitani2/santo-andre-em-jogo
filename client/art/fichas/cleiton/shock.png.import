@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://osrvu0rjujrw"
-path.bptc="res://.godot/imported/shock.png-f576cb8dcc8b606fc90fb5f1d8ee4b02.bptc.ctex"
+path="res://.godot/imported/shock.png-f576cb8dcc8b606fc90fb5f1d8ee4b02.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/fichas/cleiton/shock.png"
-dest_files=["res://.godot/imported/shock.png-f576cb8dcc8b606fc90fb5f1d8ee4b02.bptc.ctex"]
+dest_files=["res://.godot/imported/shock.png-f576cb8dcc8b606fc90fb5f1d8ee4b02.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

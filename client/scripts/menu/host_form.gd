@@ -15,7 +15,7 @@ var network := OptionButton.new()
 func _init() -> void:
 	super()
 	setup(Look.FORM, "Abrir sala", &"new_room", SIDE)
-	for seats: int in range(2, 7):
+	for seats: int in range(2, LobbyScreen.SEATS + 1):
 		max_players.add_item("%d pessoas" % seats, seats)
 	max_players.select(max_players.item_count - 1)
 	network.clip_text = true

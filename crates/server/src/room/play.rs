@@ -1,5 +1,6 @@
 //! A running match: who plays, when it pauses and what happens to absent players.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use sa_domain::{LogicalTime, PlayerId};
@@ -7,7 +8,7 @@ use sa_gameplay::{Game, GameCommand, GameEvent, Phase};
 use sa_protocol::{MatchStart, PauseView, RoomError, ServerMessage};
 
 use super::seat::PAUSE_BUDGET_MS;
-use super::votes::LONG_ABSENCE_MS;
+use super::votes::{LONG_ABSENCE_MS, LONG_DECISION_MS};
 use super::{Output, Room, WallMs};
 
 /// Leaves the table time to see each automatic move.
@@ -23,6 +24,12 @@ pub(super) struct Play {
     revision: u64,
     /// When the player in turn last changed or acted.
     last_step: WallMs,
+    /// What the table waits for, and since when in match time.
+    decision: (u32, PlayerId, Phase),
+    decision_since: LogicalTime,
+    /// Whether the room already knows that it may vote.
+    skip_announced: bool,
+    pub(super) skip_votes: BTreeSet<PlayerId>,
 }
 
 /// Match time. It stops during pauses, which preserves what is left of each window.
@@ -57,6 +64,10 @@ impl Play {
             running_since: Some(now),
         };
         Self {
+            decision: (game.round(), game.turn(), game.phase()),
+            decision_since: LogicalTime::default(),
+            skip_announced: false,
+            skip_votes: BTreeSet::new(),
             game,
             clock,
             revision: 1,
@@ -66,6 +77,23 @@ impl Play {
 
     pub(super) fn time(&self, now: WallMs) -> LogicalTime {
         self.clock.now(now)
+    }
+
+    /// Starts counting again when the table waits for something else. Offers and conversation do
+    /// not count as a decision. Returns whether a vote was cut short.
+    fn note_decision(&mut self, now: WallMs) -> bool {
+        let decision = (self.game.round(), self.game.turn(), self.game.phase());
+        if decision == self.decision {
+            return false;
+        }
+        self.decision = decision;
+        self.decision_since = self.time(now);
+        self.skip_votes.clear();
+        std::mem::take(&mut self.skip_announced)
+    }
+
+    fn skip_from(&self) -> LogicalTime {
+        self.decision_since.plus(LONG_DECISION_MS)
     }
 }
 
@@ -142,6 +170,9 @@ impl Room {
             play.last_step = now;
             self.publish(events, now);
         }
+        if !self.settle_skip(now) && self.slow_player(now).is_some() {
+            self.announce_skip(now);
+        }
         if self.autopilot_due().is_some_and(|due| due <= now) {
             self.run_autopilot(now);
         }
@@ -172,8 +203,13 @@ impl Room {
         let bots = self
             .bots_due()
             .filter(|_| play.clock.running_since.is_some());
+        let skip = play.clock.running_since.and(Some(play.skip_from()));
+        let skip = skip
+            .filter(|_| !play.skip_announced)
+            .map(|at| now + play.clock.now(now).millis_until(at));
         let abandoned = self.abandoned_at();
         pauses
+            .chain(skip)
             .chain(window)
             .chain(autopilot)
             .chain(bots)
@@ -214,6 +250,7 @@ impl Room {
                 .collect(),
             salary: self.content.rules.salary,
             revision: play.revision,
+            season: self.content.season.clone(),
             view: play.game.view_for(me, play.clock.now(now)),
         })
     }
@@ -262,6 +299,62 @@ impl Room {
         }
     }
 
+    /// Whoever holds the table for too long. Nobody does while it is paused.
+    pub(super) fn slow_player(&self, now: WallMs) -> Option<PlayerId> {
+        let play = self.play.as_ref()?;
+        play.clock.running_since?;
+        (play.time(now) >= play.skip_from()).then(|| play.game.turn())
+    }
+
+    fn announce_skip(&mut self, now: WallMs) {
+        let is_news = self
+            .play
+            .as_mut()
+            .is_some_and(|play| !std::mem::replace(&mut play.skip_announced, true));
+        if is_news {
+            self.announce_room(now);
+        }
+    }
+
+    pub(super) fn skip_slow_player(&mut self, now: WallMs) -> bool {
+        let Some(play) = self.play.as_mut() else {
+            return false;
+        };
+        // A sabotage on the table is settled first. Then the votes count again.
+        let Ok(events) = play.game.skip_turn() else {
+            return false;
+        };
+        play.last_step = now;
+        tracing::info!("turn skipped by vote");
+        self.publish(events, now);
+        true
+    }
+
+    /// Whether this number already belongs to somebody of the match, in it or out of it.
+    pub(super) fn has_played(&self, id: PlayerId) -> bool {
+        self.play.as_ref().is_some_and(|it| it.game.knows(id))
+    }
+
+    /// Whoever arrives in the middle of a match gets into it, or nowhere.
+    pub(super) fn join_match(&mut self, me: PlayerId, now: WallMs) -> Result<(), RoomError> {
+        let Some(play) = self.play.as_mut() else {
+            return Ok(());
+        };
+        let Ok(events) = play.game.add_player(me) else {
+            self.remove_seat(me);
+            return Err(RoomError::MatchInProgress);
+        };
+        // The others need to know who it is before they read that somebody arrived. The newcomer
+        // gets the whole match with the welcome.
+        let link = self.seat_mut(me).and_then(|seat| seat.link.take());
+        self.announce_room(now);
+        self.publish(events, now);
+        if let Some(seat) = self.seat_mut(me) {
+            seat.link = link;
+        }
+        Ok(())
+    }
+
     pub(super) fn is_playing(&self, id: PlayerId) -> bool {
         self.play.as_ref().is_some_and(|it| it.game.is_active(id))
     }
@@ -297,8 +390,11 @@ impl Room {
             };
             self.output.push_back(Output::Send(link, Box::new(message)));
         }
+        let vote_ended = play.note_decision(now);
         if matches!(play.game.phase(), Phase::Finished { .. }) {
             self.return_to_lobby(now);
+        } else if vote_ended {
+            self.announce_room(now);
         }
     }
 
@@ -311,6 +407,7 @@ impl Room {
         if let Some(play) = self.play.as_mut() {
             play.clock.elapsed += skipped;
             play.last_step = now;
+            play.note_decision(now);
         }
     }
 

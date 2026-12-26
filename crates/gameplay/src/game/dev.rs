@@ -169,7 +169,8 @@ impl Game {
                 self.attack = None;
                 self.discard_excess(self.turn)?;
                 self.turn = player;
-                self.built_this_turn.clear();
+                self.visiting = None;
+                self.has_built = false;
                 events.push(GameEvent::TurnStarted { player });
                 self.proceed(Phase::AwaitingRoll, events)
             }
@@ -237,7 +238,7 @@ impl Game {
     }
 
     /// Only the player in turn may hold one card too many, and only until the turn moves on.
-    fn discard_excess(&mut self, player: PlayerId) -> Outcome {
+    pub(super) fn discard_excess(&mut self, player: PlayerId) -> Outcome {
         while self.hand_is_over_limit(player) {
             if let Some(card) = self.player_mut(player)?.hand.pop() {
                 self.deck.discard(card);

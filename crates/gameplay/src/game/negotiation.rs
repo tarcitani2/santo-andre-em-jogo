@@ -200,7 +200,13 @@ impl Game {
         self.check_traders(owner, actor)?;
         self.check_assets(owner, actor, &terms)?;
         self.check_own_cash(actor, &terms.gives)?;
-        let offer = self.negotiation_mut(id)?.intervene(actor, terms, now)?;
+        // A cover in the last seconds gives everybody time to see it and to answer.
+        let rules = &self.content.rules;
+        let answer_by = now.plus(rules.answer_window_ms);
+        let longest = rules.max_extension_ms;
+        let negotiation = self.negotiation_mut(id)?;
+        let offer = negotiation.intervene(actor, terms, now)?;
+        negotiation.extend_window(answer_by, longest);
         events.push(GameEvent::RivalOffer {
             negotiation: id,
             offer,

@@ -6,6 +6,8 @@ extends Node
 
 const PART_FLAG := "--dev-tour-part="
 const TIMEOUT_SECONDS := 20.0
+## With this, only the situations and dialogs whose name has these letters.
+const ONLY_FLAG := "--dev-tour-only="
 const STUCK_SECONDS := 6.0
 ## Without a window nobody is looking, so the pictures only have to run.
 const TABLE_TAB := 3
@@ -42,10 +44,17 @@ func _walk() -> void:
 	_dev.main.call("quit_game")
 
 
+func _is_wanted(title: String) -> bool:
+	var only := DevMode.argument(ONLY_FLAG)
+	return only.is_empty() or Array(only.split(",")).any(func(piece: String) -> bool: return title.containsn(piece))
+
+
 func _visit_situations() -> void:
 	var groups := DevSituations.all()
 	for group: String in groups:
 		for item: DevSituations.Situation in groups[group]:
+			if not _is_wanted(item.title):
+				continue
 			var seen: Array[int] = [0]
 			var count := func(_events: Array, _view: Dictionary) -> void: seen[0] += 1
 			_dev.client.match_updated.connect(count)
@@ -129,6 +138,8 @@ func _visit_pictures() -> void:
 
 func _visit_dialogs() -> void:
 	for dialog: StringName in DevPanel.DIALOGS:
+		if not _is_wanted(dialog):
+			continue
 		await _dev.show_dialog(dialog)
 		await _stop("Janela %s" % dialog, 0.9)
 		if _dev.table.dialogs.get_child_count() == 0:
@@ -137,6 +148,8 @@ func _visit_dialogs() -> void:
 
 func _visit_screens() -> void:
 	for which: StringName in DevPanel.SCREENS:
+		if not _is_wanted(which):
+			continue
 		await _dev.show_screen(which)
 		# The opening is still running over the menu.
 		await _stop("Tela %s" % which, 5.0 if which == &"menu" else 1.2)
@@ -213,14 +226,8 @@ func _visit_secret() -> void:
 	Preferences.secret_cast = false
 
 
-## The first and last day of each party, and what each one leaves on the table.
+## What each party leaves on the table. The days of each one are tested with the rules.
 func _visit_seasons() -> void:
-	const DAYS: Dictionary[int, Season.Party] = {
-		1130: Season.Party.NONE, 1201: Season.Party.CHRISTMAS, 1225: Season.Party.CHRISTMAS, 1226: Season.Party.CHRISTMAS,
-		1227: Season.Party.NEW_YEAR, 1231: Season.Party.NEW_YEAR, 101: Season.Party.NEW_YEAR, 106: Season.Party.NEW_YEAR,
-		107: Season.Party.NONE, 625: Season.Party.NONE}
-	for day: int in DAYS:
-		_expect(Season.on(day / 100, day % 100) == DAYS[day], "wrong party on %04d" % day)
 	await _dev.play_situation(DevSituations.find("Meio de jogo, minha vez"))
 	await _dev.wait(Drawer.LINGER + Drawer.SECONDS + 0.3)
 	var middle := _dev.table.dice.get_global_rect().get_center()

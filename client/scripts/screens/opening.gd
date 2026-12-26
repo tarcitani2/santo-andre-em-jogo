@@ -34,15 +34,12 @@ func start(crest: Crest) -> void:
 	_crest.lift = 46.0
 	for index: int in Places.ALL.size():
 		_jobs.append(Places.picture.bind(index))
-	for character: int in Cast.count():
-		if not Cast.is_open(character):
-			continue
-		_jobs.append(Cast.body.bind(character, true))
-		_jobs.append(Cast.scenery.bind(character))
-		_jobs.append(Cast.hero.bind(character))
-		for pose: StringName in Cast.REACTIONS + ([&"joy"] as Array[StringName]):
-			_jobs.append(Cast.face.bind(character, pose, true))
-			_jobs.append(Cast.face.bind(character, pose))
+	# Of the cast, only whoever is already chosen here. The others come when they are needed.
+	var mine := maxi(Preferences.character, 0)
+	Cast.prepare_stage(mine)
+	_jobs.append(Cast.scenery.bind(mine))
+	_jobs.append(Cast.hero.bind(mine))
+	_jobs.append(Cast.body.bind(mine, true))
 	for role: StringName in MenuSounds.ROLES:
 		_jobs.append(MenuSounds.prepare.bind(role))
 	_job_count = _jobs.size()

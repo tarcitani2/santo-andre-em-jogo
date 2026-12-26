@@ -1,5 +1,5 @@
 # Contratos
-> Oferta pública, contraproposta, janela de 10 s e decisão final do dono
+> Oferta pública, contraproposta, janela de 20 s e decisão final do dono
 
 - Arquivos: `crates/contracts/`, `crates/gameplay/src/game/negotiation.rs`
 - Testes: `crates/contracts/src/negotiation.rs`, `crates/gameplay/tests/rules/scenarios.rs`
@@ -7,7 +7,7 @@
 
 ## Como funciona
 
-`Negotiation` guarda dono, ruas em disputa (fixas), oferta inicial e rivais. Etapas: `Open` (um lado responde) → `Window` (prazo) → `Deciding` (só se houve rival). Sem rival, a oferta aceita fecha sozinha no prazo.
+`Negotiation` guarda dono, ruas em disputa (fixas), oferta inicial e rivais. Etapas: `Open` (um lado responde) → `Window` (prazo) → `Deciding` (só se houve rival). Sem rival, a oferta aceita fecha sozinha no prazo. Cada cobertura chama `extend_window`: sobram ao menos 15 s, até 2 min a mais no total.
 
 O crate `contracts` decide quem concordou com o quê. `gameplay` confere títulos e dinheiro e executa.
 

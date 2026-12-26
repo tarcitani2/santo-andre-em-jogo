@@ -30,7 +30,7 @@ const POSES: Dictionary[Feeling, StringName] = {
 }
 const FEELINGS: Dictionary[StringName, Feeling] = {
 	&"outbid": Feeling.SHOCK, &"covers": Feeling.SMUG, &"refuses": Feeling.SMUG, &"was_refused": Feeling.LOSS,
-	&"buys": Feeling.JOY, &"sells": Feeling.SMUG, &"pays_rent": Feeling.LOSS, &"gets_rent": Feeling.JOY,
+	&"buys": Feeling.JOY, &"sells": Feeling.SMUG, &"pays_rent": Feeling.LOSS, &"pays_tax": Feeling.RAGE, &"gets_rent": Feeling.JOY,
 	&"in_debt": Feeling.SHOCK, &"rescued": Feeling.JOY, &"attacked": Feeling.RAGE, &"attacks": Feeling.SMUG,
 	&"defends": Feeling.SMUG, &"jailed": Feeling.SHOCK, &"freed": Feeling.JOY, &"builds": Feeling.JOY,
 	&"foreclosed": Feeling.RAGE, &"bankrupt": Feeling.LOSS, &"wins": Feeling.JOY,

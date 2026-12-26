@@ -55,7 +55,7 @@ Feita sobre o desenho da pessoa, `docs/design/partida-desenho.webp`. **Cada peç
 - Botão que acabou de mudar de sentido não aceita clique por 0,35 s. Proposta recebida na própria vez traz os botões dela na folha, para ninguém aceitar um negócio ao tentar lançar os dados.
 - Recusa e pausa aparecem na `MomentBar`, junto das teclas, nunca por cima.
 - Tudo no meio do tabuleiro tem contorno de tinta: `MeshKit.ink` desenha a mesma forma maior e do avesso.
-- A borda da mesa (`TableDecor`) fica sobre o 3D e atrás do HUD: vinheta suave o ano todo e, no fim do ano, fios de luzes paradas em três camadas de desfoque. Natal colorido de 1/12 a 26/12, Ano Novo dourado e branco de 27/12 a 6/1. `Season` lê a data do computador de cada um.
+- A borda da mesa (`TableDecor`) fica sobre o 3D e atrás do HUD: vinheta suave o ano todo e, no fim do ano, fios de luzes paradas em três camadas de desfoque. `Season.LIGHTS` tem as cores de cada festa; quem diz o feriado é o servidor, pela data do anfitrião. Páscoa, Finados e outros dias quietos não penduram nada.
 
 ## Personagens
 
@@ -84,7 +84,7 @@ As artes são as das pranchas; o jogo nunca redesenha ninguém. Elas são só am
 
 `limpar.py` e o `recortar.py` de `docs/design/pranchas/` fizeram os recortes da 0.3.0, hoje usados só nas vistas e ações sem uso. O corpo do Valdir usa a vista de frente: na outra, a figura grande da prancha cobre a perna.
 
-Os 22 personagens saem de `docs/design/pranchas-novas/recortar.py`: a prancha é ampliada 4× pelo Real-ESRGAN, que só amplia, e recortada depois. O fundo só entra por onde o traço está aberto; vãos fechados, falhas do traço e o que sai são anotados à mão no próprio script. Com `--ver <pasta>` ele grava folhas de conferência. Figura nova: deixe o Godot importar e rode `importar.py`, da mesma pasta, que liga a compressão BC7 e os `mipmaps`; sem ela o elenco passaria de 1 GB de memória. `docs/design/pranchas/ampliar.py` cuida do que Zé, Barão, Rei e Madame têm fora das pranchas: o palco e `bored`, `laugh`, `sweat` e `cheer`. O passeio `.\scripts\tour.ps1 -Windowed -Part elenco` fotografa cada um no palco.
+Os 22 personagens saem de `docs/design/pranchas-novas/recortar.py`: a prancha é ampliada 4× pelo Real-ESRGAN, que só amplia, e recortada depois. O fundo só entra por onde o traço está aberto; vãos fechados, falhas do traço e o que sai são anotados à mão no próprio script. Com `--ver <pasta>` ele grava folhas de conferência. Figura nova: deixe o Godot importar e rode `importar.py`, da mesma pasta, que liga o WebP com perda e os `mipmaps`. `docs/design/pranchas/ampliar_menores.py` ampliou as caras do Valdir, do Cadu e do Doidinho e nove cenários, que tinham metade do tamanho dos outros. `tools/measure_heads.py` mede onde está a cabeça em cada cara, e os retratos centralizam por ela. `docs/design/pranchas/ampliar.py` cuida do que Zé, Barão, Rei e Madame têm fora das pranchas: o palco e `bored`, `laugh`, `sweat` e `cheer`. O passeio `.\scripts\tour.ps1 -Windowed -Part elenco` fotografa cada um no palco.
 
 Quase todos olham para a direita. Por isso quem fala entra pela esquerda e o balão fica à direita.
 

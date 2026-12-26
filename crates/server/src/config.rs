@@ -1,9 +1,10 @@
 use std::net::{IpAddr, Ipv4Addr};
 
+use sa_gameplay::{Day, MAX_PLAYERS};
 use sa_protocol::{DEFAULT_PORT, clean_name};
 use serde::Deserialize;
 
-const PLAYERS: std::ops::RangeInclusive<u8> = 2..=6;
+const PLAYERS: std::ops::RangeInclusive<usize> = 2..=MAX_PLAYERS;
 const MAX_PASSWORD_BYTES: usize = 64;
 
 /// Settings of one room. In managed mode they arrive as one JSON line on standard input,
@@ -22,6 +23,8 @@ pub struct ServerConfig {
     /// Whether the host may arrange the table by hand. Never in a build for players, and never
     /// where another computer could reach it.
     pub dev: bool,
+    /// The date at the host's home, for the cards of the holidays.
+    pub today: Option<Day>,
 }
 
 impl Default for ServerConfig {
@@ -30,10 +33,11 @@ impl Default for ServerConfig {
             bind: IpAddr::V4(Ipv4Addr::LOCALHOST),
             port: DEFAULT_PORT,
             room_name: "Sala de teste".into(),
-            max_players: 6,
+            max_players: 8,
             password: None,
             host_token: None,
             dev: false,
+            today: None,
         }
     }
 }
@@ -41,9 +45,9 @@ impl Default for ServerConfig {
 impl ServerConfig {
     pub fn validated(mut self) -> Result<Self, String> {
         self.room_name = clean_name(&self.room_name).map_err(|error| error.to_string())?;
-        if !PLAYERS.contains(&self.max_players) {
+        if !PLAYERS.contains(&self.max_players.into()) {
             return Err(format!(
-                "max_players must be 2 to 6, got {}",
+                "max_players must be 2 to {MAX_PLAYERS}, got {}",
                 self.max_players
             ));
         }

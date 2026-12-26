@@ -30,6 +30,7 @@ sa_domain::error_codes! {
         OtherBuildingKind => "other_building_kind",
         MaxLevel => "max_level",
         AlreadyBuilt => "already_built",
+        NotOnTheStreet => "not_on_the_street",
         NoBuilding => "no_building",
         Jailed => "jailed",
         NotJailed => "not_jailed",

@@ -326,6 +326,8 @@ static func faults() -> Array[String]:
 	var found: Array[String] = []
 	for slug: String in SAID:
 		for occasion: StringName in Lines.SAID:
+			if occasion == Lines.TAX:
+				continue
 			for level: int in 3:
 				var lines: Array = SAID[slug].get(occasion, [[], [], []])[level]
 				if lines.is_empty():

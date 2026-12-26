@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://r1jl6wbxy5nb"
-path.bptc="res://.godot/imported/smug.png-724f624f2d6cadd489d66683e3acfdff.bptc.ctex"
+path="res://.godot/imported/smug.png-724f624f2d6cadd489d66683e3acfdff.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/fichas_hd/stone/smug.png"
-dest_files=["res://.godot/imported/smug.png-724f624f2d6cadd489d66683e3acfdff.bptc.ctex"]
+dest_files=["res://.godot/imported/smug.png-724f624f2d6cadd489d66683e3acfdff.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

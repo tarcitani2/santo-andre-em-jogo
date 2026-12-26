@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use godot::classes::Time;
 use godot::prelude::*;
 use sa_net_client::{Connection, ConnectionEvent, Search};
 use sa_protocol::{Entry, Money, RoomCommand, ServerMessage};
@@ -116,6 +117,7 @@ impl GameClient {
             "room_name": room_name.to_string(),
             "max_players": max_players,
             "password": password.to_string(),
+            "today": today(),
         });
         self.start_server(config, &player_name, character);
     }
@@ -368,6 +370,13 @@ impl GameClient {
         godot_error!("malformed command: {command}");
         self.signals().command_refused().emit("malformed_command");
     }
+}
+
+/// The date of this computer, for the holidays.
+fn today() -> serde_json::Value {
+    let date = Time::singleton().get_date_dict_from_system();
+    let field = |name: &str| date.get(name).and_then(|it| it.try_to::<i64>().ok());
+    serde_json::json!({ "year": field("year"), "month": field("month"), "day": field("day") })
 }
 
 fn random_token() -> Result<String, getrandom::Error> {

@@ -1,6 +1,7 @@
 class_name SecretCode
 extends Control
-## Listens to the keyboard of the menu for up, up, down, down, right, left, space and enter.
+## Listens to the keyboard of the menu for up, up, down, down, right, left, space and enter. W, A, S
+## and D are arrows too.
 ##
 ## The arrows also walk through the menu and nothing gives the secret away until the fifth key.
 ## From there on each right key lands on the screen as a stamp. The last two would press the
@@ -9,6 +10,8 @@ extends Control
 signal typed
 
 const KEYS: Array[Key] = [KEY_UP, KEY_UP, KEY_DOWN, KEY_DOWN, KEY_RIGHT, KEY_LEFT, KEY_SPACE, KEY_ENTER]
+## For keyboards without good arrows.
+const ALSO: Dictionary[Key, Key] = {KEY_W: KEY_UP, KEY_S: KEY_DOWN, KEY_D: KEY_RIGHT, KEY_A: KEY_LEFT, KEY_KP_ENTER: KEY_ENTER}
 ## Longer than this without a key and it starts again.
 const PATIENCE := 2.5
 const SHOWN_FROM := 5
@@ -39,7 +42,7 @@ func _input(event: InputEvent) -> void:
 	if not may_listen.call():
 		_count = 0
 		return
-	var code := KEY_ENTER if key.keycode == KEY_KP_ENTER else key.keycode
+	var code: Key = ALSO.get(key.keycode, key.keycode)
 	if code != KEYS[_count]:
 		_miss(code)
 		return

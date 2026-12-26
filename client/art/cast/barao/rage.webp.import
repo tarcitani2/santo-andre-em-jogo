@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dbjlajdrhpn28"
-path.bptc="res://.godot/imported/rage.webp-6d86b01662f4d0ba5974d6bafd036d8d.bptc.ctex"
+path="res://.godot/imported/rage.webp-6d86b01662f4d0ba5974d6bafd036d8d.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/cast/barao/rage.webp"
-dest_files=["res://.godot/imported/rage.webp-6d86b01662f4d0ba5974d6bafd036d8d.bptc.ctex"]
+dest_files=["res://.godot/imported/rage.webp-6d86b01662f4d0ba5974d6bafd036d8d.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

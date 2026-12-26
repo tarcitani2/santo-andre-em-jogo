@@ -21,12 +21,15 @@ A cada mudança, cada pessoa recebe os eventos e sua visão completa (menos de 2
 - Tempo com **ninguém** conectado não conta contra ninguém: foi a rede que caiu.
 - Quem abriu a sala pelo jogo mantém o lugar mesmo no lobby. A sala dura enquanto o jogo dele estiver aberto. Só servidor avulso fecha após 10 min vazio.
 - Servidor encerrado = partida perdida.
+- `VoteSkip` só abre 3 min depois da última decisão (tempo de partida) e exige todos os outros conectados. `RoomView.skip_vote` mostra quem votou.
+- Entrar com a partida andando: `Room::join_match` cria o jogador e avisa os outros com `PlayerJoined` antes de ele receber a partida inteira.
+- A data do feriado vem do jogo do anfitrião (`ServerConfig::today`).
 - Limites: 16 conexões, 16 KB por mensagem, 20 mensagens/s, 5 s para se apresentar, 15 s de silêncio.
 
-Cada lugar tem um personagem (0 a 7), único na sala: quem entra ganha o que pediu ou o primeiro livre; `SetCharacter` troca, e um ocupado responde `character_unavailable`.
+A sala tem 2 a 8 lugares (`MAX_PLAYERS`). Cada lugar tem um personagem, único na sala: quem entra ganha o que pediu ou o primeiro livre; `SetCharacter` troca, e um ocupado responde `character_unavailable`.
 
 Sala `dev` (`crates/server/src/room/dev.rs`): só em debug, só em `127.0.0.1`. Uma lista de passos vale inteira ou não vale. Lugar inventado não tem conexão nem ausência; por isso “conectado” é não ter `absent_since`.
 
 ## Falta
 
-Votação de remoção após 5 min. Sem criptografia própria (ver `memory/KNOWN_ISSUES.md`).
+Sem criptografia própria (ver `memory/KNOWN_ISSUES.md`).

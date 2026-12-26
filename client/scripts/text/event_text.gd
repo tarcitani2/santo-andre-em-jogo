@@ -27,9 +27,15 @@ static func describe(event: Dictionary, data: MatchData) -> String:
 		"obligation_pending":
 			return "%s deve %s para %s e precisa levantar dinheiro." % [who, _money(event), data.name_of(event["creditor"])]
 		"player_bankrupt":
-			return "%s faliu. Os títulos voltaram para o banco." % who
+			return "%s faliu. O banco ficou com tudo e vai vender para pagar as dívidas." % who
+		"estate_paid":
+			return "O banco vendeu o que era de %s e pagou %s para %s." % [who, _money(event), data.name_of(event["creditor"])]
 		"player_removed":
 			return "%s saiu da mesa por votação." % who
+		"player_joined":
+			return "%s chegou no meio da partida e já entrou na roda." % who
+		"turn_skipped":
+			return "A mesa pulou a vez de %s, que demorou demais." % who
 		"match_finished":
 			return "%s venceu a partida!" % data.player_name(event["winner"])
 		"city_event":
@@ -108,6 +114,8 @@ static func _describe_rest(event: Dictionary, data: MatchData, who: String) -> S
 			return "%s bloqueou a sabotagem!" % data.player_name(event["by"])
 		"attack_landed":
 			return "%s pegou em %s." % [Cards.title(event["code"]), _target(event, data)]
+		"attack_failed":
+			return "A sabotagem de %s não pegou em ninguém." % data.player_name(event["by"])
 		"card_effect":
 			return "%s usou %s." % [who, Cards.title(event["code"])]
 		"sent_to_jail":
@@ -123,6 +131,8 @@ static func _describe_release(event: Dictionary, data: MatchData, who: String) -
 			return "%s tirou dupla e saiu da prisão." % who
 		"card":
 			return "%s saiu com habeas corpus." % who
+		"blocked":
+			return "%s voltou para onde estava." % who
 		"time":
 			return "O prazo acabou: %s sai e deve a fiança." % who
 	var payer := _id(event["paid_by"])

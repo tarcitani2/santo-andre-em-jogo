@@ -258,17 +258,20 @@ fn poor_content() -> Content {
 }
 
 #[test]
-fn t01_two_to_six_players() {
+fn t01_two_to_eight_players() {
     let mut table = Table::open();
     table.join(HOST, "Ana").unwrap();
     assert_eq!(
         table.send(HOST, RoomCommand::StartMatch, 0),
         Err("not_enough_players".to_string())
     );
-    for (index, name) in ["Bia", "Caio", "Davi", "Eva", "Fábio"].iter().enumerate() {
+    for (index, name) in ["Bia", "Caio", "Davi", "Eva", "Fábio", "Gil", "Hugo"]
+        .iter()
+        .enumerate()
+    {
         table.join(LinkId(10 + index as u64), name).unwrap();
     }
-    assert_eq!(table.join(LinkId(99), "Gil"), Err(RoomError::RoomFull));
+    assert_eq!(table.join(LinkId(99), "Iara"), Err(RoomError::RoomFull));
 }
 
 #[test]
@@ -405,10 +408,44 @@ fn only_the_host_starts_and_only_when_everyone_is_ready() {
         .unwrap();
     table.send(HOST, RoomCommand::StartMatch, 0).unwrap();
     assert_eq!(table.room_view(GUEST).stage, RoomStage::Match);
-    assert_eq!(
-        table.join(LinkId(3), "Caio"),
-        Err(RoomError::MatchInProgress)
-    );
+}
+
+#[test]
+fn somebody_may_arrive_in_the_middle_of_the_match() {
+    let config = ServerConfig {
+        max_players: 3,
+        ..ServerConfig::default()
+    };
+    let mut table = Table::new(config, Content::embedded().unwrap());
+    table.join(HOST, "Ana").unwrap();
+    table.join(GUEST, "Bia").unwrap();
+    table
+        .send(GUEST, RoomCommand::SetReady { ready: true }, 0)
+        .unwrap();
+    table.send(HOST, RoomCommand::StartMatch, 0).unwrap();
+
+    let late = LinkId(3);
+    assert_eq!(table.join(late, "Caio"), Ok(PlayerId(2)));
+    let joined = GameEvent::PlayerJoined {
+        player: PlayerId(2),
+    };
+    assert!(table.events(HOST).contains(&joined));
+    assert_eq!(table.room_view(HOST).members.len(), 3);
+    assert_eq!(table.view(HOST).players.len(), 3);
+    let view = table.welcome(late).3.unwrap();
+    let start = Content::embedded().unwrap().rules.starting_cash;
+    assert_eq!((view.me, view.my_cash), (PlayerId(2), start));
+    assert_eq!(table.join(LinkId(4), "Davi"), Err(RoomError::RoomFull));
+
+    // The turn gets to them after everybody who was already playing.
+    for link in [HOST, GUEST] {
+        let me = table.view(link).me;
+        while table.view(link).turn == me {
+            let command = next_move(table.view(link), GameCommand::DeclinePurchase);
+            table.play(link, command, 1).unwrap();
+        }
+    }
+    assert_eq!(table.view(HOST).turn, PlayerId(2));
 }
 
 #[test]
@@ -792,15 +829,53 @@ fn a_pause_freezes_the_intervention_window() {
             .iter()
             .any(|event| matches!(event, GameEvent::DealClosed { .. }))
     };
-    // Four seconds pass, the guest is away for thirty, and six more seconds are needed.
+    // Four seconds pass, the guest is away for thirty, and sixteen more seconds are needed.
     table.drop_link(GUEST, now + 4_000);
     table.run_until(now + 4_000, now + 34_000);
     assert!(!closed(&table));
     table.resume(LinkId(9), &token, now + 34_000).unwrap();
-    table.run_until(now + 34_000, now + 39_999);
+    table.run_until(now + 34_000, now + 49_999);
     assert!(!closed(&table));
-    table.run_until(now + 39_999, now + 40_000);
+    table.run_until(now + 49_999, now + 50_000);
     assert!(closed(&table));
+}
+
+#[test]
+fn everybody_else_may_skip_who_takes_more_than_three_minutes() {
+    let mut table = Table::open();
+    table.join(HOST, "Ana").unwrap();
+    table.join(GUEST, "Bia").unwrap();
+    let third = LinkId(3);
+    table.join(third, "Caio").unwrap();
+    for link in [GUEST, third] {
+        table
+            .send(link, RoomCommand::SetReady { ready: true }, 0)
+            .unwrap();
+    }
+    table.send(HOST, RoomCommand::StartMatch, 0).unwrap();
+    let vote = RoomCommand::VoteSkip { skip: true };
+    let early = table.send(GUEST, vote.clone(), 179_999);
+    assert_eq!(early, Err("vote_too_early".into()));
+    assert_eq!(table.room_view(GUEST).skip_vote, None);
+
+    // The room hears about it on time even if nobody touches anything.
+    table.run_until(179_999, 180_000);
+    let open = table.room_view(GUEST).skip_vote.clone().unwrap();
+    assert_eq!((open.player, open.needed), (PlayerId(0), 2));
+    let own = table.send(HOST, vote.clone(), 180_001);
+    assert_eq!(own, Err("cannot_vote".into()));
+    table.send(GUEST, vote.clone(), 180_002).unwrap();
+    assert_eq!(table.view(HOST).turn, PlayerId(0), "one is not everybody");
+    assert_eq!(
+        table.room_view(HOST).skip_vote.clone().unwrap().voted,
+        [PlayerId(1)]
+    );
+    table.send(third, vote, 180_003).unwrap();
+    assert_eq!(table.view(HOST).turn, PlayerId(1));
+    assert_eq!(table.room_view(HOST).skip_vote, None);
+    assert!(table.events(HOST).contains(&GameEvent::TurnSkipped {
+        player: PlayerId(0)
+    }));
 }
 
 #[test]

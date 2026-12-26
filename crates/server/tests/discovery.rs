@@ -54,7 +54,7 @@ fn a_room_is_found_with_its_real_address_and_no_secret() {
     assert_eq!(room.address, address.to_string());
     assert_eq!(
         (room.name.as_str(), room.players, room.max_players),
-        ("Sala da Ana", 0, 6)
+        ("Sala da Ana", 0, 8)
     );
     assert!(room.has_password && !room.in_match && room.compatible);
     assert!(!format!("{room:?}").contains("abacaxi"));

@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dqs6wjo55svyp"
-path.bptc="res://.godot/imported/rage.png-cf82a42ccfa1f7e43c1d54c7778e43ec.bptc.ctex"
+path="res://.godot/imported/rage.png-cf82a42ccfa1f7e43c1d54c7778e43ec.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/fichas_hd/lurdes/rage.png"
-dest_files=["res://.godot/imported/rage.png-cf82a42ccfa1f7e43c1d54c7778e43ec.bptc.ctex"]
+dest_files=["res://.godot/imported/rage.png-cf82a42ccfa1f7e43c1d54c7778e43ec.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

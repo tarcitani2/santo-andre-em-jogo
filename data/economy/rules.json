@@ -1,6 +1,6 @@
 {
   "provisional": true,
-  "starting_cash": 250000000,
+  "starting_cash": 100000000,
   "salary": 20000000,
   "rent_rate": 3000,
   "inflation_per_round": 100,
@@ -23,8 +23,11 @@
   },
   "jail": { "bail": 10000000, "turns": 3 },
   "max_shares": 9000,
+  "estate_sale": 5000,
   "hand_limit": 3,
-  "intervention_window_ms": 10000,
+  "intervention_window_ms": 20000,
+  "answer_window_ms": 15000,
+  "max_extension_ms": 120000,
   "reaction_window_ms": 10000,
   "default_goals": { "time_limit_ms": 2700000 }
 }

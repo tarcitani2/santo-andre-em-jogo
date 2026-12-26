@@ -97,14 +97,13 @@ func _build_keys() -> void:
 
 ## What comes later is loaded while the glass falls, a little on each frame.
 func _prepare() -> void:
+	Cast.prepare_secret()
 	for character: int in range(Cast.open_count(), Cast.count()):
 		_jobs.append(Cast.body.bind(character, true))
 		for pose: StringName in [&"rage", &"shock"]:
 			_jobs.append(Cast.face.bind(character, pose, true))
 		_jobs.append(Cast.key_picture.bind(character))
 		_jobs.append(Cast.face.bind(character, Cast.CALM, true))
-		for later: Callable in [Cast.hero.bind(character), Cast.scenery.bind(character)]:
-			_jobs.push_front(later)
 
 
 func _sing() -> void:

@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bs60vrvsqagsa"
-path.bptc="res://.godot/imported/com-pastel.png-b15b548029848b48982fb40091c9fe17.bptc.ctex"
+path="res://.godot/imported/com-pastel.png-b15b548029848b48982fb40091c9fe17.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/fichas/ze/com-pastel.png"
-dest_files=["res://.godot/imported/com-pastel.png-b15b548029848b48982fb40091c9fe17.bptc.ctex"]
+dest_files=["res://.godot/imported/com-pastel.png-b15b548029848b48982fb40091c9fe17.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

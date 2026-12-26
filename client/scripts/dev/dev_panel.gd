@@ -7,7 +7,7 @@ const SIZE := Vector2i(470, 880)
 const GAP := 8
 const MARGIN := 14
 ## Of the largest room.
-const SEATS := 6
+const SEATS := 8
 const STRENGTHS: Array[String] = ["Como nos ajustes", "Limpo", "Leve", "Pesado"]
 const PACES: Dictionary[String, float] = {"10%": 0.1, "25%": 0.25, "50%": 0.5, "100%": 1.0}
 const DIALOGS: Dictionary[StringName, String] = {
@@ -17,11 +17,12 @@ const DIALOGS: Dictionary[StringName, String] = {
 }
 const SCREENS: Dictionary[StringName, String] = {
 	&"opening": "Abertura do jogo", &"curtain": "Passagem com o brasão", &"menu": "Menu", &"host": "Abrir sala", &"join": "Entrar na sala",
-	&"cast": "Elenco", &"secret": "Segredo dos SZ Boys", &"settings": "Ajustes", &"credits": "Créditos", &"lobby": "Sala de espera",
+	&"cast": "Elenco", &"secret": "Segredo dos SZ Boys", &"settings": "Ajustes", &"credits": "Créditos", &"update": "Versão nova", &"lobby": "Sala de espera",
 	&"guest": "Sala vista por convidado", &"offline": "Conexão caiu", &"table": "Mesa",
 }
-const PARTIES: Dictionary[String, int] = {
-	"Natal": Season.Party.CHRISTMAS, "Ano Novo": Season.Party.NEW_YEAR, "Sem enfeite": Season.Party.NONE, "Pelo calendário": -1,
+const PARTIES: Dictionary[String, Variant] = {
+	"Natal": "natal", "Ano Novo": "ano_novo", "Carnaval": "carnaval", "Festa Junina": "festa_junina", "Independência": "independencia",
+	"Aniversário da cidade": "aniversario_da_cidade", "Sem enfeite": Season.NONE, "Pelo calendário": null,
 }
 const EFFECTS: Dictionary[StringName, String] = {
 	&"dice": "Dados", &"step": "Passo do peão", &"cash": "Dinheiro", &"poster": "Cartaz", &"whistle": "Apito", &"tick": "Relógio", &"stamp": "Carimbo",

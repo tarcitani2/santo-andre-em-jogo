@@ -89,8 +89,11 @@ const SECRET_FROM := 13
 const SECRET_SCENE := "sz"
 
 ## Pictures already asked for. A drawing keeps no hold on its texture, so somebody must.
+## The small ones stay. The large ones come and go.
 static var _pictures: Dictionary[String, Texture2D] = {}
-static var _rooms: Dictionary[int, Vector2] = {}
+static var _large: Dictionary[String, Texture2D] = {}
+static var _weight := 0
+const MOST_WEIGHT := 256 * 1024 * 1024
 
 
 static func count() -> int:
@@ -189,23 +192,78 @@ static func hero(character: int) -> Texture2D:
 	return _kept(STAGE % [_slug(character), "hero"])
 
 
+## Large pictures leave the memory of the video when others need the room, the oldest first. Whoever
+## draws one only once has to keep it.
 static func _kept(path: String) -> Texture2D:
-	if not _pictures.has(path):
-		_pictures[path] = load(path)
-	return _pictures[path]
+	if _large.has(path):
+		var known := _large[path]
+		_large.erase(path)
+		_large[path] = known
+		return known
+	var picture := _take(path)
+	_large[path] = picture
+	_weight += _weight_of(picture)
+	while _weight > MOST_WEIGHT and _large.size() > 1:
+		var oldest: String = _large.keys()[0]
+		_weight -= _weight_of(_large[oldest])
+		_large.erase(oldest)
+	return picture
+
+
+## Bytes in the memory of the video: four for each point, and a third more for the smaller copies.
+static func _weight_of(picture: Texture2D) -> int:
+	return picture.get_width() * picture.get_height() * 16 / 3
+
+
+## From the background when it was asked before, or at once.
+static func _take(path: String) -> Texture2D:
+	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		return load(path)
+	return ResourceLoader.load_threaded_get(path)
+
+
+static func _ask(path: String) -> void:
+	if not _large.has(path) and not _pictures.has(path) and ResourceLoader.exists(path) \
+			and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_request(path)
+
+
+## Brings the faces of these people in the background, before somebody makes one.
+static func prepare(people: Array[int]) -> void:
+	for character: int in people:
+		if is_valid(character):
+			for reaction: StringName in REACTIONS:
+				_ask(SHEETS % [_slug(character), reaction])
+				_ask(SHEETS_HD % [_slug(character), reaction])
+
+
+## What the show of the secret cast draws, one after another and in the time of the song.
+static func prepare_secret() -> void:
+	for character: int in range(SECRET_FROM, PEOPLE.size()):
+		for file: String in ["body", "rage", "shock", "calm"]:
+			_ask(SHEETS_HD % [_slug(character), file])
+		_ask(FOLDER % [_slug(character), "key.webp"])
+
+
+## The same for the large scene of the choice.
+static func prepare_stage(character: int) -> void:
+	for path: String in _stage_paths(character):
+		_ask(path)
+
+
+static func is_stage_ready(character: int) -> bool:
+	return _stage_paths(character).all(func(path: String) -> bool:
+		return _large.has(path) or ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS)
+
+
+static func _stage_paths(character: int) -> Array[String]:
+	return [STAGE % [PEOPLE[character].get("scene", _slug(character)), "back"], STAGE % [_slug(character), "hero"]]
 
 
 ## The room a large face needs. It is the same for every reaction, so nobody changes size when
 ## the feeling changes. A scene of joy is a wider picture and has its own.
 static func face_room(character: int, pose: StringName) -> Vector2:
-	if pose not in REACTIONS:
-		return face(character, pose, true).get_size()
-	if not _rooms.has(character):
-		var room := Vector2.ZERO
-		for reaction: StringName in REACTIONS:
-			room = room.max(face(character, reaction, true).get_size())
-		_rooms[character] = room
-	return _rooms[character]
+	return Heads.ROOMS[_slug(character)] if pose in REACTIONS else face(character, pose, true).get_size()
 
 
 const BANTER_FALLBACK: Dictionary[String, String] = {
@@ -224,13 +282,14 @@ static func _picture(character: int, file: String, otherwise: String, large: boo
 			var png := sheet % [_slug(character), candidate]
 			if _pictures.has(png):
 				return _pictures[png]
-			if ResourceLoader.exists(png):
-				_pictures[png] = load(png)
-				return _pictures[png]
+			if not ResourceLoader.exists(png):
+				continue
+			if sheet == SHEETS_HD:
+				return _kept(png)
+			_pictures[png] = _take(png)
+			return _pictures[png]
 	var path := FOLDER % [_slug(character), file]
-	if not _pictures.has(path):
-		_pictures[path] = load(path if ResourceLoader.exists(path) else FOLDER % [_slug(character), otherwise])
-	return _pictures[path]
+	return _kept(path if ResourceLoader.exists(path) else FOLDER % [_slug(character), otherwise])
 
 
 static func _slug(character: int) -> String:

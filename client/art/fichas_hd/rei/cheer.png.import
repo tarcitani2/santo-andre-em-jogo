@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dtqc2ejhfl0ld"
-path.bptc="res://.godot/imported/cheer.png-8a6de006baf12bd07f0c528423de447c.bptc.ctex"
+path="res://.godot/imported/cheer.png-8a6de006baf12bd07f0c528423de447c.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/fichas_hd/rei/cheer.png"
-dest_files=["res://.godot/imported/cheer.png-8a6de006baf12bd07f0c528423de447c.bptc.ctex"]
+dest_files=["res://.godot/imported/cheer.png-8a6de006baf12bd07f0c528423de447c.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
-compress/lossy_quality=0.7
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

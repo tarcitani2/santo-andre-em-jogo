@@ -22,6 +22,8 @@ var _near := 0.0
 var _crown := 1.0
 var _age := 0.0
 var _delay := 0.0
+## Kept here, because a drawing keeps no hold on its texture.
+var _picture: Texture2D
 
 
 static func create(of: int, delay: float) -> CastTile:
@@ -99,7 +101,8 @@ func _draw() -> void:
 
 ## The head stays whole and the shoulders go out of the card.
 func _draw_face(ground: Rect2) -> void:
-	var picture := Cast.face(character, &"smug" if _near > 0.5 else Cast.CALM, true)
+	_picture = Cast.face(character, &"smug" if _near > 0.5 else Cast.CALM, true)
+	var picture := _picture
 	var place := Cutout.place(picture, Rect2(ground.position + Vector2(0, 8), ground.size - Vector2(0, 8)), true)
 	var seen := place.intersection(ground)
 	var share := picture.get_size() / place.size

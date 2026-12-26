@@ -20,7 +20,7 @@ Uso: santo-andre-server [opções]
   --bind <ip>          endereço de escuta (padrão 127.0.0.1)
   --port <porta>       porta TCP (padrão 40240; se ocupada, usa outra livre)
   --room-name <nome>   nome da sala
-  --max-players <2-6>  lotação
+  --max-players <2-8>  lotação
 A senha opcional vem da variável SANTO_ANDRE_PASSWORD.
 O nível de log vem de SANTO_ANDRE_LOG (padrão info).";
 

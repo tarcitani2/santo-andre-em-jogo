@@ -20,6 +20,8 @@ pub(super) struct Attack {
     pub property: Option<PropertyId>,
     pub target_player: Option<PlayerId>,
     pub closes_at: LogicalTime,
+    /// Where the target was. The arrest happens at once, and blocking it takes them back.
+    arrested_at: Option<usize>,
 }
 
 /// The effect of a card over a street.
@@ -305,12 +307,15 @@ impl Game {
                     let victim = target_player.ok_or(RuleError::InvalidTarget)?;
                     self.check_player_sabotage(actor, victim, effect)?;
                     self.use_card(actor, card)?;
+                    let is_arrest = effect == SabotageEffect::SendToJail;
+                    let position = self.player(victim)?.position;
                     self.attack = Some(Attack {
                         by: actor,
                         card,
                         property: None,
                         target_player: Some(victim),
                         closes_at: now.plus(content.rules.reaction_window_ms),
+                        arrested_at: is_arrest.then_some(position),
                     });
                     events.push(GameEvent::AttackOpened {
                         by: actor,
@@ -318,6 +323,9 @@ impl Game {
                         target_property: None,
                         target_player: Some(victim),
                     });
+                    if is_arrest {
+                        self.send_to_jail(victim, events)?;
+                    }
                     return Ok(());
                 }
                 let property = target()?;
@@ -329,6 +337,7 @@ impl Game {
                     property: Some(property),
                     target_player: self.title(property)?.owner,
                     closes_at: now.plus(content.rules.reaction_window_ms),
+                    arrested_at: None,
                 });
                 events.push(GameEvent::AttackOpened {
                     by: actor,
@@ -408,6 +417,12 @@ impl Game {
         self.use_card(actor, card)?;
         self.attack = None;
         events.push(GameEvent::AttackBlocked { by: actor });
+        if let (Some(position), Some(victim)) = (attack.arrested_at, attack.target_player)
+            && self.player(victim)?.jailed.is_some()
+        {
+            self.release(victim, None, ReleaseReason::Blocked, events)?;
+            self.move_to(victim, position);
+        }
         if let Some(fine) = counter_fine {
             events.push(GameEvent::CardEffect {
                 player: actor,
@@ -439,8 +454,10 @@ impl Game {
     pub(super) fn close_attack(&mut self, now: LogicalTime, events: &mut Vec<GameEvent>) {
         let expired = self.attack.take_if(|attack| now >= attack.closes_at);
         let Some(attack) = expired else { return };
-        // The target may have left the match meanwhile. Then nothing happens.
-        let _ = self.land_attack(attack, events);
+        // The target may have left the match meanwhile. The table still has to know it is over.
+        if self.land_attack(attack, events).is_err() {
+            events.push(GameEvent::AttackFailed { by: attack.by });
+        }
     }
 
     fn land_attack(&mut self, attack: Attack, events: &mut Vec<GameEvent>) -> Outcome {
@@ -454,14 +471,17 @@ impl Game {
         };
         if effect.targets_player() {
             let victim = attack.target_player.ok_or(RuleError::InvalidTarget)?;
-            self.check_player_sabotage(attack.by, victim, effect)?;
+            if attack.arrested_at.is_none() {
+                self.check_player_sabotage(attack.by, victim, effect)?;
+            }
             events.push(GameEvent::AttackLanded {
                 code: card.code.clone(),
                 target_property: None,
                 target_player: Some(victim),
             });
             return match effect {
-                SabotageEffect::SendToJail => self.send_to_jail(victim, events),
+                // Already inside since the card was played.
+                SabotageEffect::SendToJail => Ok(()),
                 SabotageEffect::StealCard => {
                     let available: Vec<CardId> = self
                         .player(victim)?
