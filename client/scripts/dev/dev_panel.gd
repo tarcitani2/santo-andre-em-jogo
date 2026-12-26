@@ -12,17 +12,19 @@ const STRENGTHS: Array[String] = ["Como nos ajustes", "Limpo", "Leve", "Pesado"]
 const PACES: Dictionary[String, float] = {"10%": 0.1, "25%": 0.25, "50%": 0.5, "100%": 1.0}
 const DIALOGS: Dictionary[StringName, String] = {
 	&"trade": "Negociar", &"sale": "Anunciar venda", &"counter": "Contraproposta", &"cover": "Eu cubro!", &"inbox": "Propostas", &"hand": "Cartas", &"target": "Em quem jogar",
-	&"bank": "Banco", &"bank_sale": "Vender ao banco", &"pay_ahead": "Adiantar parcelas", &"debts": "Suas dívidas", &"works": "Obras", &"permit": "Pedir licença", &"person": "Outra pessoa", &"person_me": "Eu mesmo", &"history": "Histórico",
+	&"bank": "Banco", &"bank_sale": "Vender ao banco", &"pay_ahead": "Adiantar parcelas", &"debts": "Suas dívidas", &"credit": "Nome na praça", &"works": "Obras", &"permit": "Pedir licença", &"person": "Outra pessoa", &"person_me": "Eu mesmo", &"history": "Histórico",
 	&"more": "Mais", &"settings": "Ajustes", &"bankruptcy": "Declarar falência",
 }
 const SCREENS: Dictionary[StringName, String] = {
 	&"opening": "Abertura do jogo", &"curtain": "Passagem com o brasão", &"menu": "Menu", &"host": "Abrir sala", &"join": "Entrar na sala",
-	&"cast": "Elenco", &"secret": "Segredo dos SZ Boys", &"settings": "Ajustes", &"credits": "Créditos", &"update": "Versão nova", &"ask_update": "Procurar atualização", &"lobby": "Sala de espera",
+	&"cast": "Elenco", &"secret": "Segredo dos SZ Boys", &"settings": "Ajustes", &"news": "Novidades", &"credits": "Créditos", &"update": "Versão nova", &"ask_update": "Procurar atualização", &"lobby": "Sala de espera",
 	&"guest": "Sala vista por convidado", &"offline": "Conexão caiu", &"starter": "Sorteio de quem começa", &"train": "Trem de Natal", &"train_back": "Trem indo embora", &"table": "Mesa",
 }
 const PARTIES: Dictionary[String, Variant] = {
-	"Natal": "natal", "Ano Novo": "ano_novo", "Carnaval": "carnaval", "Festa Junina": "festa_junina", "Independência": "independencia",
-	"Aniversário da cidade": "aniversario_da_cidade", "Sem enfeite": Season.NONE, "Pelo calendário": null,
+	"Natal": "natal", "Ano Novo": "ano_novo", "Carnaval": "carnaval", "Páscoa": "pascoa", "Aniversário da cidade": "aniversario_da_cidade",
+	"Tiradentes": "tiradentes", "Dia do Trabalho": "dia_do_trabalho", "Corpus Christi": "corpus_christi", "Festa Junina": "festa_junina",
+	"Independência": "independencia", "Padroeira e crianças": "padroeira", "Finados": "finados", "República": "republica",
+	"Consciência Negra": "consciencia_negra", "Sem enfeite": Season.NONE, "Pelo calendário": null,
 }
 const EFFECTS: Dictionary[StringName, String] = {
 	&"dice": "Dados", &"step": "Passo do peão", &"cash": "Dinheiro", &"poster": "Cartaz", &"whistle": "Apito", &"tick": "Relógio", &"stamp": "Carimbo",
@@ -36,7 +38,7 @@ const ROLES: Dictionary[StringName, String] = {
 const KINDS: Array[String] = ["residential", "commercial", "industrial", "entertainment"]
 const PHASES: Dictionary[String, String] = {
 	"awaiting_roll": "vai lançar os dados", "awaiting_purchase": "decide a compra", "awaiting_payment": "tem uma dívida", "awaiting_discard": "precisa descartar",
-	"awaiting_end_turn": "pode encerrar o turno", "finished": "a partida acabou",
+	"awaiting_fare": "joga os dados da tarifa", "awaiting_end_turn": "pode encerrar o turno", "finished": "a partida acabou",
 }
 
 var tabs := TabContainer.new()
@@ -171,6 +173,7 @@ func _build_pictures(body: VBoxContainer) -> void:
 	for occasion: StringName in DevMode.OCCASIONS:
 		var word: String = DevMode.OCCASIONS[occasion][0]
 		_key(grid, word, func() -> void: _do(word, func() -> void: _dev.show_occasion(occasion, _target, _strength)))
+	_key(body, "Dois se provocam", func() -> void: _do("Rixa", func() -> void: _dev.table.banter.quarrel_now()))
 	_key(body, "Mesa parada: próxima fase do tédio", func() -> void: _do("Tédio", func() -> void: _dev.table.banter.skip()))
 	_text(body, "Dados", &"Heading")
 	var line := _grid(body, 3)
@@ -193,7 +196,7 @@ func _build_screens(body: VBoxContainer) -> void:
 	grid = _grid(body, 2)
 	for which: StringName in SCREENS:
 		_key(grid, SCREENS[which], func() -> void: _do(SCREENS[which], _dev.show_screen.bind(which)))
-	_text(body, "Enfeites da mesa", &"Heading")
+	_text(body, "Enfeites de feriado, no menu ou na mesa", &"Heading")
 	grid = _grid(body, 2)
 	for party: String in PARTIES:
 		_key(grid, party, func() -> void: _do(party, _dev.show_season.bind(PARTIES[party])))

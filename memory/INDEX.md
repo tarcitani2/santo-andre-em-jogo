@@ -8,6 +8,7 @@
 | Decisões | `memory/DECISIONS.md` |
 | Defeitos e limitações | `memory/KNOWN_ISSUES.md` |
 | Regras: decisões e o que vale hoje | `docs/game-design/gdd.md`, `docs/game-design/regras-em-vigor.md` |
+| Plano do evento de Ano Novo | `docs/game-design/virada.md` |
 | Ruas, bairros e fontes | `docs/game-design/bairros-e-ruas.md` |
 | Pesquisa da mesa | `docs/game-design/pesquisa-regras-de-mesa.md` |
 | Camadas e versões | `docs/architecture/overview.md`, `docs/architecture/stack.md` |

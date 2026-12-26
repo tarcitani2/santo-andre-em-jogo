@@ -55,6 +55,9 @@ func _ready() -> void:
 	menu.search_requested.connect(client.search_rooms)
 	menu.character_requested.connect(character.open.bind([] as Array[int]))
 	menu.settings_requested.connect(SettingsDialog.open.bind(menu))
+	menu.news_requested.connect(func() -> void:
+		ChangelogDialog.open(menu)
+		menu.announce_news())
 	menu.credits_requested.connect(CreditsDialog.open.bind(menu, open_dev))
 	menu.update_requested.connect(func() -> void: UpdateDialog.ask(menu, updater))
 	menu.quit_requested.connect(quit_game)

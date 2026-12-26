@@ -4,7 +4,7 @@ extends RefCounted
 
 const TASKS: Dictionary[String, String] = {
 	"awaiting_roll": "Lançar dados", "awaiting_purchase": "Comprar ou passar", "awaiting_payment": "Pagar a dívida",
-	"awaiting_end_turn": "Fechar o turno", "awaiting_discard": "Descartar carta",
+	"awaiting_end_turn": "Fechar o turno", "awaiting_discard": "Descartar carta", "awaiting_fare": "Jogar pela tarifa",
 }
 
 

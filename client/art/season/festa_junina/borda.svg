@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 44" width="128" height="44">
+<path d="M-4 12H132" fill="none" stroke="#131014" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-4 12H132" fill="none" stroke="#fbeecb" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(-128 0) rotate(0) scale(1 1)">
+<defs>
+<clipPath id="c302">
+<path d="M4 13H28V40L16 31L4 40Z"/>
+</clipPath>
+</defs>
+<path d="M4 13H28V40L16 31L4 40Z" fill="#cc262e"/>
+<g clip-path="url(#c302)">
+<path d="M16 0H36V50H16Z" fill="#8f1622"/>
+</g>
+<path d="M4 13H28V40L16 31L4 40Z" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c303">
+<path d="M36 13H60V40L48 31L36 40Z"/>
+</clipPath>
+</defs>
+<path d="M36 13H60V40L48 31L36 40Z" fill="#f4b025"/>
+<g clip-path="url(#c303)">
+<path d="M48 0H68V50H48Z" fill="#c57f14"/>
+</g>
+<path d="M36 13H60V40L48 31L36 40Z" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c304">
+<path d="M68 13H92V40L80 31L68 40Z"/>
+</clipPath>
+</defs>
+<path d="M68 13H92V40L80 31L68 40Z" fill="#2f6fb5"/>
+<g clip-path="url(#c304)">
+<path d="M80 0H100V50H80Z" fill="#1f4a80"/>
+</g>
+<path d="M68 13H92V40L80 31L68 40Z" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c305">
+<path d="M100 13H124V40L112 31L100 40Z"/>
+</clipPath>
+</defs>
+<path d="M100 13H124V40L112 31L100 40Z" fill="#2f9455"/>
+<g clip-path="url(#c305)">
+<path d="M112 0H132V50H112Z" fill="#1d6a3c"/>
+</g>
+<path d="M100 13H124V40L112 31L100 40Z" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(0 0) rotate(0) scale(1 1)">
+<defs>
+<clipPath id="c302">
+<path d="M4 13H28V40L16 31L4 40Z"/>
+</clipPath>
+</defs>
+<path d="M4 13H28V40L16 31L4 40Z" fill="#cc262e"/>
+<g clip-path="url(#c302)">
+<path d="M16 0H36V50H16Z" fill="#8f1622"/>
+</g>
+<path d="M4 13H28V40L16 31L4 40Z" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c303">
+<path d="M36 13H60V40L48 31L36 40Z"/>
+</clipPath>
+</defs>
+<path d="M36 13H60V40L48 31L36 40Z" fill="#f4b025"/>
+<g clip-path="url(#c303)">
+<path d="M48 0H68V50H48Z" fill="#c57f14"/>
+</g>
+<path d="M36 13H60V40L48 31L36 40Z" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c304">
+<path d="M68 13H92V40L80 31L68 40Z"/>
+</clipPath>
+</defs>
+<path d="M68 13H92V40L80 31L68 40Z" fill="#2f6fb5"/>
+<g clip-path="url(#c304)">
+<path d="M80 0H100V50H80Z" fill="#1f4a80"/>
+</g>
+<path d="M68 13H92V40L80 31L68 40Z" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c305">
+<path d="M100 13H124V40L112 31L100 40Z"/>
+</clipPath>
+</defs>
+<path d="M100 13H124V40L112 31L100 40Z" fill="#2f9455"/>
+<g clip-path="url(#c305)">
+<path d="M112 0H132V50H112Z" fill="#1d6a3c"/>
+</g>
+<path d="M100 13H124V40L112 31L100 40Z" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(128 0) rotate(0) scale(1 1)">
+<defs>
+<clipPath id="c302">
+<path d="M4 13H28V40L16 31L4 40Z"/>
+</clipPath>
+</defs>
+<path d="M4 13H28V40L16 31L4 40Z" fill="#cc262e"/>
+<g clip-path="url(#c302)">
+<path d="M16 0H36V50H16Z" fill="#8f1622"/>
+</g>
+<path d="M4 13H28V40L16 31L4 40Z" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c303">
+<path d="M36 13H60V40L48 31L36 40Z"/>
+</clipPath>
+</defs>
+<path d="M36 13H60V40L48 31L36 40Z" fill="#f4b025"/>
+<g clip-path="url(#c303)">
+<path d="M48 0H68V50H48Z" fill="#c57f14"/>
+</g>
+<path d="M36 13H60V40L48 31L36 40Z" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c304">
+<path d="M68 13H92V40L80 31L68 40Z"/>
+</clipPath>
+</defs>
+<path d="M68 13H92V40L80 31L68 40Z" fill="#2f6fb5"/>
+<g clip-path="url(#c304)">
+<path d="M80 0H100V50H80Z" fill="#1f4a80"/>
+</g>
+<path d="M68 13H92V40L80 31L68 40Z" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c305">
+<path d="M100 13H124V40L112 31L100 40Z"/>
+</clipPath>
+</defs>
+<path d="M100 13H124V40L112 31L100 40Z" fill="#2f9455"/>
+<g clip-path="url(#c305)">
+<path d="M112 0H132V50H112Z" fill="#1d6a3c"/>
+</g>
+<path d="M100 13H124V40L112 31L100 40Z" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</svg>

@@ -291,6 +291,7 @@ impl Room {
         let play = self.play.as_ref()?;
         Some(MatchStart {
             board: self.content.board.clone(),
+            credit: self.content.rules.credit.clone(),
             property_spaces: self
                 .content
                 .board

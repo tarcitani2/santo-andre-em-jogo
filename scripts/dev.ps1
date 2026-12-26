@@ -111,6 +111,7 @@ try {
         'check' {
             $Rest = @()
             & (Join-Path $PSScriptRoot 'check-docs.ps1')
+            & (Join-Path $PSScriptRoot 'check-changelog.ps1')
             Invoke-Lint; Invoke-Test; Invoke-Build; Import-GodotProject; Invoke-E2e; Invoke-Tour
             Write-Host 'Tudo certo.' -ForegroundColor Green
         }

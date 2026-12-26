@@ -9,7 +9,7 @@ const RAW_EVERY_MS := 45_000
 ## Between the end of a walk and the card that it brings.
 const CARD_PAUSE := 0.15
 const SOUNDS: Dictionary[String, StringName] = {
-	"property_bought": &"cash", "obligation_paid": &"cash", "refund_paid": &"cash", "salary_paid": &"cash", "property_sold_to_bank": &"cash", "offer_published": &"poster",
+	"property_bought": &"cash", "fare_rolled": &"stamp", "obligation_paid": &"cash", "refund_paid": &"cash", "salary_paid": &"cash", "property_sold_to_bank": &"cash", "offer_published": &"poster",
 	"sale_published": &"poster", "offer_countered": &"poster", "rival_offer": &"poster", "window_opened": &"whistle", "deal_closed": &"stamp",
 	"negotiation_closed": &"refused", "player_bankrupt": &"bankrupt", "match_finished": &"victory", "building_raised": &"stamp",
 	"attack_opened": &"whistle", "attack_blocked": &"stamp", "attack_landed": &"refused", "sent_to_jail": &"cell", "released_from_jail": &"cash",
@@ -39,6 +39,7 @@ var impact: Impact
 var news: News
 var dice: DiceView
 var card_layer: CardReveal
+var fare: FareScene
 
 var _data: MatchData
 ## Who received each offer seen so far, because closing events do not repeat it.
@@ -48,6 +49,8 @@ var _last_raw_ms := -RAW_EVERY_MS
 var _session := 0
 ## My cards in the last state, to know which one has just arrived.
 var _hand: Array[int] = []
+## The scene of the fare already showed who paid and who got the money.
+var _is_fare_told := false
 
 
 func start(data: MatchData) -> void:
@@ -57,6 +60,8 @@ func start(data: MatchData) -> void:
 	_last_buyers.clear()
 	impact.clear()
 	card_layer.clear()
+	fare.clear()
+	_is_fare_told = false
 	if not card_layer.closed.is_connected(impact.release):
 		card_layer.closed.connect(impact.release)
 	remember(data)
@@ -85,6 +90,16 @@ func perform(events: Array, data: MatchData) -> void:
 				Sounds.play(&"dice")
 				delay = _walk(event, false)
 				_tell(event, delay)
+			"fare_rolled":
+				if events.slice(index + 1).any(func(it: Dictionary) -> bool: return it["event"] == "rent_covered"):
+					# The bank pays it, so nobody cries.
+					dice.roll(event["dice"][0], event["dice"][1])
+					Sounds.play(&"dice")
+					_tell(event, DiceView.TUMBLE_SECONDS)
+					delay = DiceView.TUMBLE_SECONDS
+				else:
+					_show_fare(event, events.slice(index + 1))
+					return
 			"card_drawn":
 				# The table learns that there is one more card. Only its owner sees which.
 				var code: Variant = event.get("code") if event.get("code") != null else (kept if int(event["player"]) == data.me else null)
@@ -107,6 +122,23 @@ func perform(events: Array, data: MatchData) -> void:
 				_tell(event, delay)
 			_:
 				_tell(event, maxf(delay, table.seconds_until_arrival()))
+
+
+## Two faces, the dice between them and what they cost. The rest waits for the end of it.
+func _show_fare(event: Dictionary, rest: Array) -> void:
+	impact.clear()
+	card_layer.clear()
+	dice.dismiss()
+	impact.wait(FareScene.SECONDS)
+	_is_fare_told = true
+	fare.play(event, _data)
+	_tell(event, FareScene.TOTAL_AT)
+	var session := _session
+	while session == _session and is_inside_tree() and fare.is_busy():
+		await get_tree().process_frame
+	if session == _session and is_inside_tree():
+		impact.release()
+		perform(rest, _data)
 
 
 ## The box bursts when the pawn goes over it. What was inside is told when the walk is over.
@@ -257,6 +289,9 @@ func _beats(event: Dictionary) -> Array[Beat]:
 			add.call(event["player"], &"in_debt", true, "ofereceu e não tinha")
 		"obligation_paid":
 			var creditor: Variant = event["creditor"]
+			if _is_fare_told and creditor != null:
+				_is_fare_told = false
+				return beats
 			if creditor == null and _is_tax(event):
 				add.call(event["player"], &"pays_tax", true, "caiu no imposto")
 			elif creditor != null and int(creditor) == _data.me:

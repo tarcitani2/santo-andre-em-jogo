@@ -159,11 +159,29 @@ pub struct BillView {
 /// What the bank still lends to this player.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CreditView {
+    /// How much may be taken now. Zero while there is a `refusal`.
     pub limit: Money,
     /// Simple interest over the amount, for each installment.
     pub rate_bps: BasisPoints,
     /// Longest term of any loan, of the bank or between players.
     pub max_installments: u8,
+    /// What the bank thinks of this person, from 0 to 100.
+    pub name: u8,
+    /// Code of the tier of that name, in the rules.
+    pub tier: String,
+    /// The name that reaches the next tier, if there is a better one.
+    pub next_name: Option<u8>,
+    /// What the bank would give for the properties that are not collateral.
+    pub power: Money,
+    /// The most that this person may owe in all. `owed` is already part of it.
+    pub ceiling: Money,
+    pub owed: Money,
+    pub open_loans: u8,
+    pub most_loans: u8,
+    /// When the bank listens again, if it is still too soon.
+    pub next_round: Option<u32>,
+    /// Why the bank does not lend now, whatever the amount.
+    pub refusal: Option<String>,
     /// Ready examples. The bank accepts any amount up to the limit.
     pub offers: Vec<CreditOffer>,
 }

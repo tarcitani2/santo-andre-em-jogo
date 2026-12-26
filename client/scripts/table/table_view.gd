@@ -35,12 +35,16 @@ func _ready() -> void:
 	_fit()
 
 
+func _process(delta: float) -> void:
+	decor.closeness = move_toward(decor.closeness, 1.0 if table.is_zoomed() else 0.0, delta * 5.0)
+
+
 func start(data: MatchData) -> void:
 	_data = data
 	_hover = MatchData.NOBODY
 	table.build(data)
 	# The day may have changed since the last match.
-	decor.queue_redraw()
+	decor.dress()
 	_fit()
 
 
@@ -69,6 +73,7 @@ func _fit(glides := false) -> void:
 	_viewport.msaa_3d = Preferences.table_smoothing
 	_viewport.size = Vector2i((size * zoom).round()).max(Vector2i(2, 2))
 	table.fit(Rect2(_board_area.position * zoom, _board_area.size * zoom), glides)
+	decor.make_room(Transform2D.IDENTITY.scaled(Vector2.ONE / zoom) * table.outline())
 
 
 func _gui_input(event: InputEvent) -> void:

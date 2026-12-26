@@ -41,7 +41,7 @@ Ao começar a partida, o servidor sorteia quem joga primeiro, com a mesma chance
 - **Inflação** (P): +1% da referência por rodada.
 - **Aluguel de rua** = cotação × taxa base × fator da obra × fator de eventos.
 - **Aluguel de rua** (P): 25% da cotação, sem obra.
-- **Tarifa de companhia** (P) = soma dos dados × valor por ponto da companhia × quantidade de companhias do mesmo dono. O ponto vale 5% do preço: em média 35% dele por visita com uma só. Rende mais que a rua porque não recebe obra.
+- **Tarifa de companhia** (P): quem cai na companhia de outra pessoa **joga os dados de novo**, sem andar. Paga a soma × valor por ponto × quantidade de companhias do mesmo dono. O ponto vale 5% do preço: em média 35% dele por visita com uma só. Passe, passe livre e companhia fechada dispensam os dados. Quem deixa a vez ser pulada paga assim mesmo. Pedido da pessoa em 26/12/2026.
 - Os três valores são independentes: vender barato não muda a cotação.
 
 ## Obras (08–11)
@@ -85,13 +85,40 @@ Quem tem caixa paga na hora. Sem caixa, a dívida fica aberta e o credor pode **
 
 ## Crédito (13)
 
-- **Banco:** empresta até 25% do patrimônio líquido, descontado o que já deve (P). A pessoa escolhe de 2 a 12 parcelas, uma por turno seu (P). Uma volta leva uns 6 turnos: com prazo menor, a conta chega antes do próximo salário.
-- **Juros:** taxa básica da cidade, que muda com eventos, mais acréscimo por atraso no histórico da pessoa. Fixada na assinatura.
+- **Banco:** olha as propriedades e o **nome na praça**; veja a seção seguinte. A pessoa escolhe de 2 a 12 parcelas, uma por turno seu (P). Uma volta leva uns 6 turnos: com prazo menor, a conta chega antes do próximo salário.
+- **Juros:** taxa básica da cidade, que muda com eventos, mais ou menos o ajuste da faixa do nome. Fixados na assinatura.
 - **Adiantar:** na própria vez, antes dos dados ou de encerrar, dá para pagar uma ou mais parcelas antes do prazo, ou todas, do banco e de amigos. Sem desconto nos juros (P). Quitar solta a garantia.
 - **Entre jogadores:** qualquer um propõe emprestar ou pedir, com valor, número de parcelas, valor da parcela e garantia opcional (uma rua sem outra garantia). Só vale com aceite do outro.
 - **Garantia:** se a parcela garantida não puder ser paga, o credor pode executar: fica com a rua e o empréstimo inteiro é quitado, sem troco (P). Rua em garantia não pode ser vendida nem usada em outra.
 - Crédito a receber pode ser vendido em negociação; o devedor continua com as mesmas condições.
 - Dívida total e parcelas só aparecem para credor e devedor (06). Quem deve vê o total numa aba vermelha no próprio cartão, que abre a lista (`DebtsDialog`), inclusive as contas que esperam a vez. Propostas são públicas.
+
+## Nome na praça (13)
+
+Pedido da pessoa em 26/12/2026: no fim da partida dava para pegar um empréstimo atrás do outro. Cada pessoa tem uma nota de 0 a 100, privada, que começa em **50**. Números em `credit`, em `data/economy/rules.json` (P).
+
+| O que acontece | Nota |
+|---|---|
+| Parcela do banco paga quando vence, em empréstimo de R$ 100 mil ou mais | +3 |
+| Parcela que o caixa não cobriu, do banco **ou de amigo** | −15 |
+| Perder a garantia, além do atraso | −25 |
+
+Não melhoram a nota: empréstimo pequeno, parcela adiantada e empréstimo entre amigos. Senão dois amigos combinariam a nota.
+
+| Faixa | Nota | Sobre as ruas | Sem ruas | Juros por parcela | Abertos | Espera |
+|---|---|---|---|---|---|---|
+| Sujo | 0–29 | 25% | nada | +3 pontos | 1 | 6 rodadas |
+| Regular | 30–69 | 50% | R$ 50 mil | normais | 1 | 4 rodadas |
+| Bom | 70–89 | 80% | R$ 100 mil | −0,5 ponto | 2 | 3 rodadas |
+| Ótimo | 90–100 | 110% | R$ 150 mil | −1 ponto | 2 | 2 rodadas |
+
+- **Quanto empresta** = “sobre as ruas” × o que o banco pagaria hoje por ruas e companhias que não são garantia + “sem ruas” − tudo o que a pessoa já deve, aos amigos também. Dinheiro no bolso não conta. Só o nome ótimo passa do valor das propriedades.
+- **Espera** conta da rodada do último empréstimo do banco, mesmo que ele já tenha sido quitado.
+- Quem tem o máximo de empréstimos do banco abertos precisa quitar um antes.
+- Entre amigos nada muda: livre, e com o risco de não receber.
+- A pessoa vê a nota, a conta e a tabela em Banco > Entenda (`CreditDialog`).
+
+Simulação de 4 jogadores impulsivos, 1.000 partidas ou mais, antes e depois: empréstimos do banco por partida de 52 para 27, falências causadas por ele de 1,6 para 1,2, partida na metade dos casos de 311 para 386 turnos. Com jogadores prudentes: de 24 para 10 empréstimos e de 685 para 709 turnos. São robôs: falta uma mesa de verdade.
 
 ## Falência (14, 15)
 

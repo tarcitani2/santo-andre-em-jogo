@@ -66,6 +66,16 @@ pub enum GameEvent {
         player: PlayerId,
         property: PropertyId,
     },
+    /// At the company of `owner`, `player` rolled again: `amount` is the sum of the dice times
+    /// `per_pip`. Whether it is really paid comes in the next events.
+    FareRolled {
+        player: PlayerId,
+        owner: PlayerId,
+        property: PropertyId,
+        dice: Dice,
+        per_pip: Money,
+        amount: Money,
+    },
     /// `creditor` is absent when the bank receives.
     ObligationPaid {
         player: PlayerId,

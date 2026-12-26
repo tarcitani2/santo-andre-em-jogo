@@ -168,7 +168,12 @@ impl Game {
             &TableChange::Jail { player, jailed } => {
                 self.check_active(player)?;
                 if jailed {
-                    if player == self.turn && matches!(self.phase, Phase::AwaitingPurchase { .. }) {
+                    if player == self.turn
+                        && matches!(
+                            self.phase,
+                            Phase::AwaitingPurchase { .. } | Phase::AwaitingFare { .. }
+                        )
+                    {
                         self.phase = Phase::AwaitingEndTurn;
                     }
                     self.send_to_jail(player, events)

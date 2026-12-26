@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 44" width="128" height="44">
+<g transform="translate(-128 0) rotate(0) scale(1 1)">
+<defs>
+<clipPath id="c306">
+<path d="M0 12H64C62 44 2 44 0 12Z"/>
+</clipPath>
+</defs>
+<path d="M0 12H64C62 44 2 44 0 12Z" fill="#1f9a55"/>
+<g clip-path="url(#c306)">
+<ellipse cx="32.0" cy="12.0" rx="20.0" ry="18.0" fill="#167440"/>
+<ellipse cx="32.0" cy="12.0" rx="10.0" ry="9.0" fill="#22438c"/>
+</g>
+<path d="M0 12H64C62 44 2 44 0 12Z" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c307">
+<path d="M64 12H128C126 44 66 44 64 12Z"/>
+</clipPath>
+</defs>
+<path d="M64 12H128C126 44 66 44 64 12Z" fill="#f6d13d"/>
+<g clip-path="url(#c307)">
+<ellipse cx="96.0" cy="12.0" rx="20.0" ry="18.0" fill="#c99f1c"/>
+<ellipse cx="96.0" cy="12.0" rx="10.0" ry="9.0" fill="#22438c"/>
+</g>
+<path d="M64 12H128C126 44 66 44 64 12Z" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(0 0) rotate(0) scale(1 1)">
+<defs>
+<clipPath id="c306">
+<path d="M0 12H64C62 44 2 44 0 12Z"/>
+</clipPath>
+</defs>
+<path d="M0 12H64C62 44 2 44 0 12Z" fill="#1f9a55"/>
+<g clip-path="url(#c306)">
+<ellipse cx="32.0" cy="12.0" rx="20.0" ry="18.0" fill="#167440"/>
+<ellipse cx="32.0" cy="12.0" rx="10.0" ry="9.0" fill="#22438c"/>
+</g>
+<path d="M0 12H64C62 44 2 44 0 12Z" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c307">
+<path d="M64 12H128C126 44 66 44 64 12Z"/>
+</clipPath>
+</defs>
+<path d="M64 12H128C126 44 66 44 64 12Z" fill="#f6d13d"/>
+<g clip-path="url(#c307)">
+<ellipse cx="96.0" cy="12.0" rx="20.0" ry="18.0" fill="#c99f1c"/>
+<ellipse cx="96.0" cy="12.0" rx="10.0" ry="9.0" fill="#22438c"/>
+</g>
+<path d="M64 12H128C126 44 66 44 64 12Z" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(128 0) rotate(0) scale(1 1)">
+<defs>
+<clipPath id="c306">
+<path d="M0 12H64C62 44 2 44 0 12Z"/>
+</clipPath>
+</defs>
+<path d="M0 12H64C62 44 2 44 0 12Z" fill="#1f9a55"/>
+<g clip-path="url(#c306)">
+<ellipse cx="32.0" cy="12.0" rx="20.0" ry="18.0" fill="#167440"/>
+<ellipse cx="32.0" cy="12.0" rx="10.0" ry="9.0" fill="#22438c"/>
+</g>
+<path d="M0 12H64C62 44 2 44 0 12Z" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c307">
+<path d="M64 12H128C126 44 66 44 64 12Z"/>
+</clipPath>
+</defs>
+<path d="M64 12H128C126 44 66 44 64 12Z" fill="#f6d13d"/>
+<g clip-path="url(#c307)">
+<ellipse cx="96.0" cy="12.0" rx="20.0" ry="18.0" fill="#c99f1c"/>
+<ellipse cx="96.0" cy="12.0" rx="10.0" ry="9.0" fill="#22438c"/>
+</g>
+<path d="M64 12H128C126 44 66 44 64 12Z" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M-4 12H132" fill="none" stroke="#131014" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-4 12H132" fill="none" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

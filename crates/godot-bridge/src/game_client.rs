@@ -94,6 +94,14 @@ impl GameClient {
         env!("CARGO_PKG_VERSION").into()
     }
 
+    /// The holiday of this computer's date, by the same calendar of the rules, or nothing.
+    #[func]
+    fn season_today() -> GString {
+        let day = serde_json::from_value(today()).ok();
+        let code = day.and_then(sa_protocol::season_of).unwrap_or_default();
+        GString::from(code.as_str())
+    }
+
     /// Exact amount, such as `R$ 1.250.000,00`.
     #[func]
     fn format_money(cents: i64) -> GString {

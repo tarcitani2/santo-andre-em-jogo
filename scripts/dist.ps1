@@ -8,6 +8,8 @@ $dist = Join-Path $RepoRoot 'dist'
 $game = Join-Path $dist 'game'
 $makensis = Join-Path $ToolsDir "nsis-$($pins.nsis.version)\makensis.exe"
 $godot = Get-GodotExe
+# Before anything slow: a version without its news does not go out.
+& (Join-Path $PSScriptRoot 'check-changelog.ps1') -Release
 if (-not (Test-Path $makensis)) { throw 'NSIS ausente. Rode: .\dev.cmd setup' }
 
 function Invoke-Godot {
@@ -60,7 +62,10 @@ Write-Step 'Conferindo o elenco no pacote'
 $empty = Join-Path $RepoRoot 'target\pacote'
 New-Item -ItemType Directory -Force $empty | Out-Null
 $found = Start-Process $godot @('--headless', '--main-pack', "`"$game\SantoAndreEmJogo.pck`"", '--script', "`"$RepoRoot\tools\check_package.gd`"") `
-    -Wait -PassThru -NoNewWindow -WorkingDirectory $empty -RedirectStandardOutput "$dist\export.pictures.log" -RedirectStandardError "$dist\export.pictures.err"
+    -PassThru -NoNewWindow -WorkingDirectory $empty -RedirectStandardOutput "$dist\export.pictures.log" -RedirectStandardError "$dist\export.pictures.err"
+$null = $found.Handle
+# A script that does not compile never gets to the end by itself.
+if (-not $found.WaitForExit(120000)) { & taskkill /PID $found.Id /T /F | Out-Null; throw 'A conferencia do pacote nao terminou. Veja dist\export.pictures.err' }
 if ($found.ExitCode -ne 0 -or -not (Select-String -Path "$dist\export.pictures.log" -Pattern '^PACOTE OK' -Quiet)) { throw 'Falta imagem no pacote. Veja dist\export.pictures.log' }
 
 Write-Step 'Cortando os pedacos da atualizacao'

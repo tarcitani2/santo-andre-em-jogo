@@ -59,6 +59,8 @@ var _rest_at := Vector3.ZERO
 var _rest_distance := 40.0
 ## Pixels between the lower corners of the board, seen from there.
 var _shown := 0.0
+## The corners of the whole board on the screen, seen from there, in pixels of the viewport.
+var _outline := PackedVector2Array()
 var _lean_space := MatchData.NOBODY
 var _lean := 0.0
 var _at := Vector3.ZERO
@@ -327,6 +329,11 @@ func zoom(notches: float, point: Vector2) -> void:
 	_size_paint()
 
 
+## Where the whole board is on the screen when nobody brings it closer.
+func outline() -> PackedVector2Array:
+	return _outline
+
+
 func is_zoomed() -> bool:
 	return _closer > 1.001
 
@@ -370,7 +377,10 @@ func fit(area: Rect2, glides := false) -> void:
 	_rest_at = target
 	_rest_distance = distance
 	_place_camera(target, distance)
-	_shown = _camera.unproject_position(corners[2]).x - _camera.unproject_position(corners[3]).x
+	_outline.clear()
+	for corner: Vector3 in corners:
+		_outline.append(_camera.unproject_position(corner))
+	_shown = _outline[2].x - _outline[3].x
 	_size_paint()
 	if glides and not Preferences.calm:
 		_hurry = HURRY_SECONDS

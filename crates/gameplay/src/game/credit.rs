@@ -4,12 +4,14 @@
 //! mention the money of whoever sent the command.
 
 use sa_domain::{BasisPoints, LoanId, Money, MoneyError, PlayerId, PropertyId, ProposalId};
-use sa_economy::{Account, Loan, credit_limit, with_interest};
+use sa_economy::{Account, Loan, with_interest};
 
 use super::talks::{Promised, Subject};
 use super::victory::total;
 use super::{Game, MAX_OPEN_PROPOSALS, Outcome};
-use crate::{CreditOffer, CreditView, GameEvent, LoanProposal, LoanView, RuleError};
+use crate::{
+    CreditOffer, CreditTier, CreditView, GameEvent, LoanProposal, LoanView, NameRules, RuleError,
+};
 
 /// Amounts offered by the bank, as shares of the limit, rounded down to R$ 1 thousand.
 const OFFERED_SHARES: [BasisPoints; 4] = [
@@ -33,6 +35,7 @@ impl Game {
         if amount.is_zero() {
             return Err(RuleError::InvalidAmount.into());
         }
+        self.check_bank_lends(actor)?;
         if amount > self.credit_limit(actor) {
             return Err(RuleError::CreditDenied.into());
         }
@@ -46,7 +49,10 @@ impl Game {
             installment: balance.split(installments),
             balance,
             collateral: None,
+            builds_name: amount >= self.content.rules.credit.name.counts_from,
         });
+        let round = self.round;
+        self.player_mut(actor)?.last_loan = Some(round);
         events.push(GameEvent::BankLoanTaken { player: actor });
         Ok(())
     }
@@ -137,6 +143,7 @@ impl Game {
             installment: terms.installment,
             balance: terms.installment.times(u32::from(terms.installments))?,
             collateral: terms.collateral,
+            builds_name: false,
         });
         events.push(GameEvent::LoanSigned { lender, borrower });
         Ok(())
@@ -215,7 +222,12 @@ impl Game {
     #[must_use]
     pub fn credit(&self, player: PlayerId) -> CreditView {
         let rules = &self.content.rules.credit;
-        let (limit, rate_bps) = (self.credit_limit(player), self.credit_rate(player));
+        let refusal = self.check_bank_lends(player).err();
+        let (limit, rate_bps) = match refusal {
+            Some(_) => (Money::ZERO, self.credit_rate(player)),
+            None => (self.credit_limit(player), self.credit_rate(player)),
+        };
+        let tier = self.credit_tier(player);
         let mut amounts: Vec<Money> = OFFERED_SHARES
             .into_iter()
             .filter_map(|share| Some(limit.scale(share).ok()?.round_down(ROUND_AMOUNT)))
@@ -237,21 +249,102 @@ impl Game {
             limit,
             rate_bps,
             max_installments: rules.max_installments,
+            name: self.name_of(player),
+            tier: tier.map(|it| it.code.clone()).unwrap_or_default(),
+            next_name: rules
+                .tiers
+                .iter()
+                .map(|it| it.from)
+                .find(|&from| from > self.name_of(player)),
+            power: self.property_power(player),
+            ceiling: self.credit_ceiling(player),
+            owed: self.owed_by(player),
+            open_loans: self.bank_loans_of(player),
+            most_loans: tier.map_or(0, |it| it.open_loans),
+            next_round: self
+                .next_loan_round(player)
+                .filter(|&round| round > self.round),
+            refusal: refusal.map(|it| it.code().into()),
             offers: offers.collect(),
         }
     }
 
+    /// What the properties of this person would raise at the bank. Collateral already answers for
+    /// another loan.
+    fn property_power(&self, player: PlayerId) -> Money {
+        let free = self.owned_by(player).into_iter();
+        let free = free.filter(|&property| !self.is_mortgaged(property));
+        total(free.map(|property| self.bank_price(property).unwrap_or_default()))
+    }
+
+    fn credit_tier(&self, player: PlayerId) -> Option<&CreditTier> {
+        self.content.rules.credit.tier(self.name_of(player))
+    }
+
+    fn name_of(&self, player: PlayerId) -> u8 {
+        self.player(player).map_or(0, |it| it.name)
+    }
+
+    /// The most that this person may owe in all, to the bank and to friends, for the bank to lend.
+    fn credit_ceiling(&self, player: PlayerId) -> Money {
+        let Some(tier) = self.credit_tier(player) else {
+            return Money::ZERO;
+        };
+        let by_power = self.property_power(player).scale(tier.power);
+        let ceiling = by_power.and_then(|it| it.checked_add(tier.personal));
+        ceiling.unwrap_or(Money::MAX)
+    }
+
     fn credit_limit(&self, player: PlayerId) -> Money {
-        let share = self.content.rules.credit.limit;
-        credit_limit(self.net_worth(player), self.owed_by(player), share)
+        let left = self
+            .credit_ceiling(player)
+            .checked_sub(self.owed_by(player));
+        left.unwrap_or(Money::ZERO)
+    }
+
+    fn bank_loans_of(&self, player: PlayerId) -> u8 {
+        let mine = self.loans.iter();
+        let mine = mine.filter(|loan| loan.borrower == player && loan.lender.is_none());
+        u8::try_from(mine.count()).unwrap_or(u8::MAX)
+    }
+
+    fn next_loan_round(&self, player: PlayerId) -> Option<u32> {
+        let last = self.player(player).ok()?.last_loan?;
+        Some(last.saturating_add(self.credit_tier(player)?.wait_rounds))
+    }
+
+    /// Whether the bank listens at all, before any amount.
+    fn check_bank_lends(&self, player: PlayerId) -> Result<(), RuleError> {
+        let most = self.credit_tier(player).map_or(0, |it| it.open_loans);
+        if self.bank_loans_of(player) >= most {
+            return Err(RuleError::TooManyLoans);
+        }
+        if self
+            .next_loan_round(player)
+            .is_some_and(|round| round > self.round)
+        {
+            return Err(RuleError::CreditTooSoon);
+        }
+        Ok(())
     }
 
     fn credit_rate(&self, player: PlayerId) -> BasisPoints {
         let rules = &self.content.rules.credit;
-        let late = self.player(player).map_or(0, |it| it.late_installments);
-        let late = i32::try_from(late).unwrap_or(i32::MAX);
-        let surcharge = rules.late_surcharge.0.saturating_mul(late);
-        BasisPoints(self.interest().0.saturating_add(surcharge)).min(rules.max_interest)
+        let surcharge = self.credit_tier(player).map_or(0, |it| it.surcharge.0);
+        let rate = self.interest().0.saturating_add(surcharge);
+        BasisPoints(rate.clamp(0, rules.max_interest.0))
+    }
+
+    pub(super) fn improve_name(&mut self, player: PlayerId, points: u8) -> Outcome {
+        let player = self.player_mut(player)?;
+        player.name = player.name.saturating_add(points).min(NameRules::BEST);
+        Ok(())
+    }
+
+    pub(super) fn stain_name(&mut self, player: PlayerId, points: u8) -> Outcome {
+        let player = self.player_mut(player)?;
+        player.name = player.name.saturating_sub(points);
+        Ok(())
     }
 
     /// Private: the loans in which this player is one of the sides.

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<g transform="translate(0 4) rotate(0) scale(1 1)">
+<defs>
+<clipPath id="c59">
+<path d="M30 62C70 44 150 40 206 54L214 196C160 184 90 190 42 208Z"/>
+</clipPath>
+</defs>
+<path d="M30 62C70 44 150 40 206 54L214 196C160 184 90 190 42 208Z" fill="#f0dcae"/>
+<g clip-path="url(#c59)">
+<path d="M150 30H230V210H170Q190 120 150 30Z" fill="#d9bd84"/>
+</g>
+<path d="M30 62C70 44 150 40 206 54L214 196C160 184 90 190 42 208Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c60">
+<path d="M22 64C16 44 40 34 52 46C100 34 160 32 212 42C226 48 222 66 208 64C150 54 84 58 44 72C32 78 24 74 22 64Z"/>
+</clipPath>
+</defs>
+<path d="M22 64C16 44 40 34 52 46C100 34 160 32 212 42C226 48 222 66 208 64C150 54 84 58 44 72C32 78 24 74 22 64Z" fill="#e5cb95"/>
+<path d="M22 64C16 44 40 34 52 46C100 34 160 32 212 42C226 48 222 66 208 64C150 54 84 58 44 72C32 78 24 74 22 64Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M58 92Q120 80 190 86" fill="none" stroke="#7a4526" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M60 114Q121 102 160 108" fill="none" stroke="#7a4526" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M62 136Q122 124 190 130" fill="none" stroke="#7a4526" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M64 158Q123 146 160 152" fill="none" stroke="#7a4526" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(176 206) rotate(22) scale(1 1)">
+<defs>
+<clipPath id="c61">
+<path d="M0 0C-34-50-30-120 14-162C46-120 40-46 12-2Z"/>
+</clipPath>
+</defs>
+<path d="M0 0C-34-50-30-120 14-162C46-120 40-46 12-2Z" fill="#fffaf0"/>
+<g clip-path="url(#c61)">
+<path d="M8 0C18-60 20-110 14-162H60V0Z" fill="#d3dae2"/>
+</g>
+<path d="M0 0C-34-50-30-120 14-162C46-120 40-46 12-2Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M4 34L12-120" fill="none" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-22-60l12-8M-20-86l12-6M34-66l-14-6" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</svg>

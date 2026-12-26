@@ -2,11 +2,17 @@ class_name Cutout
 extends RefCounted
 ## Places a picture of somebody in an area, standing on its lower edge.
 
-## How much of a small frame the head takes, how much the picture may grow for that and the air
-## over the hair.
-const HEAD_WIDE := 0.8
-const HEAD_ZOOM := 1.2
-const HEADROOM := 0.05
+## In a small frame there is the whole face, some air around it and the beginning of the chest. The air
+## over the hair, how much of the width the head takes when there is room to come closer, how much
+## closer that may be, and the most that a head with a lot of hair or a hat may take.
+const HEADROOM := 0.08
+const HEAD_WIDE := 0.7
+const CLOSER := 1.12
+const HEAD_MOST := 0.88
+## The clothes also go on a little under the picture, for when it leans.
+const FOOT := 1.2
+
+static var _names: Dictionary[String, String] = {}
 
 
 ## `cover` fills the area and lets the sides or the chest out of it, never the head. Otherwise
@@ -19,20 +25,46 @@ static func place(picture: Texture2D, area: Rect2, cover := false, room := Vecto
 	return Rect2(Vector2(area.get_center().x - side.x * zoom / 2.0, top), side * zoom)
 
 
-## Fills the area with the head in the middle, whatever the shoulders and the hands do, and with
-## about the same size in every face. The sides of the picture never show.
+## The head in the middle and the picture down to the foot of the area, with about the same size in every
+## face. The sides of the picture may end inside the area: `draw_head` goes on with the shoulders there.
 static func place_head(picture: Texture2D, area: Rect2) -> Rect2:
-	var whole := place(picture, area, true)
-	var path := picture.resource_path.get_basename()
-	var head: Vector2 = Heads.PLACES.get("%s/%s" % [path.get_base_dir().get_file(), path.get_file()], Vector2.ZERO)
-	if head == Vector2.ZERO:
-		return whole
-	var middle := area.get_center().x
-	# From the middle of the head to the nearest side there has to be half of the area.
-	var needed := area.size.x / (2.0 * whole.size.x * minf(head.x, 1.0 - head.x))
-	var zoom := maxf(needed, minf(HEAD_WIDE * area.size.x / (head.y * whole.size.x), HEAD_ZOOM))
-	var side := whole.size * maxf(zoom, area.size.y * (1.0 - HEADROOM) / whole.size.y)
-	return Rect2(Vector2(middle - side.x * head.x, area.position.y + area.size.y * HEADROOM), side)
+	var side := picture.get_size()
+	var head: Vector2 = Heads.PLACES.get(_name_of(picture), Vector2(0.5, 0.8))
+	var whole := area.size.y * (1.0 - HEADROOM) / side.y
+	var wide := area.size.x / (side.x * head.y)
+	var zoom := minf(clampf(wide * HEAD_WIDE, whole, whole * CLOSER), wide * HEAD_MOST)
+	var box := side * zoom
+	var top := area.position.y + maxf(area.size.y * HEADROOM, area.size.y - box.y)
+	return Rect2(Vector2(area.get_center().x - box.x * head.x, top), box)
+
+
+## As Heads calls it. Faces ask for it at every frame, so each answer is kept.
+static func _name_of(picture: Texture2D) -> String:
+	var path := picture.resource_path
+	if not _names.has(path):
+		_names[path] = "%s/%s" % [path.get_base_dir().get_file(), path.get_file().get_basename()]
+	return _names[path]
+
+
+## A head inside a frame of any shape, which is what cuts it, so both may lean. When the picture ends
+## before the frame, its shoulders go on to the side of it. Whoever calls it has to keep the texture from
+## repeating: beyond the picture there is its last column.
+static func draw_head(on: CanvasItem, picture: Texture2D, frame: PackedVector2Array, area: Rect2, motion: Acting.Motion = null) -> void:
+	var head := place_head(picture, area)
+	var foot := Vector2(area.get_center().x, area.end.y)
+	var move := Transform2D(0.0, foot)
+	if motion != null:
+		move = Transform2D(motion.lean, Vector2.ONE * motion.grow, 0.0, foot + motion.shift)
+	# From shares of the picture to the frame.
+	var there := move * Transform2D(0.0, head.size, 0.0, head.position - foot)
+	var back := there.affine_inverse()
+	var arms: Vector2 = Heads.SHOULDERS.get(_name_of(picture), Vector2.ONE)
+	for part: Rect2 in [Rect2(0.0, 0.0, 1.0, FOOT), Rect2(-1.0, arms.x, 1.0, FOOT - arms.x), Rect2(1.0, arms.y, 1.0, FOOT - arms.y)]:
+		# Without a shoulder there, or with the picture beyond the frame, there is nothing to go on with.
+		if part.size.y <= FOOT - 0.99 or (part.position.x < 0.0 and head.position.x <= area.position.x - 4.0) or (part.position.x > 0.0 and head.end.x >= area.end.x + 4.0):
+			continue
+		for piece: PackedVector2Array in Geometry2D.intersect_polygons(there * Kit.box(part), frame):
+			on.draw_colored_polygon(piece, Color.WHITE, back * piece, picture)
 
 
 ## Draws it leaning and growing from the point where it stands. `trim` cuts the lower right

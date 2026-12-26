@@ -83,6 +83,10 @@ static func all() -> Dictionary[String, Array]:
 			Situation.new("Vários eventos valendo", "Etiquetas da cidade cheias.", _town([DevSteps.city_event("enchente"), DevSteps.city_event("apagao"), DevSteps.city_event("festival_de_inverno")])),
 		],
 		"Dinheiro e fim": [
+			Situation.new("Tarifa da ferrovia", "Paro na empresa da Fernanda e jogo os dados.", _town([DevSteps.land(14)]), [DevSteps.play(ME, "roll_dice")]),
+			Situation.new("Tarifa: minha vez de jogar", "O botão e a dica antes dos dados.", _town(), [DevSteps.land(14)]),
+			Situation.new("Tarifa que eu recebo", "Bia para na minha Nova Limp.", _town([DevSteps.owner(6, ME), DevSteps.turn(BIA), DevSteps.land(8)]), [DevSteps.play(BIA, "roll_dice")]),
+			Situation.new("Tarifa sem dinheiro", "A cena e, depois, a dívida.", _town([DevSteps.cash(ME, 5), DevSteps.land(14)]), [DevSteps.play(ME, "roll_dice")]),
 			Situation.new("Devo e não tenho", "Vender, pedir ou falir.", _town([DevSteps.cash(ME, 20)]), [DevSteps.land(25)]),
 			Situation.new("Alguém me deve", "Edu pede para parcelar.", _town([DevSteps.turn(EDU), DevSteps.cash(EDU, 10)]), [DevSteps.land(9), DevSteps.play(EDU, "propose_installments", {"installments": 3})]),
 			Situation.new("Empréstimos correndo", "Devo ao banco e à Maximiliana; Edu me deve.", _town(_loans()), [], &"bank"),
@@ -175,7 +179,7 @@ static func _inbox() -> Array:
 
 static func _loans() -> Array:
 	return [
-		DevSteps.play(ME, "borrow", {"amount": 300 * THOUSAND, "installments": 3}),
+		DevSteps.play(ME, "borrow", {"amount": 150 * THOUSAND, "installments": 3}),
 		_lend(MAX, MAX, ME, 9), DevSteps.play(ME, "answer_loan", {"proposal": 2, "accept": true}),
 		_lend(ME, ME, EDU, null), DevSteps.play(EDU, "answer_loan", {"proposal": 4, "accept": true}),
 	]

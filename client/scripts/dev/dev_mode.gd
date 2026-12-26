@@ -273,11 +273,15 @@ func show_dice(first: int, second: int) -> void:
 	Sounds.play(&"dice")
 
 
-## Another time of the year on the rim of the table, or the real one with null.
+## Another time of the year on the first screen or, away from it, on the rim of the table. The real
+## one with null.
 func show_season(party: Variant) -> void:
-	await _reach_table()
+	if not (main.get("menu") as MenuScreen).visible:
+		await _reach_table()
 	Season.forced = party
-	table.table_view.decor.queue_redraw()
+	get_tree().call_group(Season.GROUP, &"dress")
+	if (main.get("menu") as MenuScreen).visible:
+		Music.play(Music.MENU)
 
 
 ## Somebody away, as everybody else sees it.
@@ -348,6 +352,8 @@ func show_screen(which: StringName) -> void:
 					character.open([] as Array[int])
 				&"settings":
 					SettingsDialog.open(menu)
+				&"news":
+					ChangelogDialog.open(menu)
 				&"credits":
 					CreditsDialog.open(menu)
 				&"ask_update":

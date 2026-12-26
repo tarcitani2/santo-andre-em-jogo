@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<defs>
+<clipPath id="c134">
+<path d="M10 32A22 22 0 1 1 54 32A22 22 0 1 1 10 32Z"/>
+</clipPath>
+</defs>
+<path d="M10 32A22 22 0 1 1 54 32A22 22 0 1 1 10 32Z" fill="#dff1f7"/>
+<g clip-path="url(#c134)">
+<path d="M12 40C20 12 40 52 54 20L58 40C44 58 24 40 14 52Z" fill="#2f6fb5"/>
+<ellipse cx="24.0" cy="22.0" rx="5.0" ry="5.0" fill="#ffffff"/>
+</g>
+<path d="M10 32A22 22 0 1 1 54 32A22 22 0 1 1 10 32Z" fill="none" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

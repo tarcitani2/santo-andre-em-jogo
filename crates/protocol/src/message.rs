@@ -1,5 +1,5 @@
 use sa_domain::{Money, PlayerId, PropertyId};
-use sa_gameplay::{Board, GameCommand, GameEvent, Goals, PlayerView, TableChange};
+use sa_gameplay::{Board, CreditRules, GameCommand, GameEvent, Goals, PlayerView, TableChange};
 use serde::{Deserialize, Serialize};
 
 /// How a connection asks for a seat.
@@ -212,6 +212,8 @@ pub struct MatchStart {
     pub board: Board,
     /// Board space of each property, indexed by `PropertyId`.
     pub property_spaces: Vec<usize>,
+    /// How the bank decides, so that nobody has to guess.
+    pub credit: CreditRules,
     /// What the bank pays to whoever goes past the start.
     pub salary: Money,
     pub revision: u64,

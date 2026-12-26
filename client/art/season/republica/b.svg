@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<defs>
+<clipPath id="c113">
+<path d="M54 150L44 74C80 44 176 44 212 74L202 150Z"/>
+</clipPath>
+</defs>
+<path d="M54 150L44 74C80 44 176 44 212 74L202 150Z" fill="#22438c"/>
+<g clip-path="url(#c113)">
+<path d="M160 40H230V160H166Z" fill="#162e63"/>
+<path d="M40 122H220V152H40Z" fill="#cc262e"/>
+</g>
+<path d="M54 150L44 74C80 44 176 44 212 74L202 150Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c114">
+<path d="M42 74A86 28 0 1 1 214 74A86 28 0 1 1 42 74Z"/>
+</clipPath>
+</defs>
+<path d="M42 74A86 28 0 1 1 214 74A86 28 0 1 1 42 74Z" fill="#2c55ae"/>
+<g clip-path="url(#c114)">
+<path d="M160 40H230V110H170Z" fill="#22438c"/>
+</g>
+<path d="M42 74A86 28 0 1 1 214 74A86 28 0 1 1 42 74Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c115">
+<path d="M42 152C80 132 176 132 214 152C222 188 176 204 128 204C80 204 34 188 42 152Z"/>
+</clipPath>
+</defs>
+<path d="M42 152C80 132 176 132 214 152C222 188 176 204 128 204C80 204 34 188 42 152Z" fill="#131014"/>
+<g clip-path="url(#c115)">
+<path d="M70 170Q128 150 186 170Q128 162 70 170Z" fill="#6b6b7b"/>
+</g>
+<path d="M42 152C80 132 176 132 214 152C222 188 176 204 128 204C80 204 34 188 42 152Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M128.0 96.0L133.4 110.5L148.9 111.2L136.8 120.9L140.9 135.8L128.0 127.2L115.1 135.8L119.2 120.9L107.1 111.2L122.6 110.5Z" fill="#f4b025" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

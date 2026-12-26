@@ -20,6 +20,25 @@ const SONGS: Dictionary[StringName, AudioStreamOggVorbis] = {
 	ENDGAME: preload("res://sounds/music/endgame.ogg"),
 	VICTORY: preload("res://sounds/music/victory.ogg"),
 }
+## The theme of the game on each holiday, on the first screen and in the waiting room. Bars and beats per
+## minute as in tools/music/epocas.py; a waltz counts three quarters of its bars.
+const HOLIDAYS := "res://sounds/music/epocas/%s.ogg"
+const HOLIDAY_SHAPES: Dictionary[String, Vector2] = {
+	"natal": Vector2(24, 108),
+	"ano_novo": Vector2(32, 124),
+	"carnaval": Vector2(32, 140),
+	"pascoa": Vector2(24, 116),
+	"aniversario_da_cidade": Vector2(36, 160),
+	"tiradentes": Vector2(16, 72),
+	"dia_do_trabalho": Vector2(24, 100),
+	"corpus_christi": Vector2(16, 76),
+	"festa_junina": Vector2(24, 108),
+	"independencia": Vector2(24, 116),
+	"padroeira": Vector2(24, 96),
+	"finados": Vector2(18, 76),
+	"republica": Vector2(24, 92),
+	"consciencia_negra": Vector2(24, 96),
+}
 const DISPUTE: AudioStreamOggVorbis = preload("res://sounds/music/dispute.ogg")
 ## Bars and beats per minute, as in tools/music/songs.py. They tell how long one turn is.
 const SHAPES: Dictionary[StringName, Vector2] = {
@@ -61,8 +80,10 @@ func _exit_tree() -> void:
 	_instance = null
 
 
-## Goes to a song. The one that is already playing goes on.
+## Goes to a song, or to the version of the holiday. The one that is already playing goes on.
 static func play(song: StringName) -> void:
+	if song in [MENU, LOBBY] and HOLIDAY_SHAPES.has(Season.shown()):
+		song = StringName(Season.shown())
 	if _instance != null and _instance._name != song:
 		_instance._change(song)
 
@@ -118,13 +139,19 @@ func _change(song: StringName) -> void:
 	if song.is_empty():
 		return
 	_player = AudioStreamPlayer.new()
-	_player.stream = _layers if song == MATCH else turning(SONGS[song], SHAPES[song])
+	_player.stream = _layers if song == MATCH else _song(song)
 	_player.bus = Preferences.MUSIC_BUS
 	_player.volume_linear = 0.0
 	add_child(_player)
 	_player.play()
 	_rise = _player.create_tween()
 	_rise.tween_property(_player, ^"volume_linear", 1.0, FADE_SECONDS)
+
+
+func _song(song: StringName) -> AudioStreamOggVorbis:
+	if SONGS.has(song):
+		return turning(SONGS[song], SHAPES[song])
+	return turning(load(HOLIDAYS % song), HOLIDAY_SHAPES[String(song)])
 
 
 func _set_tension(db: float) -> void:

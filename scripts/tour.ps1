@@ -4,7 +4,7 @@ param(
     # Opens a real window and saves one picture of each stop to target\tour.
     [switch]$Windowed,
     [string]$Size = '1280x720',
-    [ValidateSet('', 'situacoes', 'animacoes', 'janelas', 'telas', 'elenco', 'segredo', 'trem', 'epocas', 'uso', 'painel')][string]$Part = '',
+    [ValidateSet('', 'situacoes', 'animacoes', 'rixas', 'janelas', 'telas', 'elenco', 'segredo', 'trem', 'tarifa', 'epocas', 'inicio', 'uso', 'painel')][string]$Part = '',
     # Only the stops whose name has one of these, separated by commas.
     [string]$Only = ''
 )
@@ -29,6 +29,8 @@ while (-not ($ended = $process.WaitForExit(1000)) -and (Get-Date) -lt $deadline)
 if (-not $ended) { $process.Kill(); $process.WaitForExit() }
 
 $text = @(Get-Content "$folder\tour.log", "$folder\tour.err" -Encoding UTF8)
+# See K18: only in the stand-in that draws when there is no screen.
+$text = @((($text -join "`n") -replace 'ERROR: Parameter "t" is null\.\s+at: texture_2d_initialize \(\./servers/rendering/dummy/[^\n]*', '') -split "`n")
 $failures = @($text | Where-Object { $_ -match 'SCRIPT ERROR|^ERROR|panicked|TOUR FAIL' } | Select-Object -First 5)
 $done = $text | Where-Object { $_ -like 'TOUR OK*' }
 if (-not $ended) { $failures += 'nao chegou ao fim' }

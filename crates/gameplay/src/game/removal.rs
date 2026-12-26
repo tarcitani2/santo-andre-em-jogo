@@ -19,6 +19,10 @@ impl Game {
         let mut next = self.clone();
         let player = next.turn;
         let mut events = vec![GameEvent::TurnSkipped { player }];
+        if let Phase::AwaitingFare { property } = next.phase {
+            // Taking long is not a way of not paying.
+            next.roll_fare(property, &mut events)?;
+        }
         if let Phase::AwaitingPayment { mut debt } = next.phase {
             debt.proposed_installments = None;
             next.claims.push_front(Claim {

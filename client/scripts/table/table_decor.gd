@@ -1,28 +1,20 @@
 class_name TableDecor
 extends Control
 ## The rim of the wooden table: over the 3D and under every piece of the HUD. A soft vignette all
-## year long and, on the holidays that ask for it, strings of lights out of focus. Still, and never in the way.
+## year long and, on the holidays, the things of that day (SeasonPieces) or, at Christmas, strings of
+## lights out of focus. Still, and never in the way.
 
-const CORD := Color("1f2b22")
 const DARK := Color("1a0f0a")
-## How long each loop of the string is, and how far it hangs into the table.
-const LOOP := 168.0
-const SAG := 20.0
-const BULBS := 4
-const SIDES := 12
 
-var _vignette := light([Color(DARK, 0.0), Color(DARK, 0.0), Color(DARK, 0.22), Color(DARK, 0.62)], [0.0, 0.58, 0.8, 1.0], 256, Vector2.ONE)
-## The same light three times: nearly sharp, out of focus, and only its glow.
-var _bulb := light([Color.WHITE, Color.WHITE, Color(Color.WHITE, 0.0)], [0.0, 0.5, 1.0])
-var _blurred := light([Color.WHITE, Color(Color.WHITE, 0.85), Color(Color.WHITE, 0.0)], [0.0, 0.45, 1.0])
-var _glow := light([Color(Color.WHITE, 0.6), Color(Color.WHITE, 0.18), Color(Color.WHITE, 0.0)], [0.0, 0.45, 1.0])
+var _vignette := FestiveLights.disc([Color(DARK, 0.0), Color(DARK, 0.0), Color(DARK, 0.22), Color(DARK, 0.62)], [0.0, 0.58, 0.8, 1.0], 256, Vector2.ONE)
 
 
-func _init() -> void:
-	mouse_filter = MOUSE_FILTER_IGNORE
-	set_anchors_preset(PRESET_FULL_RECT)
-	resized.connect(queue_redraw)
+## Under the vignette, from the farthest to the nearest.
+var _layers: Array[SeasonPieces] = [SeasonPieces.new(true), SeasonPieces.new(false)]
 
+## The board at its largest on a table of this size.
+var _board := PackedVector2Array()
+var _table_size := Vector2.ZERO
 
 ## How many of the four strings still shine, for when the lights go out one by one.
 var lit := 4:
@@ -30,6 +22,49 @@ var lit := 4:
 		if lit != value:
 			lit = value
 			queue_redraw()
+			_give_way()
+## How close the camera is, from 0 to 1. The things on the table never cover the board.
+var closeness := 0.0:
+	set(value):
+		if not is_equal_approx(closeness, value):
+			closeness = value
+			_give_way()
+
+
+func _init() -> void:
+	mouse_filter = MOUSE_FILTER_IGNORE
+	set_anchors_preset(PRESET_FULL_RECT)
+	resized.connect(dress)
+	add_to_group(Season.GROUP)
+	for layer: SeasonPieces in _layers:
+		add_child(layer)
+
+
+## The day, the season or the size changed.
+func dress() -> void:
+	queue_redraw()
+	for layer: SeasonPieces in _layers:
+		layer.queue_redraw()
+
+
+## The board has these corners. When the drawer opens it shrinks for a while, and nothing moves for that.
+func make_room(board: PackedVector2Array) -> void:
+	if board.size() < 4:
+		return
+	var is_same_table := size == _table_size
+	if is_same_table and board[2].x - board[3].x <= _board[2].x - _board[3].x + 0.5:
+		return
+	_table_size = size
+	_board = board
+	for layer: SeasonPieces in _layers:
+		layer.board = board
+		layer.queue_redraw()
+
+
+func _give_way() -> void:
+	for layer: SeasonPieces in _layers:
+		layer.modulate.a = (1.0 - closeness) * lit / 4.0
+		layer.visible = layer.modulate.a > 0.0
 
 
 func _draw() -> void:
@@ -43,56 +78,6 @@ func _hang(colors: Array) -> void:
 	var corners: Array[Vector2] = [Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]
 	# What is behind first: large, faint and quite out of focus.
 	for side: int in lit:
-		_string(corners[side], corners[(side + 1) % 4], colors, true, side)
+		FestiveLights.draw(self, corners[side], corners[(side + 1) % 4], colors, true, side)
 	for side: int in lit:
-		_string(corners[side], corners[(side + 1) % 4], colors, false, side)
-
-
-func _string(from: Vector2, to: Vector2, colors: Array, is_behind: bool, first: int) -> void:
-	var loops := maxi(1, roundi(from.distance_to(to) / LOOP))
-	var along := (to - from) / loops
-	var inward := along.normalized().orthogonal() * -1.0
-	var shift := 0.5 if is_behind else 0.0
-	var sag := SAG * (1.5 if is_behind else 1.0)
-	var points := PackedVector2Array()
-	for step: int in loops * SIDES + 1:
-		var at := float(step) / SIDES
-		points.append(from + along * at + inward * (sag * absf(sin(PI * (at + shift))) - 2.0))
-	if not is_behind:
-		# Wide and faint under narrow and strong: a soft edge without a shader.
-		for line: Vector2 in [Vector2(8.0, 0.16), Vector2(5.0, 0.28), Vector2(2.5, 0.6)]:
-			draw_polyline(points, Color(CORD, line.y), line.x, true)
-	for index: int in loops * BULBS:
-		var at := (index + 0.5) / BULBS
-		var deep := absf(sin(PI * (at + shift)))
-		var center := from + along * at + inward * (sag * deep + 6.0)
-		var color: Color = colors[(index + first) % colors.size()]
-		if is_behind:
-			if index % 2 == 0:
-				_light(_blurred, center, 17.0, Color(color, 0.3))
-			continue
-		_light(_glow, center, 34.0, Color(color, 0.55))
-		# Every other one is further from the eye.
-		if index % 2 == 0:
-			_light(_blurred, center, 13.0, Color(color, 0.8))
-		else:
-			_light(_bulb, center, 9.0, color)
-			_light(_glow, center, 7.0, Color(Color.WHITE, 0.7))
-
-
-func _light(picture: Texture2D, center: Vector2, radius: float, color: Color) -> void:
-	draw_texture_rect(picture, Rect2(center - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, color)
-
-
-## A disc from its middle to `reach` of the way to the corner of the picture.
-static func light(colors: Array[Color], stops: Array[float], side := 64, reach := Vector2(1.0, 0.5)) -> GradientTexture2D:
-	var picture := GradientTexture2D.new()
-	picture.gradient = Gradient.new()
-	picture.gradient.colors = PackedColorArray(colors)
-	picture.gradient.offsets = PackedFloat32Array(stops)
-	picture.width = side
-	picture.height = side
-	picture.fill = GradientTexture2D.FILL_RADIAL
-	picture.fill_from = Vector2(0.5, 0.5)
-	picture.fill_to = reach
-	return picture
+		FestiveLights.draw(self, corners[side], corners[(side + 1) % 4], colors, false, side)

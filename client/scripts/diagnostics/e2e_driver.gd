@@ -6,6 +6,8 @@ extends Node
 ## Arguments after `--`: --e2e=host|buyer|rival|late --e2e-dir=<shared folder> [--e2e-clients=N]
 ## [--e2e-train]
 
+## On the own turn, with nothing happening.
+const STUCK_MS := 25_000
 ## Who arrives late waits for most of the match before doing anything.
 const LATE_SECONDS := 80.0
 const TIMEOUT_SECONDS := 30.0
@@ -15,6 +17,8 @@ const TRAIN_SECONDS := 170.0
 const MINUTES := 30
 const OFFER := 300 * MoneyField.THOUSAND
 const HIGHER_OFFER := 350 * MoneyField.THOUSAND
+## Rents and taxes until the host has a street.
+const SPARE := 250 * MoneyField.THOUSAND
 
 var _role := ""
 var _folder := ""
@@ -139,6 +143,10 @@ func _trade() -> void:
 		await _press_on_paper("Aceitar")
 	await _until(func() -> bool: return _data().has_open_window(), "window")
 	_say("WINDOW")
+	# Nobody makes offers from the prison.
+	if _data().is_jailed(_data().me):
+		screen.orders.pay_bail(_data().me)
+		await _until(func() -> bool: return not _data().is_jailed(_data().me), "the bail")
 	# With two people the original buyer may still raise their own offer.
 	if _role == ("rival" if _clients > 2 else "buyer"):
 		await _until(func() -> bool: return not screen.desk.is_quiet(), "keys")
@@ -255,6 +263,7 @@ func _count_turns(events: Array, _view: Dictionary) -> void:
 ## Acts once per state on one's own turn, until something that everybody can observe.
 func _play_until(condition: Callable, what: String) -> void:
 	var acted_on: Array[Dictionary] = [{}]
+	var acted_at := [Time.get_ticks_msec()]
 	await _until(func() -> bool:
 		if condition.call():
 			return true
@@ -262,10 +271,21 @@ func _play_until(condition: Callable, what: String) -> void:
 		var desk := _match().desk
 		if _data().is_my_turn() and not is_same(view, acted_on[0]) and not desk.is_quiet() and _match().train_scene() == null:
 			acted_on[0] = view
+			acted_at[0] = Time.get_ticks_msec()
 			if _data().phase_kind() == "awaiting_discard":
 				_match().orders.discard(_data().my_cards()[0]["id"])
+			elif _data().phase_kind() == "awaiting_payment" and int(_data().debt()["amount"]) > _data().my_cash():
+				# The key would only open a question.
+				_match().orders.go_bankrupt()
+			elif _data().phase_kind() == "awaiting_purchase" and _data().me != _host_id() \
+					and _data().my_cash() - _data().quote(_data().phase()["property"]) < HIGHER_OFFER + SPARE:
+				# With bad luck they would have nothing left for the dispute.
+				_match().orders.decline()
 			else:
 				(desk.second_button if desk.main_button.disabled else desk.main_button).pressed.emit()
+		elif _data().is_my_turn() and Time.get_ticks_msec() - int(acted_at[0]) > STUCK_MS:
+			acted_at[0] = Time.get_ticks_msec()
+			_say("STUCK %s, quiet %s, key %s, acted %s, dialogs %d" % [view["phase"], desk.is_quiet(), desk.main_button.get("word"), is_same(view, acted_on[0]), _match().dialogs.get_child_count()])
 		return false, what)
 
 

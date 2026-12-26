@@ -40,6 +40,7 @@ static func create(of: int, side: Vector2) -> Portrait:
 
 func _init() -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	texture_repeat = TEXTURE_REPEAT_DISABLED
 	resized.connect(queue_redraw)
 	set_process(false)
 
@@ -68,15 +69,15 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
-## How the picture sits inside its frame right now. It only grows, so no edge ever shows.
+## How the picture sits inside its frame right now.
 func _motion() -> Acting.Motion:
 	var motion := Acting.Motion.new()
 	if not is_alive or Preferences.calm:
 		return motion
-	motion.grow = 1.05 + 0.014 * sin(_time * 1.8)
+	motion.grow = 1.0 + 0.014 * sin(_time * 1.8)
 	motion.lean = 0.012 * sin(_time * 0.7)
 	# A new face arrives with a jump.
-	motion.grow += 0.2 * exp(-_since * 6.0) * absf(cos(_since * 15.0))
+	motion.grow += 0.12 * exp(-_since * 6.0) * absf(cos(_since * 15.0))
 	match pose:
 		&"loss", &"bored":
 			# The head weighs more and more.
@@ -106,15 +107,6 @@ func _draw() -> void:
 	var frame := Kit.slab(area, slant)
 	Cutout.burst_in(self, frame, area, Cast.color(character))
 	if Cast.is_valid(character):
-		# The picture is cut by the frame itself, so it may lean or turn with its parent.
-		var picture := Cast.face(character, pose)
-		var place := Cutout.place_head(picture, area)
-		var motion := _motion()
-		var foot := Vector2(place.get_center().x, area.end.y)
-		var back := Transform2D(motion.lean, Vector2.ONE * motion.grow, 0.0, foot + motion.shift).affine_inverse()
-		var corners := PackedVector2Array()
-		for point: Vector2 in frame:
-			corners.append((back * point + foot - place.position) / place.size)
-		draw_colored_polygon(frame, Color.WHITE, corners, picture)
+		Cutout.draw_head(self, Cast.face(character, pose), frame, area, _motion())
 	if border > 0.0:
 		Kit.edge(self, Kit.inside(frame, border / 2.0), Palette.INK, border)

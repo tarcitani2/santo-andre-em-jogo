@@ -37,20 +37,47 @@ CHORDS = ["C3 E3 G3", "C3 E3 G3", "C3 E3 G3", "C3 E3 G3", "F3 A3 C4", "C3 E3 G3"
 ROOTS = ["C2", "C2", "C2", "C2", "F1", "C2", "D2", "G1"]
 
 
-def steam(seconds, level=1.0, high=1.0):
-    """The whistle: a chord of pipes that takes a while to agree, and a lot of air."""
+def horn(seconds, level=1.0, high=1.0):
+    """The electric horn: three trumpets of compressed air, all at once and a little out of tune."""
     t = clock(seconds)
     note = np.zeros(len(t))
-    for pipe, loud in ((370, 1.0), (440, 0.8), (554, 0.75), (740, 0.35)):
-        bend = high * (1 - 0.12 * np.exp(-t / 0.07) - 0.05 * np.clip((t - seconds + 0.22) / 0.22, 0, 1))
-        turn = f.at_phase(pipe * bend * (1 + 0.004 * np.sin(2 * np.pi * 6 * t)))
-        note += loud * sum(np.sin(k * turn) / k ** 1.6 for k in range(1, 5))
-    return gate(f.dirt(note * 0.35 + noise(seconds, 700, 6_500) * 0.5, 1.3) * 0.6 * level, 0.05, 0.16)
+    for pipe, loud in ((311, 1.0), (370, 0.9), (466, 0.8), (622, 0.25)):
+        bend = high * (1 - 0.05 * np.exp(-t / 0.025) - 0.03 * np.clip((t - seconds + 0.12) / 0.12, 0, 1))
+        turn = f.at_phase(pipe * bend)
+        note += loud * sum(np.sin(k * turn + 0.4 * k) / k ** 1.05 for k in range(1, 8))
+    return gate(f.dirt(note * 0.3 + noise(seconds, 900, 5_000) * 0.1, 1.5) * 0.6 * level, 0.02, 0.1)
 
 
-def chuff(seconds=0.2, heavy=1.0):
+def joint(seconds=0.2, heavy=1.0):
+    """Two wheels over a gap of the rail: tac-tac."""
     t = clock(seconds)
-    return gate(noise(seconds, 180, 3_200) * np.exp(-19 * t) * 1.9 * heavy + np.sin(f.at_phase(70 + 60 * np.exp(-t / 0.02))) * np.exp(-20 * t) * 0.6 * heavy, 0.004, 0.04)
+    whole = np.zeros(len(t))
+    for start, loud in ((0.0, 1.0), (0.062, 0.8)):
+        since = np.clip(t - start, 0, None)
+        body = np.sin(2 * np.pi * 145 * since) * np.exp(-34 * since) + noise(seconds, 900, 6_000) * np.exp(-75 * since) * 0.8
+        whole += np.where(t >= start, body, 0) * loud
+    return gate(whole * heavy, 0.001, 0.03)
+
+
+def motor(seconds, low=1.0):
+    """The motors of the city train singing a scale while they take the weight."""
+    t = clock(seconds)
+    steps = np.array([262, 294, 330, 349, 392, 440, 494, 523]) * low
+    place = np.clip((t / seconds * len(steps)).astype(int), 0, len(steps) - 1)
+    turn = f.at_phase(steps[place] * (1 + 0.003 * np.sin(2 * np.pi * 11 * t)))
+    song = np.sin(turn) + 0.5 * np.sin(2 * turn) + 0.35 * np.sin(5 * turn)
+    return gate(b.band(song, 200, 4_000) * 0.4 * (0.35 + 0.65 * t / seconds), 0.05, 0.12)
+
+
+def station():
+    """Din-don: somebody is about to speak."""
+    size = int(1.5 * RATE)
+    whole = np.zeros(size)
+    for at, pitch in ((0.0, "E6"), (0.42, "C6")):
+        note = b.bell(pitch, 1.0, 2.0, 1.2, 3.0)
+        first = int(at * RATE)
+        whole[first: first + len(note)] += note[: size - first]
+    return whole
 
 
 def sleigh(seconds=0.22):
@@ -86,18 +113,19 @@ def dark(s):
         s.hit(f.clack(0.6), beat, 0.85, -0.5 + 0.33 * beat, 0.35)
         s.play(dying(0.55, 990 - 150 * beat), beat + 0.05, 0.42, 0.5 - 0.33 * beat, 0.35)
     # Far away, and then not so far.
-    s.play(b.band(steam(1.25 * BEAT, 1.0, 0.97), 300, 1_600), 2.55, 0.16, -0.7, 0.9)
+    s.play(b.band(horn(1.25 * BEAT, 1.0, 0.97), 300, 1_600), 2.55, 0.16, -0.7, 0.9)
     s.hit(f.slam(0.7), 4, 0.95, 0, 0.3)
     s.play(f.drone(3.6 * BEAT, "C2"), 4, 0.75, 0, 0.1)
     at, gap = 5.0, 0.5
     while at < 7.5:
-        s.hit(chuff(0.24, 0.7 + 0.12 * (at - 5)), at, 0.75, 0.2, 0.18)
+        s.hit(joint(0.24, 0.7 + 0.12 * (at - 5)), at, 0.75, 0.2, 0.18)
         at += gap
         gap = max(0.125, gap * 0.82)
     for index in range(6):
         s.hit(sleigh(), 6 + index * 0.25, 0.2 + 0.05 * index, 0.5 - 0.2 * index, 0.2)
     s.play(b.rise(2.4 * BEAT), 5.2, 0.4, 0, 0.1)
-    s.play(steam(1.0 * BEAT, 1.0), 6.75, 0.62, 0.1, 0.35)
+    s.play(motor(2.6 * BEAT), 5.0, 0.34, -0.1, 0.2)
+    s.play(horn(1.0 * BEAT, 1.0), 6.75, 0.62, 0.1, 0.35)
 
 
 def groove(s, home, bars, tune, step_up=0):
@@ -115,7 +143,7 @@ def groove(s, home, bars, tune, step_up=0):
             for index, p in enumerate(chord):
                 s.play(f.lead_brass(p + 12, 0.2, 1.8), beat + hit, 0.1, -0.6 + 0.6 * index, 0.16)
         for quarter in range(8):
-            s.hit(chuff(0.12, 0.6), beat + quarter * 0.25, 0.3 if quarter % 4 else 0.5, 0.3 - 0.6 * (quarter % 2), 0.05)
+            s.hit(joint(0.12, 0.6), beat + quarter * 0.25, 0.3 if quarter % 4 else 0.5, 0.3 - 0.6 * (quarter % 2), 0.05)
             s.hit(sleigh(), beat + quarter * 0.25, 0.34 if quarter % 2 == 0 else 0.2, 0.6 - 0.15 * quarter, 0.12)
         for step, long, pitch in tune[bar]:
             when, seconds, p = beat + step / 8, long / 8 * BEAT * 0.96, midi(pitch) + step_up
@@ -135,7 +163,8 @@ def arrives():
     s.hit(f.boom(1.4, 36, 220), 8, 1.1, 0, 0.12)
     s.hit(f.crack(0.2), 8, 0.6, 0, 0.1)
     groove(s, 8, 8, CHORUS)
-    s.play(steam(0.8 * BEAT, 0.8, 1.06), 15.1, 0.3, -0.5, 0.4)
+    s.play(station(), 12.25, 0.5, 0.35, 0.35)
+    s.play(horn(0.8 * BEAT, 0.8, 1.06), 15.1, 0.3, -0.5, 0.4)
     for beat in (12, 16, 20):
         s.hit(f.slam(0.5), beat, 0.55, 0, 0.12)
     # It lets go of the ground: the tune finishes by itself and everything goes up.
@@ -145,9 +174,9 @@ def arrives():
         s.play(f.lead_brass(midi("C4") + up, 1.45 * BEAT, 2.6), 26, 0.22, pan, 0.2)
     s.play(f.siren(1.55 * BEAT, 420, 1_900, 3, 10), 26, 0.3, 0.3, 0.2)
     s.play(f.sucked(1.5 * BEAT), 26, 0.5, 0, 0.05)
-    s.play(steam(1.4 * BEAT, 1.0, 1.12), 26.1, 0.5, -0.2, 0.3)
+    s.play(horn(1.4 * BEAT, 1.0, 1.12), 26.1, 0.5, -0.2, 0.3)
     for index in range(12):
-        s.hit(chuff(0.1, 0.7), 26 + index * 0.125, 0.3 + 0.03 * index, 0.4 - 0.07 * index, 0.05)
+        s.hit(joint(0.1, 0.7), 26 + index * 0.125, 0.3 + 0.03 * index, 0.4 - 0.07 * index, 0.05)
     # The lights are back.
     s.hit(f.boom(2.2, 33, 260), 28, 1.3, 0, 0.16)
     s.hit(f.glass(1.6, 110, 3_000, 12_000, 0.55), 28, 0.6, 0.2, 0.3)
@@ -167,12 +196,12 @@ def arrives():
 def leaves():
     """Ten beats: it comes back running, takes the rest and is gone."""
     s = Booth(10 + 1.6 / BEAT)
-    s.play(steam(0.95 * BEAT, 1.0, 1.05), 0, 0.6, -0.4, 0.3)
+    s.play(horn(0.95 * BEAT, 1.0, 1.05), 0, 0.6, -0.4, 0.3)
     for index in range(4):
-        s.hit(chuff(0.14, 0.8), index * 0.25, 0.4 + 0.1 * index, 0, 0.1)
+        s.hit(joint(0.14, 0.8), index * 0.25, 0.4 + 0.1 * index, 0, 0.1)
     s.hit(f.boom(1.0, 38, 220), 1, 0.8, 0, 0.1)
     groove(s, 1, 4, ENDING, 2)
-    whole = steam(1.5 * BEAT, 1.0, 1.0)
+    whole = horn(1.5 * BEAT, 1.0, 1.0)
     # It goes away: lower, and further.
     far = np.linspace(1, 0.05, len(whole)) ** 1.4
     s.play(whole * far, 8.2, 0.55, 0.6, 0.6)

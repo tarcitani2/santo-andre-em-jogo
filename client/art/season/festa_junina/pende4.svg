@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -4 96 106" width="96" height="106">
+<defs>
+<clipPath id="c178">
+<path d="M8 0H88V96L48 66L8 96Z"/>
+</clipPath>
+</defs>
+<path d="M8 0H88V96L48 66L8 96Z" fill="#e0559f"/>
+<g clip-path="url(#c178)">
+<path d="M48 0H96V100H48Z" fill="#a82f70"/>
+</g>
+<path d="M8 0H88V96L48 66L8 96Z" fill="none" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

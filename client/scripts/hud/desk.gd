@@ -575,6 +575,11 @@ func _offer_turn_actions() -> void:
 			else:
 				_set_actions("Lançar dados", "dice", orders.roll)
 			main_button.disabled = _data.has_open_window()
+		"awaiting_fare":
+			var toll := int(_data.phase()["property"])
+			moment.hint("Você está na %s. Cada ponto dos dados custa %s." % [_data.property_short(toll), GameClient.short_money(_data.rent(toll))])
+			_set_actions("Jogar pela tarifa", "dice", orders.roll)
+			main_button.disabled = _data.has_open_window()
 		"awaiting_purchase":
 			var price := _data.quote(_data.phase()["property"])
 			_set_actions("Comprar por %s" % GameClient.short_money(price), "home", orders.buy, "Deixar com o banco", "bank", orders.decline)

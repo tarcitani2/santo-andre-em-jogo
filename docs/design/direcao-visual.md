@@ -55,7 +55,11 @@ Feita sobre o desenho da pessoa, `docs/design/partida-desenho.webp`. **Cada peç
 - Botão que acabou de mudar de sentido não aceita clique por 0,35 s. Proposta recebida na própria vez traz os botões dela na folha, para ninguém aceitar um negócio ao tentar lançar os dados.
 - Recusa e pausa aparecem na `MomentBar`, junto das teclas, nunca por cima.
 - Tudo no meio do tabuleiro tem contorno de tinta: `MeshKit.ink` desenha a mesma forma maior e do avesso.
-- A borda da mesa (`TableDecor`) fica sobre o 3D e atrás do HUD: vinheta suave o ano todo e, no fim do ano, fios de luzes paradas em três camadas de desfoque. `Season.LIGHTS` tem as cores de cada festa; quem diz o feriado é o servidor, pela data do anfitrião. Páscoa, Finados e outros dias quietos não penduram nada.
+- A borda da mesa (`TableDecor`) fica sobre o 3D e atrás do HUD, com vinheta suave o ano todo. Quem diz o feriado é o servidor, pela data do anfitrião.
+- Cada feriado põe na mesa **coisas dele**, e nenhum repete as de outro com cor trocada: só o Natal tem luzes. Os desenhos ficam em `client/art/season/<feriado>/`, e trocar ou tirar um arquivo muda a mesa sem mexer em código: `canto`, `a` e `b` são os três objetos; `pende0`, `pende1`... pendem do alto; `faixa` contorna a mesa; `solto0`... são as miudezas. Os outros três vestem a tela inicial: `brasao`, `borda` e `voa0`...
+- Ficam um pouco fora de foco, desviam do tabuleiro em qualquer formato de tela e somem quando alguém aproxima a câmera.
+
+![A mesa em cada feriado](festas.jpg)
 
 ## Personagens
 
@@ -140,14 +144,43 @@ As fotinhos dos cartões respiram e trocam de cara (`Portrait.feel`). `Banter` d
 | 17 s | Um rival apressa, e a pessoa responde |
 | 27 s | Alguém põe a mão no rosto, entediado |
 | 38 s, e depois a cada 13 s | Dois se provocam, ou o ciclo recomeça |
+| Metade das vezes de jogar, logo no começo | Uma rixa: dois personagens que se conhecem trocam farpas |
 
 A fala ocupa o lugar do nome dentro do próprio cartão, então nunca cobre outra peça. As frases ficam em `Lines.TALK`, nos mesmos três níveis dos gritos. Nada é redesenhado: são as reações das pranchas. Ajustes → Jogo desliga as provocações.
+
+### Fotos pequenas
+
+Toda foto do HUD, das janelas e dos créditos mostra **o rosto inteiro, com um pouco de folga, até o começo do busto**. Nunca aproxime mais que isso. `Cutout.draw_head` enquadra pelas medidas de `Heads`, e quando o desenho acaba antes da moldura prolonga só o ombro. Personagem ou cara nova: rode `python tools/measure_heads.py`.
+
+### Rixas
+
+Cada personagem tem o que dizer de cada outro do seu elenco, pela história dos dois: a Rô não dá chance para o Doidinho, o Barão e o Tarcitani discutem quem faz as regras. Ficam em `Feuds` (`client/scripts/actor/feuds.gd`).
+
+- A rixa só aparece se **os dois estão na mesa**, conectados e sem falir. Quem sai no meio não fala nem é citado.
+- Um nome sobre o balão diz para quem é. Quem ouve responde com a rixa dele contra o primeiro.
+- Níveis: a primeira fala é limpa, a segunda é leve e as outras são pesadas, com palavrão e duplo sentido, só para quem escolheu “sem filtro” nos Ajustes.
+
+**Obrigatório para todo personagem novo.** Ele só entra quando tiver, com cada um do mesmo elenco, a ida e a volta:
+
+1. Escreva pelo menos três falas dele para cada um (limpa, leve e pesada) e três de cada um para ele. Nos SZ Boys são duas pesadas.
+2. Parta da ficha: profissão, bordão, mania, lugar. A fala tem de servir só para aquele par; se serve para qualquer um, é provocação comum e vai em `Lines.TALK`.
+3. Até 26 letras, sem repetir nenhuma outra.
+4. Nunca sobre cor, corpo, idade, gênero, origem, religião ou pobreza. Nada de duplo sentido com quem é menor de idade na ficha, como o Biel.
+5. SZ Boys são pessoas de verdade: palavrão e duplo sentido, sim; descrever ato sexual, não.
+
+O passeio `.\dev.cmd tour -Part rixas` reprova par que falta, fala comprida ou repetida e citação de quem não está na mesa. Para ver uma, modo desenvolvedor, “Dois se provocam”.
 
 ### Cartas
 
 ![Uma carta que foi para a mão](carta.jpg)
 
 A carta fica na tela pelo tempo de leitura (até 11 s), com uma barra, e um clique ou Enter fecha. Diz o efeito, o valor em dinheiro e, se vai para a mão, **quando** e **em quem** se usa (`Cards.usage`). A que vai para a mão só aparece para o dono. O peão espera a leitura antes de andar. Se começa uma disputa, a carta sai na hora. Em `HandDialog` a tecla diz por que não dá para usar agora, e `TargetDialog` mostra os alvos possíveis e a jogada em palavras.
+
+## A tarifa
+
+![A cena da tarifa](tarifa.jpg)
+
+`FareScene`, 4,6 s: quem paga à esquerda, os dados no meio, quem recebe à direita. As lágrimas e o dinheiro sobem até a mesma altura, que é o número dos dados. As falas mudam com a companhia (`PAYS` e `RECEIVES`). Um clique depois do valor encurta. Fotos: `.\scripts\tour.ps1 -Windowed -Part tarifa`.
 
 ## O Trem de Natal
 
@@ -157,7 +190,7 @@ Mesmo princípio do segredo: `TrainShow.play(batida)` põe cada peça no lugar d
 
 | Peça | O que faz |
 |---|---|
-| `TrainModel` | Locomotiva, vagões, trilho e caixas, em `MeshKit` |
+| `TrainModel` | Trem da CPTÊMI enfeitado, trilho e caixas, em `MeshKit`; `loft` e `cap` fazem a carroceria |
 | `TrainShow` | O trilho, o voo, as luzes, a neve, a cidade em volta e a câmera |
 | `TrainTitles` | Barras de cinema, barulhos, o Seu Tonho e o nome |
 | `TrainScene` | Música, relógio e a troca com a interface |
@@ -189,9 +222,32 @@ O menu segue um desenho da pessoa: faixa preta rasgada à esquerda e a cidade à
 | Logo e ícone | Troque `client/art/crest.png`, com fundo transparente, e rode `.\dev.cmd art` para refazer o ícone |
 | Itens do menu | Uma linha em `_build_verbs`, em `menu_screen.gd`, com texto, ícone, ação e som |
 | Forma da faixa preta | A lista `EDGE` em `client/scripts/menu/menu_panel.gd`. Os botões se ajustam sozinhos |
-| Créditos | A lista `CREDITS` em `client/scripts/dialogs/credits_dialog.gd` |
+| Créditos | A lista `CLUES` em `client/scripts/dialogs/credits_dialog.gd` |
+| Novidades | Uma entrada por versão em `client/scripts/text/changelog.gd`, **obrigatória** em toda atualização |
 
 Os lugares trocam a cada 16 s; um clique no nome passa para o próximo. A sala usa o cartaz vermelho de `look/backdrop.gd`. A granulação de papel fica desligada no menu, porque as artes já têm a delas.
+
+**Créditos** são um quadro de investigação (`EvidenceBoard`): as pistas no meio, o elenco em fotos presas com alfinete, barbante vermelho e o carimbo. Quem passa o mouse numa foto ouve a fala da pessoa.
+
+![Créditos](creditos.jpg)
+
+**Novidades** (`ChangelogDialog`) tem uma aba por versão, com o recado de quem faz o jogo e o que mudou. O botão mostra NOVO até alguém abrir.
+
+![Novidades](novidades.jpg)
+
+**Em cada feriado a tela inicial se veste** (`MenuDecor`), pela data do computador e com o mesmo calendário das regras (`GameClient.season_today`):
+
+| Onde | O quê |
+|---|---|
+| Atrás do brasão | `brasao`: ramos de pinheiro, fogos, penas, engrenagem... O brasão nunca é alterado |
+| Beirada dos dois botões grandes | `borda`: neve, glacê, grama com ovos, lápis de cor... Na partida, também na tecla principal, nas ferramentas e na placa da rodada (`SeasonTrim`) |
+| No céu da cidade | `SeasonSky`: neve, fogos, balões, pipas, pétalas. Parado com menos movimento |
+| Canto da cidade | os três objetos do feriado, como adesivos |
+| Sob o nome do lugar | a saudação do dia, em `client/scripts/text/season_text.gd` |
+
+Nenhum enfeite cobre texto, e os objetos do canto somem quando há um aviso no pé da tela. Para ver uma data qualquer, modo desenvolvedor, em Enfeites de feriado.
+
+![A tela inicial em cada feriado](inicio-festas.jpg)
 
 ![Ajustes](ajustes.jpg)
 
@@ -257,9 +313,31 @@ Samba-rock com metais, clima de malandragem e negociata. Tudo original e feito p
 | Música | Onde | Como é |
 |---|---|---|
 | `menu` | Menu e fim de jogo | O tema completo: metais, guitarra, surdo, cuíca, assobio |
+| `epocas/<feriado>` | Tela inicial e sala de espera, nos 14 feriados | O tema em outro gênero, ver abaixo |
 | `lobby` | Sala de espera | O mesmo tema em bossa lenta |
 | `match` | Partida | Só o chão: poucas notas, volume baixo, para durar uma hora sem cansar |
 | `dispute` | Por cima de `match` | Tamborim, cordas e metais que entram quando alguém disputa uma rua ou sofre sabotagem |
+
+**Em cada feriado o tema muda de gênero**, com ritmo, instrumentos e melodia próprios, em `tools/music/epocas.py`. A partida mantém a música dela, feita para durar uma hora.
+
+| Feriado | Versão |
+|---|---|
+| Natal | Samba com caixinha de música e guizos, e “Jingle Bells” no fim |
+| Ano Novo | Disco com fogos, a valsa da despedida e contagem de relógio |
+| Carnaval | Frevo com tuba, apito e coro |
+| Páscoa | Cordas beliscadas, clarinete e molas |
+| Aniversário da cidade | Valsa de coreto que termina no Parabéns |
+| Tiradentes | Viola, sino e cordas |
+| Dia do Trabalho | Funk de fábrica: bigorna, vapor e apito de turno |
+| Corpus Christi | Procissão com órgão, vozes e sinos |
+| Festa Junina | Baião com sanfona, triângulo e zabumba |
+| Independência | Desfile com fanfarra e caixas |
+| Padroeira e crianças | Ciranda que vira coral |
+| Finados | Valsa lenta, sem percussão |
+| República | Choro de 1889, com flauta, cavaquinho e pandeiro |
+| Consciência Negra | Ijexá com atabaques, berimbau e canto de chamada e resposta |
+
+As citações são de domínio público. Compassos e andamento de cada uma se repetem em `Music.HOLIDAY_SHAPES`: mudou um, mude o outro.
 
 `Music` troca de música devagar e abaixa a trilha quando toca um efeito. `dispute` tem os mesmos compassos e acordes de `match`: mudou um, mude o outro. Os sons de menu são sinos, madeira e um pouco da banda.
 

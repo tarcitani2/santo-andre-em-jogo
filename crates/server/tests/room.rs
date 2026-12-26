@@ -236,7 +236,7 @@ impl Table {
 /// What someone in turn does without thinking. Debts end in payment or bankruptcy.
 fn next_move(view: &PlayerView, at_free_street: GameCommand) -> GameCommand {
     match view.phase {
-        Phase::AwaitingRoll => GameCommand::RollDice,
+        Phase::AwaitingRoll | Phase::AwaitingFare { .. } => GameCommand::RollDice,
         Phase::AwaitingPurchase { .. } => at_free_street,
         Phase::AwaitingPayment { debt } if view.my_cash >= debt.amount => GameCommand::PayDebt,
         Phase::AwaitingPayment { .. } => GameCommand::DeclareBankruptcy,
@@ -1210,10 +1210,15 @@ fn t12_nobody_receives_the_secrets_of_others() {
             }
         }
     }
-    let sizes = table.inbox[&HOST.0]
-        .iter()
-        .map(|it| serde_json::to_vec(it).unwrap().len());
-    assert!(sizes.max().unwrap() < 16 * 1024, "views should stay small");
+    for message in &table.inbox[&HOST.0] {
+        // The board and the rules go only once. What repeats has to be small.
+        let most = match message {
+            ServerMessage::MatchStarted { .. } => 20 * 1024,
+            _ => 12 * 1024,
+        };
+        let size = serde_json::to_vec(message).unwrap().len();
+        assert!(size < most, "{size} bytes in one message");
+    }
 }
 
 /// One person in a room of the developer mode, with four seats.

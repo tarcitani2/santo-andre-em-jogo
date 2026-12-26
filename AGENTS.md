@@ -26,6 +26,7 @@ O GDD (`docs/game-design/gdd.md`) manda nas regras. O que ele marca **Em aberto*
 - GDScript sempre tipado. Rust sem `unwrap`/`expect` fora de testes e sem `unsafe` fora da ponte.
 - Erro novo do servidor precisa de texto em `client/scripts/text/messages.gd`; um teste cobra.
 - Só crie módulo, abstração ou dependência com uso imediato.
+- Personagem novo só entra com as rixas dele com cada um do elenco, ida e volta, em `client/scripts/actor/feuds.gd`; o passeio `rixas` cobra. Regras em `docs/design/direcao-visual.md`, em Rixas.
 - Logs nunca levam senha, token, saldo ou endereço pessoal.
 - Scripts `.ps1` só em ASCII (PowerShell 5.1).
 
@@ -53,3 +54,7 @@ Uma tarefa está pronta quando a regra tem teste, `check` passa e a memória foi
 4. Relate o resultado real, inclusive falhas. Teste na mesma máquina não vale como teste em duas redes.
 
 Commit, push e publicação só quando a pessoa pedir.
+
+## Publicar uma versão
+
+**Obrigatório em toda atualização, sem exceção:** antes de montar, preencha a entrada da versão no topo de `client/scripts/text/changelog.gd`, com data, título, o que mudou e o recado dos desenvolvedores. É o que o jogo mostra em Novidades. O recado sai em nome da pessoa: mostre o texto a ela antes de publicar. Sem a entrada completa, `check` e `dist` param (`scripts/check-changelog.ps1`). O texto da release no GitHub conta as mesmas mudanças.

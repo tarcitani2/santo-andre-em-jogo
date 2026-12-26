@@ -62,15 +62,70 @@ impl WorksRules {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CreditRules {
-    /// Share of the net worth that the bank lends, minus what the person already owes.
-    pub limit: BasisPoints,
     /// Basic rate of the city when the match starts, charged per installment.
     pub interest: BasisPoints,
     pub max_interest: BasisPoints,
-    /// Added to the rate of a person for each installment that person could not pay on time.
-    pub late_surcharge: BasisPoints,
     pub min_installments: u8,
     pub max_installments: u8,
+    pub name: NameRules,
+    /// From the worst name to the best.
+    pub tiers: Vec<CreditTier>,
+}
+
+/// How the name of a person at the bank goes up and down, from 0 to [`NameRules::BEST`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NameRules {
+    pub start: u8,
+    /// Won with each installment of the bank paid when it falls due.
+    pub on_time: u8,
+    /// Lost with each installment that the cash did not cover, whoever lent the money.
+    pub late: u8,
+    /// Lost, on top of the delay, when somebody takes the collateral.
+    pub foreclosed: u8,
+    /// Smaller loans of the bank do not improve the name.
+    pub counts_from: Money,
+}
+
+impl NameRules {
+    pub const BEST: u8 = 100;
+}
+
+/// What the bank does for people with a name like this.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CreditTier {
+    pub code: String,
+    /// Lowest name of this tier.
+    pub from: u8,
+    /// Share of what the bank would give for the properties that are not collateral.
+    pub power: BasisPoints,
+    /// Lent on the name alone.
+    pub personal: Money,
+    /// Added to the basic rate of the city.
+    pub surcharge: BasisPoints,
+    /// Loans of the bank at the same time.
+    pub open_loans: u8,
+    /// Rounds between one loan and the next.
+    pub wait_rounds: u32,
+}
+
+impl CreditRules {
+    #[must_use]
+    pub fn tier(&self, name: u8) -> Option<&CreditTier> {
+        self.tiers.iter().rev().find(|tier| tier.from <= name)
+    }
+
+    pub(crate) fn check(&self) -> Result<(), String> {
+        let starts = self.tiers.iter().map(|tier| tier.from);
+        if self.tiers.first().is_none_or(|tier| tier.from != 0) || !starts.is_sorted() {
+            return Err("credit tiers must start at 0 and go up".into());
+        }
+        if self.name.start > NameRules::BEST {
+            return Err("nobody starts with more than the best name".into());
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

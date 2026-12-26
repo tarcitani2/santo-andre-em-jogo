@@ -1,7 +1,7 @@
 //! What each property is worth and charges right now. Computed on demand from the whole
 //! state, so no order of updates can change a price.
 
-use sa_domain::{BasisPoints, Dice, Money, PlayerId, PropertyId};
+use sa_domain::{BasisPoints, Money, PlayerId, PropertyId};
 use sa_economy::{factor, quote, rent};
 
 use super::{Building, Game};
@@ -63,16 +63,6 @@ impl Game {
             .chain(cards)
             .chain([city, self.inflation()]);
         quote(item.reference_price, adjustments).unwrap_or(Money::MAX)
-    }
-
-    /// What a visitor owes. `dice` brought the visitor here and matters only for companies.
-    pub(super) fn visit_price(&self, property: PropertyId, dice: Option<Dice>) -> Money {
-        let rent = self.rent(property);
-        if self.content.board.neighborhood_of(property).is_some() {
-            return rent;
-        }
-        let pips: u8 = dice.unwrap_or_default().iter().sum();
-        rent.times(u32::from(pips)).unwrap_or(Money::MAX)
     }
 
     pub(super) fn is_halted(&self, property: PropertyId) -> bool {

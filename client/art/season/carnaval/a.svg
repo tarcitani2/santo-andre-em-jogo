@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<path d="M128 128L227.8 86.7Q218.7 128.0 227.8 169.3Z" fill="#cc262e" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M128 128L227.8 169.3Q192.1 192.1 169.3 227.8Z" fill="#f4b025" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M128 128L169.3 227.8Q128.0 218.7 86.7 227.8Z" fill="#2f9455" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M128 128L86.7 227.8Q63.9 192.1 28.2 169.3Z" fill="#2f6fb5" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M128 128L28.2 169.3Q37.3 128.0 28.2 86.7Z" fill="#cc262e" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M128 128L28.2 86.7Q63.9 63.9 86.7 28.2Z" fill="#f4b025" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M128 128L86.7 28.2Q128.0 37.3 169.3 28.2Z" fill="#2f9455" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M128 128L169.3 28.2Q192.1 63.9 227.8 86.7Z" fill="#2f6fb5" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="128.0" cy="128.0" rx="12.0" ry="12.0" fill="#fbeecb" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

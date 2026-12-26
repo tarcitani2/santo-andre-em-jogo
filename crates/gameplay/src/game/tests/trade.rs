@@ -34,6 +34,7 @@ impl Game {
             installment: money(50_000),
             balance: money(200_000),
             collateral: None,
+            builds_name: false,
         });
         id
     }

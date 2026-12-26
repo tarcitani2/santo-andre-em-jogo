@@ -83,8 +83,10 @@ func _draw_rush() -> void:
 
 func _draw_noises() -> void:
 	_noise("CLACK!", 3.0, 3.9, Vector2(0.5, 0.5), 80, -0.06, Kit.CREAM, Palette.INK)
-	_noise("PIUÍÍÍ!", 6.8, 8.0, Vector2(0.3, 0.3), 118, -0.12, Palette.CLOCK, Palette.STRIKE)
-	_noise("TCHU-TCHU!", 12.3, 14.4, Vector2(0.67, 0.27), 92, 0.07, Kit.CREAM, StreetPlate.BLUE)
+	_noise("FÓÓÓM!", 6.8, 8.0, Vector2(0.3, 0.3), 118, -0.12, Palette.CLOCK, Palette.STRIKE)
+	_noise("DIN-DÓN!", 12.25, 13.4, Vector2(0.67, 0.27), 92, 0.07, Kit.CREAM, StreetPlate.BLUE)
+	if beat >= 13.0 and beat < 15.8:
+		_ribbon("Próxima estação: Natal. Cuidado com o vão!", Vector2(size.x * 0.5, size.y * 0.2), 31, land(share(13.0, 13.4)) * (1.0 - share(15.5, 15.8)))
 	_noise("VRUUUM!", 24.2, 26.4, Vector2(0.27, 0.32), 122, -0.1, Palette.CLOCK, Palette.STRIKE)
 
 

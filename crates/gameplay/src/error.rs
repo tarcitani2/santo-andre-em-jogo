@@ -26,6 +26,8 @@ sa_domain::error_codes! {
         InvalidAmount => "invalid_amount",
         InvalidInstallments => "invalid_installments",
         CreditDenied => "credit_denied",
+        CreditTooSoon => "credit_too_soon",
+        TooManyLoans => "too_many_loans",
         UnknownProposal => "unknown_proposal",
         NoCollateral => "no_collateral",
         Mortgaged => "mortgaged",

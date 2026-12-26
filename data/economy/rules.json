@@ -14,12 +14,17 @@
     "entertainment": { "rent": 11000, "quote": 2000, "neighbors": 300 }
   },
   "credit": {
-    "limit": 2500,
     "interest": 200,
     "max_interest": 1000,
-    "late_surcharge": 100,
     "min_installments": 2,
-    "max_installments": 12
+    "max_installments": 12,
+    "name": { "start": 50, "on_time": 3, "late": 15, "foreclosed": 25, "counts_from": 10000000 },
+    "tiers": [
+      { "code": "bad", "from": 0, "power": 2500, "personal": 0, "surcharge": 300, "open_loans": 1, "wait_rounds": 6 },
+      { "code": "regular", "from": 30, "power": 5000, "personal": 5000000, "surcharge": 0, "open_loans": 1, "wait_rounds": 4 },
+      { "code": "good", "from": 70, "power": 8000, "personal": 10000000, "surcharge": -50, "open_loans": 2, "wait_rounds": 3 },
+      { "code": "great", "from": 90, "power": 11000, "personal": 15000000, "surcharge": -100, "open_loans": 2, "wait_rounds": 2 }
+    ]
   },
   "jail": { "bail": 10000000, "turns": 3 },
   "max_shares": 9000,

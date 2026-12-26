@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<g transform="translate(0 0) rotate(0) scale(1 1)">
+<defs>
+<clipPath id="c161">
+<path d="M128 22L200 196Q128 226 56 196Z"/>
+</clipPath>
+</defs>
+<path d="M128 22L200 196Q128 226 56 196Z" fill="#cc262e"/>
+<g clip-path="url(#c161)">
+<path d="M128 22L200 196Q170 216 140 214Z" fill="#8f1622"/>
+<ellipse cx="128.0" cy="86.0" rx="11.0" ry="11.0" fill="#fbeecb"/>
+<ellipse cx="104.0" cy="132.0" rx="11.0" ry="11.0" fill="#fbeecb"/>
+<ellipse cx="150.0" cy="136.0" rx="11.0" ry="11.0" fill="#fbeecb"/>
+<ellipse cx="82.0" cy="184.0" rx="11.0" ry="11.0" fill="#fbeecb"/>
+<ellipse cx="128.0" cy="180.0" rx="11.0" ry="11.0" fill="#fbeecb"/>
+<ellipse cx="174.0" cy="184.0" rx="11.0" ry="11.0" fill="#fbeecb"/>
+</g>
+<path d="M128 22L200 196Q128 226 56 196Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M128.0 0.0L133.9 13.8L147.8 8.2L142.2 22.1L156.0 28.0L142.2 33.9L147.8 47.8L133.9 42.2L128.0 56.0L122.1 42.2L108.2 47.8L113.8 33.9L100.0 28.0L113.8 22.1L108.2 8.2L122.1 13.8Z" fill="#f4b025" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M58 196Q128 228 198 196" fill="none" stroke="#131014" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M58 196Q128 228 198 196" fill="none" stroke="#5aa9dc" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</svg>

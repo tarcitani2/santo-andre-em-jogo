@@ -55,6 +55,13 @@ impl When {
     }
 }
 
+/// The season of this day for a screen with no match behind it.
+#[must_use]
+pub fn season_of(today: Day) -> Option<String> {
+    let content = Content::embedded().ok()?;
+    content.season_on(today).map(str::to_owned)
+}
+
 impl Content {
     /// The season of this day. When two overlap, the first of the file wins.
     #[must_use]
@@ -183,6 +190,27 @@ mod tests {
             assert_eq!(content.season_on(today), Some(season), "{today:?}");
         }
         assert_eq!(content.season_on(day(2027, 8, 10)), None);
+    }
+
+    /// No holiday borrows from another one.
+    #[test]
+    fn every_season_has_its_own_things_and_song() {
+        let greetings = include_str!("../../../client/scripts/text/season_text.gd");
+        let songs = include_str!("../../../client/scripts/audio/music.gd");
+        let art = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../client/art/season");
+        let mut seen = BTreeSet::new();
+        for season in &Content::embedded().unwrap().seasons {
+            assert!(greetings.contains(&format!("\"{}\":", season.code)));
+            assert!(songs.contains(&format!("\"{}\": Vector2(", season.code)));
+            let song = art.join(format!("../../sounds/music/epocas/{}.ogg", season.code));
+            assert!(song.exists(), "missing {}", song.display());
+            for piece in ["canto", "a", "b", "brasao", "borda"] {
+                let path = art.join(&season.code).join(format!("{piece}.svg"));
+                let picture = std::fs::read_to_string(&path);
+                assert!(picture.is_ok(), "missing {}", path.display());
+                assert!(seen.insert(picture.unwrap()), "copied {}", path.display());
+            }
+        }
     }
 
     #[test]

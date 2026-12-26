@@ -52,6 +52,9 @@ foreach ($player in $players) {
     # Real windows started together race for Godot's shared shader cache. The engine just recompiles.
     $text = (Get-Content "$folder\$($player.Role).err", "$folder\$($player.Role).log" -Encoding UTF8) -join "`n"
     $text = $text -replace 'ERROR: [^\n]*\n\s+at: [^\n]*shader_gles3\.cpp[^\n]*', ''
+    # Without a screen the engine draws with a stand-in, which now and then loses a picture that another
+    # thread is loading (K18). The real game never runs that code.
+    $text = $text -replace 'ERROR: Parameter "t" is null\.\s+at: texture_2d_initialize \(\./servers/rendering/dummy/[^\n]*', ''
     $errors = @($text -split "`n" | Where-Object { $_ -match 'SCRIPT ERROR|^ERROR|panicked' })
     if ($errors) { $failures += "$($player.Role) registrou erros: $($errors[0])" }
 }

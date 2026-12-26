@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<g transform="translate(0 0) rotate(0) scale(1 1)">
+<g transform="translate(92 164) rotate(17) scale(1 1)">
+<path d="M0-6V62" fill="none" stroke="#131014" stroke-width="17" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0-6V62" fill="none" stroke="#dfeaf0" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c13">
+<path d="M-34 70Q0 48 34 70Q0 84-34 70Z"/>
+</clipPath>
+</defs>
+<path d="M-34 70Q0 48 34 70Q0 84-34 70Z" fill="#dfeaf0"/>
+<path d="M-34 70Q0 48 34 70Q0 84-34 70Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c12">
+<path d="M-30-112C-32-50-22-14 0-8C22-14 32-50 30-112Z"/>
+</clipPath>
+</defs>
+<path d="M-30-112C-32-50-22-14 0-8C22-14 32-50 30-112Z" fill="#e9f3f6"/>
+<g clip-path="url(#c12)">
+<path d="M-31-84L31-84L20-8H-20Z" fill="#f4b025"/>
+<path d="M6-84L31-84L20-8H4Z" fill="#c57f14"/>
+<path d="M-31-88h62v9h-62Z" fill="#fff6cf"/>
+<ellipse cx="-12.0" cy="-58.0" rx="4.0" ry="4.0" fill="#fff6cf"/>
+<ellipse cx="3.0" cy="-40.0" rx="3.4" ry="3.4" fill="#fff6cf"/>
+<ellipse cx="-4.0" cy="-24.0" rx="3.0" ry="3.0" fill="#fff6cf"/>
+<ellipse cx="-16.0" cy="-74.0" rx="3.0" ry="3.0" fill="#fff6cf"/>
+<ellipse cx="12.0" cy="-66.0" rx="3.0" ry="3.0" fill="#fff6cf"/>
+<path d="M-22-108L-16-108L-13-46L-17-40Z" fill="#ffffff"/>
+</g>
+<path d="M-30-112C-32-50-22-14 0-8C22-14 32-50 30-112Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(172 166) rotate(-17) scale(1 1)">
+<path d="M0-6V62" fill="none" stroke="#131014" stroke-width="17" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0-6V62" fill="none" stroke="#dfeaf0" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c15">
+<path d="M-34 70Q0 48 34 70Q0 84-34 70Z"/>
+</clipPath>
+</defs>
+<path d="M-34 70Q0 48 34 70Q0 84-34 70Z" fill="#dfeaf0"/>
+<path d="M-34 70Q0 48 34 70Q0 84-34 70Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c14">
+<path d="M-30-112C-32-50-22-14 0-8C22-14 32-50 30-112Z"/>
+</clipPath>
+</defs>
+<path d="M-30-112C-32-50-22-14 0-8C22-14 32-50 30-112Z" fill="#e9f3f6"/>
+<g clip-path="url(#c14)">
+<path d="M-31-84L31-84L20-8H-20Z" fill="#f4b025"/>
+<path d="M6-84L31-84L20-8H4Z" fill="#c57f14"/>
+<path d="M-31-88h62v9h-62Z" fill="#fff6cf"/>
+<ellipse cx="-12.0" cy="-58.0" rx="4.0" ry="4.0" fill="#fff6cf"/>
+<ellipse cx="3.0" cy="-40.0" rx="3.4" ry="3.4" fill="#fff6cf"/>
+<ellipse cx="-4.0" cy="-24.0" rx="3.0" ry="3.0" fill="#fff6cf"/>
+<ellipse cx="-16.0" cy="-74.0" rx="3.0" ry="3.0" fill="#fff6cf"/>
+<ellipse cx="12.0" cy="-66.0" rx="3.0" ry="3.0" fill="#fff6cf"/>
+<path d="M-22-108L-16-108L-13-46L-17-40Z" fill="#ffffff"/>
+</g>
+<path d="M-30-112C-32-50-22-14 0-8C22-14 32-50 30-112Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(0 18) rotate(0) scale(1 1)">
+<path d="M128 22C120 8 128-2 134-6C140 6 138 16 128 22Z" fill="#fff6cf" stroke="#131014" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M104 34C92 26 92 14 94 8C104 14 108 24 104 34Z" fill="#fff6cf" stroke="#131014" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M154 36C162 24 172 22 180 24C176 34 166 40 154 36Z" fill="#fff6cf" stroke="#131014" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="116.0" cy="8.0" rx="6.0" ry="6.0" fill="#ffe08a" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="152.0" cy="12.0" rx="7.0" ry="7.0" fill="#ffe08a" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="80.0" cy="22.0" rx="5.0" ry="5.0" fill="#ffe08a" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="190.0" cy="46.0" rx="6.0" ry="6.0" fill="#ffe08a" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+</svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<path d="M176 60L238 14M198 70L250 44" fill="none" stroke="#131014" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M176 60L238 14M198 70L250 44" fill="none" stroke="#d9a566" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c92">
+<path d="M30 92H226V186C226 224 30 224 30 186Z"/>
+</clipPath>
+</defs>
+<path d="M30 92H226V186C226 224 30 224 30 186Z" fill="#1f9a55"/>
+<g clip-path="url(#c92)">
+<path d="M170 80H240V230H170Z" fill="#167440"/>
+<path d="M30 110L70 196L110 112L150 200L190 112L226 190" fill="none" stroke="#f6d13d" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M30 92H226V186C226 224 30 224 30 186Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c93">
+<path d="M30 90A98 34 0 1 1 226 90A98 34 0 1 1 30 90Z"/>
+</clipPath>
+</defs>
+<path d="M30 90A98 34 0 1 1 226 90A98 34 0 1 1 30 90Z" fill="#fffaf0"/>
+<g clip-path="url(#c93)">
+<path d="M150 40H240V140H170Z" fill="#d3dae2"/>
+</g>
+<path d="M30 90A98 34 0 1 1 226 90A98 34 0 1 1 30 90Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M31 184C36 216 220 216 225 184" fill="none" stroke="#131014" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M31 184C36 216 220 216 225 184" fill="none" stroke="#f6d13d" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

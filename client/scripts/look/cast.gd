@@ -237,6 +237,15 @@ static func prepare(people: Array[int]) -> void:
 				_ask(SHEETS_HD % [_slug(character), reaction])
 
 
+## One small face of somebody, in the background, and whether it has arrived.
+static func prepare_face(character: int, pose: StringName) -> void:
+	_ask(SHEETS % [_slug(character), pose])
+
+
+static func is_face_ready(character: int, pose: StringName) -> bool:
+	return ResourceLoader.load_threaded_get_status(SHEETS % [_slug(character), pose]) != ResourceLoader.THREAD_LOAD_IN_PROGRESS
+
+
 ## What the show of the secret cast draws, one after another and in the time of the song.
 static func prepare_secret() -> void:
 	for character: int in range(SECRET_FROM, PEOPLE.size()):

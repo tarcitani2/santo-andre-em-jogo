@@ -62,6 +62,10 @@ pub enum Phase {
     AwaitingPurchase {
         property: PropertyId,
     },
+    /// At the company of somebody else. The next dice say how much the visit costs.
+    AwaitingFare {
+        property: PropertyId,
+    },
     AwaitingPayment {
         debt: Debt,
     },
@@ -89,12 +93,14 @@ struct Player {
     free_rents: u8,
     /// Rents that the bank pays, thanks to a present.
     gift_rents: u8,
-    /// Installments not paid on time. The bank charges more because of them.
-    late_installments: u32,
+    /// What the bank thinks of this person, from 0 to 100. Private.
+    name: u8,
+    /// Round of the last loan of the bank.
+    last_loan: Option<u32>,
 }
 
 impl Player {
-    const fn new(id: PlayerId) -> Self {
+    const fn new(id: PlayerId, name: u8) -> Self {
         Self {
             id,
             position: 0,
@@ -104,7 +110,8 @@ impl Player {
             hand: Vec::new(),
             free_rents: 0,
             gift_rents: 0,
-            late_installments: 0,
+            name,
+            last_loan: None,
         }
     }
 }
@@ -184,7 +191,10 @@ impl Game {
             .flat_map(|(index, event)| std::iter::repeat_n(index, event.copies.into()));
         Ok(Self {
             ledger: Ledger::open(seats.iter().copied(), content.rules.starting_cash)?,
-            players: seats.iter().map(|&id| Player::new(id)).collect(),
+            players: seats
+                .iter()
+                .map(|&id| Player::new(id, content.rules.credit.name.start))
+                .collect(),
             titles: vec![Title::default(); content.board.properties().len()],
             deck: Deck::new(content.chance.ids(), &mut rng),
             attack: None,
@@ -224,7 +234,8 @@ impl Game {
         }
         self.ledger
             .add_player(player, self.content.rules.starting_cash)?;
-        self.players.push(Player::new(player));
+        self.players
+            .push(Player::new(player, self.content.rules.credit.name.start));
         Ok(vec![GameEvent::PlayerJoined { player }])
     }
 

@@ -6,9 +6,9 @@ extends Button
 enum Rank { FIRST, SECOND, MINOR }
 
 const LETTERS: Font = preload("res://fonts/trilho_inclinado.tres")
-const HEIGHT: Array[float] = [86.0, 78.0, 50.0]
-const SIZES: Array[int] = [40, 36, 29]
-const ICONS: Array[float] = [46.0, 48.0, 36.0]
+const HEIGHT: Array[float] = [86.0, 78.0, 43.0]
+const SIZES: Array[int] = [40, 36, 27]
+const ICONS: Array[float] = [46.0, 48.0, 33.0]
 const SLANT := 20.0
 
 var word := ""
@@ -18,6 +18,11 @@ var rank := Rank.MINOR
 var has_line := true
 ## Stays lit while what it opened is on the screen.
 var is_open := false
+## A word on a red slab, for what was not seen yet.
+var badge := "":
+	set(value):
+		badge = value
+		queue_redraw()
 
 var _reach := 0.0
 
@@ -28,6 +33,7 @@ static func create(text_: String, icon_name: String, action: Callable, rank_ := 
 	key.icon_title = icon_name
 	key.rank = rank_
 	key.theme_type_variation = &"BareButton"
+	key.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	key.custom_minimum_size = Vector2(300, HEIGHT[rank_])
 	key.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	key.pressed.connect(action)
@@ -35,7 +41,13 @@ static func create(text_: String, icon_name: String, action: Callable, rank_ := 
 	key.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
 	key.focus_entered.connect(key.queue_redraw)
 	key.focus_exited.connect(key.queue_redraw)
+	key.add_to_group(Season.GROUP)
 	return key
+
+
+## The day changed.
+func dress() -> void:
+	queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -66,3 +78,10 @@ func _draw() -> void:
 	if rank == Rank.FIRST:
 		var at := Vector2(size.x - 48.0 + push * 0.6, tall / 2.0)
 		draw_colored_polygon(PackedVector2Array([at + Vector2(-9, -14), at + Vector2(9, 0), at + Vector2(-9, 14)]), ink)
+	if not badge.is_empty():
+		var left := 126.0 + push + Kit.wide(LETTERS, word, SIZES[rank])
+		var wide := Kit.wide(Kit.UPRIGHT, badge, 15) + 22.0
+		draw_colored_polygon(Kit.slab(Rect2(left, tall / 2.0 - 10.0, wide, 23), 6.0), Palette.STRIKE)
+		draw_string(Kit.UPRIGHT, Vector2(left, tall / 2.0 + 7.0), badge, HORIZONTAL_ALIGNMENT_CENTER, wide, 15, Kit.CREAM)
+	if not is_minor:
+		SeasonTrim.draw(self, SLANT - 2.0, size.x, 0.0, 0.8 if rank == Rank.FIRST else 0.62)

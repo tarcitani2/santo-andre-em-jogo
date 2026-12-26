@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 156" width="96" height="156">
+<path d="M48 88.8Q62.0 116 52 150" fill="none" stroke="#fbeecb" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M42.56 93.56L48 84.72L53.44 93.56Z" fill="#cc262e" stroke="#131014" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c339">
+<path d="M48 9.919999999999995C87.1 9.919999999999995 83.7 65.0 48 88.12C12.299999999999997 65.0 8.900000000000006 9.919999999999995 48 9.919999999999995Z"/>
+</clipPath>
+</defs>
+<path d="M48 9.919999999999995C87.1 9.919999999999995 83.7 65.0 48 88.12C12.299999999999997 65.0 8.900000000000006 9.919999999999995 48 9.919999999999995Z" fill="#cc262e"/>
+<g clip-path="url(#c339)">
+<ellipse cx="68.4" cy="61.6" rx="37.4" ry="37.4" fill="#8f1622"/>
+<ellipse cx="44.6" cy="42.9" rx="32.3" ry="32.3" fill="#cc262e"/>
+<ellipse cx="33.7" cy="31.0" rx="5.4" ry="9.5" fill="#fff"/>
+</g>
+<path d="M48 9.919999999999995C87.1 9.919999999999995 83.7 65.0 48 88.12C12.299999999999997 65.0 8.900000000000006 9.919999999999995 48 9.919999999999995Z" fill="none" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

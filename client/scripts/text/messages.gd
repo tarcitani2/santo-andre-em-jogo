@@ -59,6 +59,8 @@ const BY_CODE: Dictionary[String, String] = {
 	"invalid_amount": "Esse valor não serve aqui.",
 	"invalid_installments": "Esse número de parcelas não é aceito.",
 	"credit_denied": "O banco não empresta tudo isso para você agora.",
+	"credit_too_soon": "O banco acabou de emprestar para você. Espere algumas rodadas.",
+	"too_many_loans": "Pague o que já deve ao banco antes de pedir mais.",
 	"unknown_proposal": "Essa proposta não está mais de pé.",
 	"no_collateral": "Essa dívida não tem garantia.",
 	"mortgaged": "Essa rua está em garantia de um empréstimo.",

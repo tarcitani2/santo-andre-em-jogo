@@ -9,12 +9,15 @@ use crate::{FinishReason, GameError, GameEvent, ReleaseReason, RuleError, Space}
 impl Game {
     pub(super) fn roll_dice(&mut self, actor: PlayerId, events: &mut Vec<GameEvent>) -> Outcome {
         self.check_turn(actor)?;
-        if self.phase != Phase::AwaitingRoll {
+        if !matches!(self.phase, Phase::AwaitingRoll | Phase::AwaitingFare { .. }) {
             return Err(RuleError::WrongPhase.into());
         }
         // Everyone watches a dispute, so the table does not move meanwhile.
         if self.window_is_open() {
             return Err(RuleError::WindowOpen.into());
+        }
+        if let Phase::AwaitingFare { property } = self.phase {
+            return self.roll_fare(property, events);
         }
         let dice = self.rng.roll();
         self.last_dice = Some(dice);
@@ -44,6 +47,37 @@ impl Game {
         self.proceed(next, events)
     }
 
+    /// The dice of a visit to a company multiply what each point costs there.
+    pub(super) fn roll_fare(
+        &mut self,
+        property: PropertyId,
+        events: &mut Vec<GameEvent>,
+    ) -> Outcome {
+        let player = self.turn;
+        let owner = self.title(property)?.owner.filter(|&it| it != player);
+        let per_pip = self.rent(property);
+        if let Some(owner) = owner.filter(|_| !per_pip.is_zero()) {
+            let dice = self.rng.roll();
+            self.last_dice = Some(dice);
+            let pips = u32::from(dice[0]) + u32::from(dice[1]);
+            let amount = per_pip.times(pips).unwrap_or(Money::MAX);
+            events.push(GameEvent::FareRolled {
+                player,
+                owner,
+                property,
+                dice,
+                per_pip,
+                amount,
+            });
+            let debt = Debt {
+                property: Some(property),
+                ..Debt::to(Some(owner), amount)
+            };
+            self.charge_rent(player, property, debt, events)?;
+        }
+        self.proceed(Phase::AwaitingEndTurn, events)
+    }
+
     fn charge_rent(
         &mut self,
         visitor: PlayerId,
@@ -54,7 +88,23 @@ impl Game {
         if debt.amount.is_zero() {
             return Ok(());
         }
-        // A contract over this property goes first. The card is worth the same anywhere.
+        if self.waive_rent(visitor, property, events)? {
+            return Ok(());
+        }
+        if self.player(visitor)?.gift_rents > 0 {
+            return self.cover_rent(visitor, property, debt, events);
+        }
+        self.charge(visitor, debt);
+        Ok(())
+    }
+
+    /// A contract over this property goes first. The card is worth the same anywhere.
+    fn waive_rent(
+        &mut self,
+        visitor: PlayerId,
+        property: PropertyId,
+        events: &mut Vec<GameEvent>,
+    ) -> Result<bool, GameError> {
         let passes = &mut self.title_mut(property)?.passes;
         let has_pass = passes.contains_key(&visitor);
         passes.entry(visitor).and_modify(|visits| *visits -= 1);
@@ -67,13 +117,8 @@ impl Game {
                 player: visitor,
                 property,
             });
-            return Ok(());
         }
-        if self.player(visitor)?.gift_rents > 0 {
-            return self.cover_rent(visitor, property, debt, events);
-        }
-        self.charge(visitor, debt);
-        Ok(())
+        Ok(has_pass || has_card)
     }
 
     /// Moves forward, collects the salary at the start and applies the space reached.
@@ -192,9 +237,16 @@ impl Game {
                 return Ok(Phase::AwaitingPurchase { property });
             }
             if owner != Some(actor) {
+                let rent = self.rent(property);
+                if self.content.board.neighborhood_of(property).is_none() {
+                    if rent.is_zero() || self.waive_rent(actor, property, events)? {
+                        return Ok(Phase::AwaitingEndTurn);
+                    }
+                    return Ok(Phase::AwaitingFare { property });
+                }
                 let debt = Debt {
                     property: Some(property),
-                    ..Debt::to(owner, self.visit_price(property, self.last_dice))
+                    ..Debt::to(owner, rent)
                 };
                 self.charge_rent(actor, property, debt, events)?;
             }

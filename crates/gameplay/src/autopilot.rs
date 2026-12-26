@@ -9,8 +9,8 @@ impl Game {
     pub fn autopilot(&self, may_give_up: bool) -> Option<GameCommand> {
         match self.phase() {
             _ if self.is_under_attack() => None,
-            Phase::AwaitingRoll if self.window_is_open() => None,
-            Phase::AwaitingRoll => Some(GameCommand::RollDice),
+            Phase::AwaitingRoll | Phase::AwaitingFare { .. } if self.window_is_open() => None,
+            Phase::AwaitingRoll | Phase::AwaitingFare { .. } => Some(GameCommand::RollDice),
             Phase::AwaitingPurchase { .. } => Some(GameCommand::DeclinePurchase),
             Phase::AwaitingEndTurn => Some(GameCommand::EndTurn),
             Phase::AwaitingDiscard => {

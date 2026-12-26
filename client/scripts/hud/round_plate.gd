@@ -16,6 +16,13 @@ var _running := true
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_to_group(Season.GROUP)
+
+
+## The day changed.
+func dress() -> void:
+	queue_redraw()
 
 
 func refresh(data: MatchData, running: bool) -> void:
@@ -60,6 +67,7 @@ func _draw() -> void:
 	Kit.plate(self, PackedVector2Array([
 		whole.position + Vector2(12, 0), Vector2(whole.end.x - 8, 0), Vector2(whole.end.x, 9), Vector2(whole.end.x - 12, tall),
 		Vector2(whole.position.x + 8, tall), Vector2(whole.position.x, tall - 9)]), Kit.CREAM)
+	SeasonTrim.draw(self, left + 11.0, whole.end.x - 8.0, 0.0, 0.42)
 	draw_string(Kit.UPRIGHT, Vector2(left, 32), title, HORIZONTAL_ALIGNMENT_CENTER, words, LETTERS, Palette.INK)
 	if not _goal.is_empty():
 		draw_string(Kit.STRONG, Vector2(left, 49), _goal, HORIZONTAL_ALIGNMENT_CENTER, words, GOAL_LETTERS, Palette.DEBT)

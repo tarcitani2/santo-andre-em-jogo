@@ -250,7 +250,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "sa-contracts"
-version = "0.5.3"
+version = "0.6.0"
 dependencies = [
  "sa-domain",
  "serde",
@@ -258,21 +258,21 @@ dependencies = [
 
 [[package]]
 name = "sa-domain"
-version = "0.5.3"
+version = "0.6.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "sa-economy"
-version = "0.5.3"
+version = "0.6.0"
 dependencies = [
  "sa-domain",
 ]
 
 [[package]]
 name = "sa-gameplay"
-version = "0.5.3"
+version = "0.6.0"
 dependencies = [
  "sa-contracts",
  "sa-domain",
@@ -283,7 +283,7 @@ dependencies = [
 
 [[package]]
 name = "sa-godot-bridge"
-version = "0.5.3"
+version = "0.6.0"
 dependencies = [
  "getrandom",
  "godot",
@@ -295,7 +295,7 @@ dependencies = [
 
 [[package]]
 name = "sa-net-client"
-version = "0.5.3"
+version = "0.6.0"
 dependencies = [
  "sa-protocol",
  "serde_json",
@@ -303,7 +303,7 @@ dependencies = [
 
 [[package]]
 name = "sa-protocol"
-version = "0.5.3"
+version = "0.6.0"
 dependencies = [
  "sa-contracts",
  "sa-domain",
@@ -314,7 +314,7 @@ dependencies = [
 
 [[package]]
 name = "sa-server"
-version = "0.5.3"
+version = "0.6.0"
 dependencies = [
  "getrandom",
  "sa-contracts",
@@ -331,7 +331,7 @@ dependencies = [
 
 [[package]]
 name = "sa-updater"
-version = "0.5.3"
+version = "0.6.0"
 
 [[package]]
 name = "serde"

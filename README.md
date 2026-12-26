@@ -70,7 +70,7 @@ Uma pessoa abre a sala, compartilha o endereço, e o restante da turma entra. É
 
 ## Desenvolvimento e acesso
 
-O jogo está em desenvolvimento ativo, na versão 0.5. As capturas acima foram registradas em uma sessão multiplayer de testes; a capa e os cenários são artes ilustrativas. A interface, as regras e os valores do jogo ainda podem mudar.
+O jogo está em desenvolvimento ativo, na versão 0.6. As capturas acima foram registradas em uma sessão multiplayer de testes; a capa e os cenários são artes ilustrativas. A interface, as regras e os valores do jogo ainda podem mudar.
 
 O projeto é gratuito, independente e de código aberto. O instalador não pede senha de administrador, e o jogo avisa e se atualiza sozinho quando sai versão nova. Como ele não tem assinatura digital, o Windows pode mostrar um aviso na primeira vez.
 

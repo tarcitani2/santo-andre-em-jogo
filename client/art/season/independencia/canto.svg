@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<g transform="translate(0 0) rotate(0) scale(1 1)">
+<path d="M40 24V246" fill="none" stroke="#131014" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M40 24V246" fill="none" stroke="#d9a566" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c87">
+<path d="M44 40C96 24 150 60 224 40V170C150 190 96 154 44 170Z"/>
+</clipPath>
+</defs>
+<path d="M44 40C96 24 150 60 224 40V170C150 190 96 154 44 170Z" fill="#1f9a55"/>
+<g clip-path="url(#c87)">
+<path d="M176 20H240V190H186Q204 110 176 20Z" fill="#167440"/>
+<path d="M134 56L206 104L134 158L62 108Z" fill="#f6d13d" stroke="#131014" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="134.0" cy="106.0" rx="30.0" ry="30.0" fill="#22438c" stroke="#131014" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M106 98Q136 90 160 116" fill="none" stroke="#ffffff" stroke-width="7"/>
+</g>
+<path d="M44 40C96 24 150 60 224 40V170C150 190 96 154 44 170Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="40.0" cy="22.0" rx="11.0" ry="11.0" fill="#f4b025" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</svg>

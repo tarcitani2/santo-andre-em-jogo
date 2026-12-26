@@ -110,7 +110,7 @@ static func _shine() -> MeshInstance3D:
 		_halo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_halo.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		_halo.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-		_halo.albedo_texture = TableDecor.light([Color(Color.WHITE, 0.85), Color(Color.WHITE, 0.25), Color(Color.WHITE, 0.0)], [0.0, 0.4, 1.0])
+		_halo.albedo_texture = FestiveLights.disc([Color(Color.WHITE, 0.85), Color(Color.WHITE, 0.25), Color(Color.WHITE, 0.0)], [0.0, 0.4, 1.0])
 		_halo.albedo_color = GLOW
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * 1.3

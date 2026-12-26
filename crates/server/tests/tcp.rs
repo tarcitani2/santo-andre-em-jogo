@@ -137,7 +137,7 @@ fn two_clients_play_and_stay_in_sync() {
         let active = usize::from(mine.turn.0);
         let view = &views[active];
         let command = match view.phase {
-            Phase::AwaitingRoll => GameCommand::RollDice,
+            Phase::AwaitingRoll | Phase::AwaitingFare { .. } => GameCommand::RollDice,
             Phase::AwaitingPurchase { property }
                 if view.my_cash >= view.properties[property.index()].quote =>
             {

@@ -34,7 +34,14 @@ static func create(icon_name: String, word_: String, action: Callable) -> ToolKe
 	key.pressed.connect(action)
 	for change: Signal in [key.mouse_entered, key.mouse_exited, key.focus_entered, key.focus_exited, key.button_down, key.button_up]:
 		change.connect(key.queue_redraw)
+	key.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	key.add_to_group(Season.GROUP)
 	return key
+
+
+## The day changed.
+func dress() -> void:
+	queue_redraw()
 
 
 ## The largest letters that this key could have with this width.
@@ -71,6 +78,7 @@ func _draw() -> void:
 	else:
 		Icons.draw_solid(self, icon_title, Rect2(Vector2(21, 12) + down, Vector2(26, 26)), Palette.INK, ground)
 		draw_string(Kit.UPRIGHT, Vector2(54, TALL / 2.0 + _letters * 0.36) + down, word, HORIZONTAL_ALIGNMENT_LEFT, -1, _letters, Palette.INK)
+	SeasonTrim.draw(self, SLANT + down.x, size.x - 6.0 + down.x, down.y, 0.32 if _is_stacked else 0.42)
 	if badge > 0:
 		var tag := Kit.slab(Rect2(size.x - 31.0, -8, 28, 24), 5.0)
 		Kit.plate(self, tag, Palette.STRIKE, 2.5, Vector2(2, 3))

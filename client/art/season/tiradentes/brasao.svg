@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 252" width="480" height="252">
+<g transform="translate(158 226) rotate(-32) scale(1 1)">
+<g transform="translate(0 0) rotate(0) scale(1 1)">
+<defs>
+<clipPath id="c217">
+<path d="M0 0C-40-50-40-150 16-214C58-150 48-50 12-2Z"/>
+</clipPath>
+</defs>
+<path d="M0 0C-40-50-40-150 16-214C58-150 48-50 12-2Z" fill="#fffaf0"/>
+<g clip-path="url(#c217)">
+<path d="M8 0C22-70 24-150 16-214H80V0Z" fill="#d3dae2"/>
+</g>
+<path d="M0 0C-40-50-40-150 16-214C58-150 48-50 12-2Z" fill="none" stroke="#131014" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M4 40L15-160" fill="none" stroke="#131014" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-28-70l16-10M-26-108l16-10M-12-146l10-8M42-80l-18-8M42-124l-18-8" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+<g transform="translate(480 0) scale(-1 1)">
+<g transform="translate(158 226) rotate(-32) scale(1 1)">
+<g transform="translate(0 0) rotate(0) scale(1 1)">
+<defs>
+<clipPath id="c217">
+<path d="M0 0C-40-50-40-150 16-214C58-150 48-50 12-2Z"/>
+</clipPath>
+</defs>
+<path d="M0 0C-40-50-40-150 16-214C58-150 48-50 12-2Z" fill="#fffaf0"/>
+<g clip-path="url(#c217)">
+<path d="M8 0C22-70 24-150 16-214H80V0Z" fill="#d3dae2"/>
+</g>
+<path d="M0 0C-40-50-40-150 16-214C58-150 48-50 12-2Z" fill="none" stroke="#131014" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M4 40L15-160" fill="none" stroke="#131014" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-28-70l16-10M-26-108l16-10M-12-146l10-8M42-80l-18-8M42-124l-18-8" fill="none" stroke="#131014" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+</g>
+<defs>
+<clipPath id="c218">
+<path d="M22 150C100 128 380 128 458 150L450 214C380 196 100 196 30 214Z"/>
+</clipPath>
+</defs>
+<path d="M22 150C100 128 380 128 458 150L450 214C380 196 100 196 30 214Z" fill="#f0dcae"/>
+<g clip-path="url(#c218)">
+<path d="M0 184C110 166 370 166 480 184V230H0Z" fill="#d9bd84"/>
+</g>
+<path d="M22 150C100 128 380 128 458 150L450 214C380 196 100 196 30 214Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c219">
+<path d="M10 182A16 36 0 1 1 42 182A16 36 0 1 1 10 182Z"/>
+</clipPath>
+</defs>
+<path d="M10 182A16 36 0 1 1 42 182A16 36 0 1 1 10 182Z" fill="#e5cb95"/>
+<path d="M10 182A16 36 0 1 1 42 182A16 36 0 1 1 10 182Z" fill="none" stroke="#131014" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c220">
+<path d="M438 182A16 36 0 1 1 470 182A16 36 0 1 1 438 182Z"/>
+</clipPath>
+</defs>
+<path d="M438 182A16 36 0 1 1 470 182A16 36 0 1 1 438 182Z" fill="#e5cb95"/>
+<path d="M438 182A16 36 0 1 1 470 182A16 36 0 1 1 438 182Z" fill="none" stroke="#131014" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M94 154L118 194H70Z" fill="#cc262e" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(140 222) rotate(0) scale(1 1)">
+<ellipse cx="0.0" cy="3.4" rx="17.0" ry="17.0" fill="#c57f14" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="0.0" cy="0.0" rx="17.0" ry="17.0" fill="#f4b025" stroke="#131014" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="0.0" cy="0.0" rx="11.9" ry="11.9" fill="#ffe08a"/>
+<path d="M0.0 -6.8L1.7 -2.3L6.5 -2.1L2.7 0.9L4.0 5.5L0.0 2.9L-4.0 5.5L-2.7 0.9L-6.5 -2.1L-1.7 -2.3Z" fill="#c57f14"/>
+</g>
+<g transform="translate(60 232) rotate(0) scale(1 1)">
+<ellipse cx="0.0" cy="2.8" rx="14.0" ry="14.0" fill="#c57f14" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="0.0" cy="0.0" rx="14.0" ry="14.0" fill="#f4b025" stroke="#131014" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="0.0" cy="0.0" rx="9.8" ry="9.8" fill="#ffe08a"/>
+<path d="M0.0 -5.6L1.4 -1.9L5.3 -1.7L2.2 0.7L3.3 4.5L0.0 2.4L-3.3 4.5L-2.2 0.7L-5.3 -1.7L-1.4 -1.9Z" fill="#c57f14"/>
+</g>
+<g transform="translate(480 0) scale(-1 1)">
+<path d="M94 154L118 194H70Z" fill="#cc262e" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(140 222) rotate(0) scale(1 1)">
+<ellipse cx="0.0" cy="3.4" rx="17.0" ry="17.0" fill="#c57f14" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="0.0" cy="0.0" rx="17.0" ry="17.0" fill="#f4b025" stroke="#131014" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="0.0" cy="0.0" rx="11.9" ry="11.9" fill="#ffe08a"/>
+<path d="M0.0 -6.8L1.7 -2.3L6.5 -2.1L2.7 0.9L4.0 5.5L0.0 2.9L-4.0 5.5L-2.7 0.9L-6.5 -2.1L-1.7 -2.3Z" fill="#c57f14"/>
+</g>
+<g transform="translate(60 232) rotate(0) scale(1 1)">
+<ellipse cx="0.0" cy="2.8" rx="14.0" ry="14.0" fill="#c57f14" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="0.0" cy="0.0" rx="14.0" ry="14.0" fill="#f4b025" stroke="#131014" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="0.0" cy="0.0" rx="9.8" ry="9.8" fill="#ffe08a"/>
+<path d="M0.0 -5.6L1.4 -1.9L5.3 -1.7L2.2 0.7L3.3 4.5L0.0 2.4L-3.3 4.5L-2.2 0.7L-5.3 -1.7L-1.4 -1.9Z" fill="#c57f14"/>
+</g>
+</g>
+</svg>

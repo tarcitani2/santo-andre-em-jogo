@@ -15,7 +15,7 @@
 | `casting/` | Escolha do personagem: `CastStage` (palco animado), `CastSheet`, `CastTile` |
 | `menu/` | Peças do menu (`Places`, `PlaceShow`, `MenuPanel`, `PlaceTag`) e os formulários `HostForm` e `JoinForm`, sobre `RoomForm` |
 | `screens/` | Menu, escolha do personagem, sala, partida, resultado |
-| `table/` | `Table` (câmera e peões), `BoardFace` (casas, pintadas em 2D e coladas no tampo), `Pawn`, `Centerpiece`, `MeshKit`, `Season` (luzes de cada feriado) e `TableDecor` (vinheta e luzes da borda, em 2D) |
+| `table/` | `Table` (câmera e peões), `BoardFace` (casas, pintadas em 2D e coladas no tampo), `Pawn`, `Centerpiece`, `MeshKit`, `Season` (que feriado é e os desenhos dele em `art/season/`), `TableDecor` (vinheta e luzes de Natal, em 2D) e `SeasonPieces` (objetos do feriado, em duas camadas de desfoque). O menu usa os mesmos desenhos em `MenuDecor` e `SeasonSky`, e as teclas em `SeasonTrim`; quem se veste entra no grupo `Season.GROUP` e tem `dress()` |
 | `hud/` | Peças da partida, uma por lugar da tela (tabela em `docs/design/direcao-visual.md`); `Desk` (papel e ação), `Drawer` (gaveta), `Director` (evento vira cena), `Impact` (cena), `CardReveal` (cartas), `News`, `Dossier` (a folha) |
 | `dialogs/` | `Modal` (moldura das janelas da partida) e uma janela por arquivo: `TradeDialog`, `InboxDialog`, `HandDialog`, `BankDialog`, `WorksDialog`, `PersonDialog`; as pequenas em `Dialogs`; `SettingsDialog`, `CreditsDialog` |
 | `actor/` | `Acting` (ocasião vira sentimento, imagem e movimento), `Lines`, `Banter` (tédio e provocações das fotinhos) |

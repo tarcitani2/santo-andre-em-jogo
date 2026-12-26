@@ -19,6 +19,12 @@ var tone := Tone.GOLD:
 		tone = value
 		queue_redraw()
 var has_sparks := false
+## Wears the holiday on its upper edge.
+var is_dressed := false:
+	set(value):
+		is_dressed = value
+		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		add_to_group(Season.GROUP)
 ## For keys that choose a tab: the chosen one is gold.
 var is_on := false:
 	set(value):
@@ -40,6 +46,11 @@ static func create(text_: String, icon_name: String, action: Callable, tone_ := 
 	for change: Signal in [key.mouse_entered, key.mouse_exited, key.focus_entered, key.focus_exited, key.button_down, key.button_up]:
 		change.connect(key.queue_redraw)
 	return key
+
+
+## The day changed.
+func dress() -> void:
+	queue_redraw()
 
 
 ## As wide as its word asks with these letters, but never more than `most`.
@@ -81,6 +92,8 @@ func _draw() -> void:
 	if side > 0.0:
 		Icons.draw_solid(self, icon_title, Rect2(left, down + (tall - side) / 2.0, side, side), ink, ground)
 	draw_string(Kit.LETTERS, Vector2(left + side + gap, down + tall * 0.5 + letters * 0.35), word, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, ink)
+	if is_dressed:
+		SeasonTrim.draw(self, slant + 7.0, size.x - 13.0, down, 0.5)
 	if has_sparks and not disabled:
 		Kit.sparks(self, Vector2(8, 6), PI * 1.16, 26.0)
 		Kit.sparks(self, Vector2(size.x - 6, size.y - 14), 0.28, 24.0)

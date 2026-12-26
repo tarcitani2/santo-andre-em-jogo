@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<defs>
+<clipPath id="c77">
+<path d="M57.0 32.0L44.5 53.7L19.5 53.7L7.0 32.0L19.5 10.3L44.5 10.3Z"/>
+</clipPath>
+</defs>
+<path d="M57.0 32.0L44.5 53.7L19.5 53.7L7.0 32.0L19.5 10.3L44.5 10.3Z" fill="#d3dae2"/>
+<g clip-path="url(#c77)">
+<path d="M34 0H64V64H20Z" fill="#97a3b2"/>
+</g>
+<path d="M57.0 32.0L44.5 53.7L19.5 53.7L7.0 32.0L19.5 10.3L44.5 10.3Z" fill="none" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="32.0" cy="32.0" rx="10.0" ry="10.0" fill="#131014"/>
+</svg>

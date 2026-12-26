@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<defs>
+<clipPath id="c74">
+<path d="M30 120H226V196C226 222 30 222 30 196Z"/>
+</clipPath>
+</defs>
+<path d="M30 120H226V196C226 222 30 222 30 196Z" fill="#d3dae2"/>
+<g clip-path="url(#c74)">
+<path d="M170 100H240V230H170Z" fill="#97a3b2"/>
+</g>
+<path d="M30 120H226V196C226 222 30 222 30 196Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c75">
+<path d="M24 104C24 90 232 90 232 104V124H24Z"/>
+</clipPath>
+</defs>
+<path d="M24 104C24 90 232 90 232 104V124H24Z" fill="#eef2f6"/>
+<g clip-path="url(#c75)">
+<path d="M180 80H240V130H180Z" fill="#d3dae2"/>
+</g>
+<path d="M24 104C24 90 232 90 232 104V124H24Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M86 96C86 50 170 50 170 96" fill="none" stroke="#131014" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M86 96C86 50 170 50 170 96" fill="none" stroke="#97a3b2" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c76">
+<path d="M112 114H144V146H112Z"/>
+</clipPath>
+</defs>
+<path d="M112 114H144V146H112Z" fill="#f4b025"/>
+<path d="M112 114H144V146H112Z" fill="none" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="76.0" cy="170.0" rx="16.0" ry="16.0" fill="#cc262e" stroke="#131014" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M70 158q6-10 14-8" fill="none" stroke="#1d6a3c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

@@ -161,7 +161,7 @@ fn a_new_corridor_is_forever_and_adds_up() {
 fn interest_rises_and_falls_for_new_loans_only() {
     let mut game = table();
     let borrow = GameCommand::Borrow {
-        amount: money(100_000),
+        amount: money(10_000),
         installments: 2,
     };
     game.run(ANA, borrow).unwrap();

@@ -80,10 +80,17 @@ impl Game {
                 self.phase = Phase::AwaitingPayment { debt };
                 events.push(pending(debtor, debt));
                 if debt.loan.is_some() {
-                    self.player_mut(debtor)?.late_installments += 1;
+                    self.stain_name(debtor, self.content.rules.credit.name.late)?;
                     events.push(GameEvent::InstallmentLate { player: debtor });
                 }
                 return Ok(());
+            }
+            if self
+                .loans
+                .iter()
+                .any(|loan| Some(loan.id) == debt.loan && loan.builds_name)
+            {
+                self.improve_name(debtor, self.content.rules.credit.name.on_time)?;
             }
             let shown = match debt.loan {
                 Some(_) => GameEvent::InstallmentPaid {
@@ -204,6 +211,7 @@ impl Game {
                 installment: part.split(count),
                 balance: part,
                 collateral: None,
+                builds_name: false,
             });
         }
         events.push(GameEvent::InstallmentsAgreed { creditor, debtor });
@@ -434,6 +442,13 @@ impl Game {
                 }
                 Ok(())
             }
+            Phase::AwaitingFare { property }
+                if self
+                    .owner_of(property)
+                    .is_none_or(|owner| owner == self.turn) =>
+            {
+                self.proceed(Phase::AwaitingEndTurn, events)
+            }
             Phase::AwaitingDiscard if !self.hand_is_over_limit(self.turn) => {
                 self.proceed(self.next_phase, events)
             }
@@ -481,6 +496,7 @@ impl Game {
         let creditor = self.check_debt(debtor)?.creditor;
         self.loans.retain(|item| item.id != loan);
         self.set_owner(property, creditor);
+        self.stain_name(debtor, self.content.rules.credit.name.foreclosed)?;
         events.push(GameEvent::Foreclosed {
             creditor,
             debtor,

@@ -44,6 +44,7 @@ var _is_clock_stopped := false
 @onready var people: PeopleStrip = %People
 @onready var dice: DiceView = %Dice
 @onready var impact: Impact = %Impact
+var fare := FareScene.new()
 @onready var card_layer: CardReveal = %CardLayer
 @onready var more_button: MoreKey = %More
 @onready var dialogs: Control = %Dialogs
@@ -74,14 +75,17 @@ func setup(client: GameClient) -> void:
 	director.news = news
 	director.dice = dice
 	director.card_layer = card_layer
+	director.fare = fare
+	add_child(fare)
+	move_child(fare, card_layer.get_index())
 	add_child(director)
 	add_child(banter)
 	director.starred.connect(banter.react)
-	banter.felt.connect(func(player: int, pose: StringName, line: String, seconds: float) -> void:
+	banter.felt.connect(func(player: int, pose: StringName, line: String, seconds: float, to: int) -> void:
 		if player == _data.me:
-			mine.feel(pose, line, seconds)
+			mine.feel(pose, line, seconds, _data, to)
 		else:
-			people.feel(player, pose, line, seconds))
+			people.feel(player, pose, line, seconds, _data, to))
 	table_view.table.stepped.connect(func() -> void: Sounds.play(&"step", randf_range(0.9, 1.1), 0.6))
 
 
@@ -100,6 +104,7 @@ func start(data: MatchData) -> void:
 	_end_train()
 	_is_clock_stopped = false
 	Season.current = data.season
+	get_tree().call_group(Season.GROUP, &"dress")
 	_prepare_faces(data)
 	table_view.start(data)
 	desk.start(data)
@@ -191,6 +196,7 @@ func _watch_train(event: Dictionary) -> void:
 	_close_dialogs()
 	impact.clear()
 	card_layer.clear()
+	fare.clear()
 	var pieces: Array[CanvasItem] = [desk, mine, round_plate, city, news, people, dice, more_button, impact, card_layer]
 	_is_clock_stopped = true
 	_train = TrainScene.create(event, _data, table_view, pieces)
@@ -268,6 +274,8 @@ func open_dialog(dialog: StringName, about: Variant) -> void:
 			InboxDialog.open(dialogs, _data, orders, open_dialog)
 		&"bank":
 			BankDialog.open(dialogs, _data, orders, about, open_dialog)
+		&"credit":
+			CreditDialog.open(dialogs, _data)
 		&"debts":
 			DebtsDialog.open(dialogs, _data, open_dialog)
 		&"pay_ahead":
@@ -295,7 +303,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	news.step_aside(impact.is_busy() or card_layer.is_busy() or (_train != null and _train.is_alone()), delta)
+	news.step_aside(impact.is_busy() or card_layer.is_busy() or fare.is_busy() or (_train != null and _train.is_alone()), delta)
 	if visible and _data != null and not _data.view.is_empty():
 		_aim_camera()
 		desk.drawer.want(_reason_to_read())
@@ -446,7 +454,7 @@ func _aim_camera() -> void:
 		elif desk.selected_space() != MatchData.NOBODY:
 			near = desk.selected_space()
 			closeness = 0.5
-		elif _data.phase_kind() == "awaiting_purchase" and not table.is_walking(_data.turn()):
+		elif _data.phase_kind() in ["awaiting_purchase", "awaiting_fare"] and not table.is_walking(_data.turn()):
 			near = _data.space_of(_data.phase()["property"])
 			closeness = 0.6
 	table.lean_to(near, closeness)

@@ -17,20 +17,28 @@ static func open(on: Node, data: MatchData, orders: Orders, friend: Variant, wan
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.add_theme_constant_override(&"separation", 14)
 	line.add_child(left)
-	_bank(left, data, orders, modal)
+	_bank(left, data, orders, wants, modal)
 	_sale(left, data, wants, modal)
 	_debts(left, data, wants, modal)
 	_friends(line, data, orders, friend, modal)
 
 
-static func _bank(on: Control, data: MatchData, orders: Orders, modal: Modal) -> void:
+static func _bank(on: Control, data: MatchData, orders: Orders, wants: Callable, modal: Modal) -> void:
 	var credit: Dictionary = data.view.get("my_credit", {"limit": 0, "rate_bps": 0, "offers": []})
 	var offers: Array = credit.get("offers", [])
 	var card := CardBox.create()
 	on.add_child(card)
 	card.head("Pegar com o banco", Palette.CLOCK, "bank")
+	var line_up := HBoxContainer.new()
+	line_up.add_theme_constant_override(&"separation", 10)
+	CardBox.words(line_up, "Nome na praça: %s (%d)" % [CreditDialog.title(credit), int(credit.get("name", 0))], &"Strong")
+	var why := SolidKey.create("Entenda", "", modal.then(wants.bind(&"credit", null)), SolidKey.Tone.PAPER)
+	why.custom_minimum_size = Vector2(124, 40)
+	why.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line_up.add_child(why)
+	card.body.add_child(line_up)
 	if offers.is_empty():
-		card.write("O banco não empresta para você agora.", &"Strong")
+		card.write(CreditDialog.refusal(credit), &"Strong")
 		return
 	card.write("Até %s. Juros de %s para cada parcela." % [GameClient.format_money(credit["limit"]), _percent(credit["rate_bps"])], &"Small")
 	var sums: Array = []

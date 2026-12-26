@@ -22,6 +22,9 @@ static func describe(event: Dictionary, data: MatchData) -> String:
 			return "%s comprou %s por %s." % [who, data.property_short(event["property"]), GameClient.short_money(event["price"])]
 		"purchase_declined":
 			return "%s deixou %s com o banco." % [who, data.property_short(event["property"])]
+		"fare_rolled":
+			var faces: Array = event["dice"]
+			return "%s tirou %d na %s: tarifa de %s para %s." % [who, int(faces[0]) + int(faces[1]), data.property_short(event["property"]), _money(event), data.name_of(event["owner"])]
 		"obligation_paid":
 			return "%s pagou %s para %s." % [who, _money(event), data.name_of(event["creditor"])]
 		"obligation_pending":

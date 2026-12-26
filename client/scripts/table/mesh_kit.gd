@@ -64,6 +64,30 @@ func roof(base: Vector3, size: Vector3, color: Color, hip := 0.0) -> MeshKit:
 	return self
 
 
+## A skin over rings of the same number of points, from the rear one to the front one. Each ring
+## goes from the foot of the right side (positive Z) over the top to the foot of the left one.
+## `colors` has one for each strip between two points.
+func loft(rings: Array[PackedVector3Array], colors: Array[Color]) -> MeshKit:
+	_begin()
+	for index: int in rings.size() - 1:
+		var a := rings[index]
+		var b := rings[index + 1]
+		for strip: int in a.size() - 1:
+			quad(a[strip], b[strip], b[strip + 1], a[strip + 1], colors[strip])
+	return self
+
+
+## Closes one end of a skin, in strips from the foot to the top.
+func cap(ring: PackedVector3Array, colors: Array[Color], is_front: bool) -> MeshKit:
+	var last := ring.size() - 1
+	for strip: int in ring.size() / 2 - 1:
+		if is_front:
+			quad(ring[strip], ring[last - strip], ring[last - strip - 1], ring[strip + 1], colors[strip])
+		else:
+			quad(ring[last - strip], ring[strip], ring[strip + 1], ring[last - strip - 1], colors[strip])
+	return self
+
+
 func tube(base: Vector3, bottom: float, top: float, height: float, color: Color, sides := 8) -> MeshKit:
 	_begin()
 	var up := Vector3(0.0, height, 0.0)

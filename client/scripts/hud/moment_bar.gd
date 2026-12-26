@@ -24,6 +24,7 @@ var _notice_grave := false
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	alignment = ALIGNMENT_CENTER
+	main_key.is_dressed = true
 	add_theme_constant_override(&"separation", 12)
 	for part: Control in [slip, clock, main_key, second_key]:
 		part.size_flags_vertical = SIZE_SHRINK_CENTER

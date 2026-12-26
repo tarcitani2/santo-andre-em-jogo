@@ -11,7 +11,7 @@ const DEFAULTS: Dictionary[StringName, Variant] = {
 	&"screen": Screen.WINDOW, &"window_size": Vector2i.ZERO, &"monitor": -1, &"vsync": true, &"frame_limit": 0,
 	&"table_sharpness": 1.0, &"table_smoothing": Viewport.MSAA_4X,
 	&"volume": 0.7, &"music_volume": 0.7, &"menu_volume": 1.0, &"effects_volume": 1.0, &"own_sounds": false,
-	&"calm": false, &"banter": true, &"player_name": "", &"language": Lines.LIGHT, &"character": -1, &"secret_cast": false,
+	&"calm": false, &"banter": true, &"player_name": "", &"language": Lines.LIGHT, &"character": -1, &"secret_cast": false, &"seen_version": "",
 }
 ## What "Restaurar" brings back. The name and the character are not settings.
 const PICTURE: Array[StringName] = [&"screen", &"window_size", &"monitor", &"vsync", &"frame_limit", &"table_sharpness", &"table_smoothing"]
@@ -48,6 +48,8 @@ static var language := Lines.LIGHT
 static var character := -1
 ## Somebody typed the code of the menu here. See SecretCode.
 static var secret_cast := false
+## The last version whose news were read here. See Changelog.
+static var seen_version := ""
 ## Automated runs neither read nor change what the person chose.
 static var frozen := false
 

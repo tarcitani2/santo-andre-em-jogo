@@ -16,6 +16,9 @@ const TALL_SMALL := 46.0
 const SPARE := 10.0
 const STEP := 5.0
 const GROW_SECONDS := 0.4
+## The slab with the name of whoever is spoken to.
+const TO_TALL := 18.0
+const TO_LETTERS := 11
 
 ## Leaves room for more people.
 var is_small := false:
@@ -34,6 +37,9 @@ var _in_turn := false
 var _jailed := false
 var _cards := 0
 var _line := ""
+## Who it is said to, when it is to somebody.
+var _to := ""
+var _to_color := Palette.INK
 var _talk_left := 0.0
 var _talk_time := 0.0
 var _time := 0.0
@@ -73,11 +79,13 @@ func setup(data: MatchData, id: int) -> void:
 	_portrait.character = data.character(id)
 
 
-## Makes a face and may say something, inside the card.
-func feel(pose: StringName, line: String, seconds: float) -> void:
+## Makes a face and may say something, inside the card. What is said to one person has their name.
+func feel(pose: StringName, line: String, seconds: float, data: MatchData = null, to := MatchData.NOBODY) -> void:
 	_portrait.feel(pose, seconds)
 	if not line.is_empty():
 		_line = line
+		_to = "" if to == MatchData.NOBODY else ("para " + ("você" if to == data.me else Cast.short_title(data.character(to)))).to_upper()
+		_to_color = Palette.INK if to == MatchData.NOBODY else data.player_color(to)
 		_talk_left = seconds
 		_talk_time = 0.0
 		queue_redraw()
@@ -224,6 +232,7 @@ func _draw_talk(area: Rect2) -> void:
 	var pop := 1.0 if Preferences.calm else minf(1.0, _talk_time / 0.12)
 	var bubble := Rect2(area.position + area.size * (1.0 - pop) * 0.3, area.size * lerpf(0.7, 1.0, pop))
 	var middle := bubble.get_center().y
+	var head := 0.0 if _to.is_empty() else TO_TALL - 6.0
 	var shape := PackedVector2Array([
 		bubble.position + Vector2(6, 0), Vector2(bubble.end.x - 4, bubble.position.y), Vector2(bubble.end.x, bubble.position.y + 5), Vector2(bubble.end.x, bubble.end.y - 5),
 		bubble.end - Vector2(4, 0), Vector2(bubble.position.x + 6, bubble.end.y), Vector2(bubble.position.x + 1, middle + 9), Vector2(bubble.position.x - 9, middle + 3), Vector2(bubble.position.x + 1, middle - 4)])
@@ -231,10 +240,16 @@ func _draw_talk(area: Rect2) -> void:
 	Kit.edge(self, shape, Palette.INK, 2.5)
 	var room := bubble.size.x - 14.0
 	var letters := 16
-	while letters > 11 and Kit.STRONG.get_multiline_string_size(_line, HORIZONTAL_ALIGNMENT_CENTER, room, letters).y > bubble.size.y - 4.0:
+	while letters > 11 and Kit.STRONG.get_multiline_string_size(_line, HORIZONTAL_ALIGNMENT_CENTER, room, letters).y > bubble.size.y - 4.0 - head:
 		letters -= 1
 	var tall := Kit.STRONG.get_multiline_string_size(_line, HORIZONTAL_ALIGNMENT_CENTER, room, letters).y
-	draw_multiline_string(Kit.STRONG, Vector2(bubble.position.x + 8.0, middle - tall / 2.0 + Kit.STRONG.get_ascent(letters)), _line, HORIZONTAL_ALIGNMENT_CENTER, room, letters, -1, Palette.INK)
+	draw_multiline_string(Kit.STRONG, Vector2(bubble.position.x + 8.0, middle + head / 2.0 - tall / 2.0 + Kit.STRONG.get_ascent(letters)), _line, HORIZONTAL_ALIGNMENT_CENTER, room, letters, -1, Palette.INK)
+	if not _to.is_empty():
+		var wide := minf(Kit.wide(Kit.UPRIGHT, _to, TO_LETTERS) + 18.0, bubble.size.x)
+		var slab := Kit.slab(Rect2(bubble.position + Vector2(8, -5), Vector2(wide, TO_TALL)), 4.0)
+		draw_colored_polygon(slab, _to_color)
+		Kit.edge(self, slab, Palette.INK, 1.5)
+		draw_string(Kit.UPRIGHT, bubble.position + Vector2(8, TO_TALL - 9.0), _to, HORIZONTAL_ALIGNMENT_CENTER, wide, TO_LETTERS, Kit.CREAM if _to_color.get_luminance() < 0.4 else Palette.INK)
 
 
 func _draw_front() -> void:

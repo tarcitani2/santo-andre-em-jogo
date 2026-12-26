@@ -19,6 +19,7 @@ fn whoever_is_voted_out_leaves_nothing_behind_and_owes_nothing() {
         installment: money(10),
         balance: money(100),
         collateral: None,
+        builds_name: false,
     };
     game.loans = vec![loan(90, CAIO, BIA), loan(91, BIA, CAIO)];
     let others = (game.balance(ANA), game.balance(CAIO));

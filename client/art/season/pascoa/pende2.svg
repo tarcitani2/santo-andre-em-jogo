@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 96" width="92" height="96">
+<g transform="translate(46 54) rotate(0) scale(1 1)">
+<defs>
+<clipPath id="c54">
+<path d="M0 -39.0C21.0 -39.0 30 -9.0 30 6.0C30 24.0 15.0 30 0 30C-15.0 30 -30 24.0 -30 6.0C-30 -9.0 -21.0 -39.0 0 -39.0Z"/>
+</clipPath>
+</defs>
+<path d="M0 -39.0C21.0 -39.0 30 -9.0 30 6.0C30 24.0 15.0 30 0 30C-15.0 30 -30 24.0 -30 6.0C-30 -9.0 -21.0 -39.0 0 -39.0Z" fill="#e0559f"/>
+<g clip-path="url(#c54)">
+<path d="M-30.0 3.6 L-22.5 -3.6 L-15.0 3.6 L-7.5 -3.6 L0.0 3.6 L7.5 -3.6 L15.0 3.6 L22.5 -3.6 L30.0 3.6" fill="none" stroke="#fff1d2" stroke-width="6.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-30 -18.6H30V-13.2H-30Z" fill="#ffe08a"/>
+<ellipse cx="-21.0" cy="16.5" rx="2.7" ry="2.7" fill="#ffe08a"/>
+<ellipse cx="-10.5" cy="16.5" rx="2.7" ry="2.7" fill="#ffe08a"/>
+<ellipse cx="0.0" cy="16.5" rx="2.7" ry="2.7" fill="#ffe08a"/>
+<ellipse cx="10.5" cy="16.5" rx="2.7" ry="2.7" fill="#ffe08a"/>
+<ellipse cx="21.0" cy="16.5" rx="2.7" ry="2.7" fill="#ffe08a"/>
+<path d="M33.0 -42.0V36.0H-18.0Q22.5 21.0 16.5 -42.0Z" fill="#a82f70" fill-opacity="0.55"/>
+<ellipse cx="-12.6" cy="-16.5" rx="4.2" ry="9.0" fill="#fff"/>
+</g>
+<path d="M0 -39.0C21.0 -39.0 30 -9.0 30 6.0C30 24.0 15.0 30 0 30C-15.0 30 -30 24.0 -30 6.0C-30 -9.0 -21.0 -39.0 0 -39.0Z" fill="none" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</svg>

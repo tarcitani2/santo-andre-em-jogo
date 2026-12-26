@@ -50,8 +50,11 @@ fn secured_loan() -> (Game, PropertyId) {
 }
 
 #[test]
-fn the_bank_lends_up_to_a_share_of_the_net_worth() {
+fn the_bank_lends_up_to_the_limit_and_collects_every_turn() {
     let mut game = table();
+    for estate in [5, 6, 7] {
+        game.give(ANA, &[0, 1, 2].map(|lot| street(estate, lot)));
+    }
     game.set_cash(ANA, 2_500_000);
     let limit = game.credit(ANA).limit;
     let borrow = |amount, installments| GameCommand::Borrow {
@@ -74,7 +77,7 @@ fn the_bank_lends_up_to_a_share_of_the_net_worth() {
         Err(RuleError::InvalidAmount.into())
     );
 
-    let cash = game.balance(ANA);
+    let (cash, worth) = (game.balance(ANA), game.net_worth(ANA));
     let events = game.run(ANA, borrow(money(500_000), 4)).unwrap();
     assert_eq!(
         events,
@@ -87,7 +90,7 @@ fn the_bank_lends_up_to_a_share_of_the_net_worth() {
     assert_eq!((loan.installment, loan.remaining), (money(135_000), 4));
     assert_eq!(
         game.net_worth(ANA),
-        cash.checked_sub(money(40_000)).unwrap()
+        worth.checked_sub(money(40_000)).unwrap()
     );
     assert!(game.credit(ANA).limit < limit);
 
@@ -112,28 +115,177 @@ fn the_bank_lends_up_to_a_share_of_the_net_worth() {
     );
 }
 
+/// Everything the bank says about somebody.
+fn credit_of(game: &Game, player: PlayerId) -> crate::CreditView {
+    game.view_for(player, T0).my_credit
+}
+
+const fn borrow(amount: Money, installments: u8) -> GameCommand {
+    GameCommand::Borrow {
+        amount,
+        installments,
+    }
+}
+
 #[test]
-fn paying_late_raises_the_rate_of_that_person_only() {
+fn the_bank_looks_at_the_properties_and_not_at_the_cash() {
     let mut game = table();
-    let rate = game.credit(ANA).rate_bps;
-    let borrow = GameCommand::Borrow {
-        amount: money(100_000),
+    let before = credit_of(&game, ANA);
+    assert_eq!((before.tier.as_str(), before.name), ("regular", 50));
+    game.set_cash(ANA, 9_000_000);
+    assert_eq!(
+        credit_of(&game, ANA),
+        before,
+        "money in the pocket is no guarantee"
+    );
+    let home = street(7, 2);
+    game.give(ANA, &[home]);
+    let after = credit_of(&game, ANA);
+    assert_eq!(after.power, game.bank_price(home).unwrap());
+    let share = game.content.rules.credit.tiers[1].power;
+    let more = after.power.scale(share).unwrap();
+    assert_eq!(after.limit, before.limit.checked_add(more).unwrap());
+
+    // What is owed to friends counts too, and collateral already answers for that loan.
+    game.run(BIA, lend(Some(home))).unwrap();
+    let proposal = game.loan_proposals[0].id;
+    let accept = GameCommand::AnswerLoan {
+        proposal,
+        accept: true,
+    };
+    game.run(ANA, accept).unwrap();
+    let tied = credit_of(&game, ANA);
+    assert_eq!((tied.power, tied.owed), (Money::ZERO, money(120_000)));
+    assert!(tied.limit.is_zero());
+}
+
+#[test]
+fn only_a_good_name_borrows_more_than_the_properties_are_worth() {
+    let mut game = table();
+    game.give(ANA, &[street(7, 0), street(7, 1), street(7, 2)]);
+    let limits: Vec<_> = [0, 29, 30, 69, 70, 89, 90, 100]
+        .into_iter()
+        .map(|name| {
+            game.player_mut(ANA).unwrap().name = name;
+            let credit = credit_of(&game, ANA);
+            (credit.tier, credit.limit, credit.rate_bps, credit.power)
+        })
+        .collect();
+    for pair in limits.chunks(2) {
+        assert_eq!(pair[0], pair[1], "the same tier from end to end");
+    }
+    let steps: Vec<_> = limits.iter().step_by(2).collect();
+    assert!(steps.is_sorted_by(|one, next| one.1 < next.1 && one.2 > next.2));
+    assert!(
+        steps[2].1 < steps[2].3,
+        "good is still under the properties"
+    );
+    assert!(steps[3].1 > steps[3].3, "great goes over them");
+}
+
+#[test]
+fn the_bank_makes_people_wait_between_loans() {
+    let mut game = table();
+    game.run(ANA, borrow(money(10_000), 2)).unwrap();
+    let again = borrow(money(1_000), 2);
+    let busy = credit_of(&game, ANA);
+    assert_eq!(busy.refusal.as_deref(), Some("too_many_loans"));
+    assert!(busy.limit.is_zero() && busy.offers.is_empty());
+    assert_eq!(
+        game.run(ANA, again.clone()),
+        Err(RuleError::TooManyLoans.into())
+    );
+
+    // Paying everything at once does not open the door before the time.
+    let loan = game.loans[0].id;
+    let pay = GameCommand::PayAhead {
+        loan,
         installments: 2,
     };
-    game.run(ANA, borrow).unwrap();
+    game.run(ANA, pay).unwrap();
+    let wait = game.content.rules.credit.tiers[1].wait_rounds;
+    let round = game.round;
+    for passed in 0..wait {
+        let credit = credit_of(&game, ANA);
+        assert_eq!(
+            credit.refusal.as_deref(),
+            Some("credit_too_soon"),
+            "{passed}"
+        );
+        assert_eq!(credit.next_round, Some(round + wait));
+        assert_eq!(
+            game.run(ANA, again.clone()),
+            Err(RuleError::CreditTooSoon.into())
+        );
+        game.full_round();
+    }
+    assert_eq!(credit_of(&game, ANA).refusal, None);
+    game.run(ANA, again).unwrap();
+}
+
+#[test]
+fn the_name_goes_up_by_paying_and_falls_faster_by_not_paying() {
+    let rules = Content::embedded().unwrap().rules.credit.name;
+    let mut game = table();
+    game.give(ANA, &[street(7, 0), street(7, 1), street(7, 2)]);
+    let name = |game: &Game| credit_of(game, ANA).name;
+    game.run(ANA, borrow(rules.counts_from, 3)).unwrap();
+    // Paid before the time: it frees the debt, but proves nothing.
+    let loan = game.loans[0].id;
+    let ahead = GameCommand::PayAhead {
+        loan,
+        installments: 1,
+    };
+    game.run(ANA, ahead).unwrap();
+    assert_eq!(name(&game), rules.start);
+    game.full_round();
+    assert_eq!(name(&game), rules.start + rules.on_time);
+
     game.set_cash(ANA, 0);
     let events = game.full_round();
     assert!(events.contains(&GameEvent::InstallmentLate { player: ANA }));
-    game.set_cash(ANA, 100_000);
+    let stained = rules.start + rules.on_time - rules.late;
+    assert_eq!(name(&game), stained);
+    game.set_cash(ANA, 900_000);
     game.run(ANA, GameCommand::PayDebt).unwrap();
     assert_eq!(
         game.phase,
         Phase::AwaitingRoll,
         "the turn goes on from where it stopped"
     );
-    let surcharge = game.content.rules.credit.late_surcharge;
-    assert_eq!(game.credit(ANA).rate_bps.0, rate.0 + surcharge.0);
-    assert_eq!(game.credit(BIA).rate_bps, rate);
+    assert_eq!(name(&game), stained, "late is late");
+    assert_eq!(credit_of(&game, BIA).name, rules.start);
+}
+
+#[test]
+fn small_loans_and_loans_of_friends_do_not_improve_the_name() {
+    let mut game = table();
+    let start = game.content.rules.credit.name.start;
+    game.run(ANA, borrow(money(10_000), 2)).unwrap();
+    game.run(BIA, lend(None)).unwrap();
+    let proposal = game.loan_proposals[0].id;
+    let accept = GameCommand::AnswerLoan {
+        proposal,
+        accept: true,
+    };
+    game.run(ANA, accept).unwrap();
+    game.full_round();
+    game.full_round();
+    assert!(game.loans.is_empty());
+    assert_eq!(credit_of(&game, ANA).name, start);
+}
+
+#[test]
+fn losing_the_collateral_stains_the_name_even_with_friends() {
+    let (mut game, _) = secured_loan();
+    let rules = game.content.rules.credit.name;
+    game.set_cash(ANA, 0);
+    game.full_round();
+    game.run(BIA, GameCommand::Foreclose).unwrap();
+    let credit = credit_of(&game, ANA);
+    assert_eq!(credit.name, rules.start - rules.late - rules.foreclosed);
+    assert_eq!(credit.tier, "bad");
+    assert!(credit.limit.is_zero(), "no name and no street, no money");
 }
 
 #[test]
@@ -461,6 +613,7 @@ fn bankruptcy_moves_credits_to_the_bank_and_erases_debts() {
         installment: money(10),
         balance: money(100),
         collateral: None,
+        builds_name: false,
     };
     game.loans = vec![loan(90, Some(CAIO), ANA), loan(91, Some(ANA), CAIO)];
     game.run(BIA, lend(None)).unwrap();
@@ -512,7 +665,7 @@ fn the_offers_of_the_bank_are_exactly_what_it_charges() {
         assert_eq!(loan.installment, offer.installment);
         assert_eq!(loan.remaining, u32::from(installments));
     }
-    game.set_cash(ANA, 0);
+    game.player_mut(ANA).unwrap().name = 0;
     let broke = game.credit(ANA);
     assert!(broke.limit.is_zero() && broke.offers.is_empty());
 }

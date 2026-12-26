@@ -30,8 +30,11 @@ pub use error::{GameError, RuleError};
 pub use event::{CloseReason, GameEvent, ReleaseReason};
 pub use game::{Building, Debt, Game, MAX_PLAYERS, Phase, TableChange};
 pub use goals::{FinishReason, Goals, Standing};
-pub use rules::{CreditRules, JailRules, Rules, TalksRules, WorksEffect, WorksKind, WorksRules};
-pub use season::{Day, Season};
+pub use rules::{
+    CreditRules, CreditTier, JailRules, NameRules, Rules, TalksRules, WorksEffect, WorksKind,
+    WorksRules,
+};
+pub use season::{Day, Season, season_of};
 pub use train::{Gift, GiftTrain, GoldenGift, OpenedGift, PackedGift};
 pub use view::{
     AttackView, BillView, BuildOption, CardView, CityEventView, CityView, CreditOffer, CreditView,

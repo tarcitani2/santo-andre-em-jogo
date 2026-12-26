@@ -38,7 +38,7 @@ func _ready() -> void:
 func _walk() -> void:
 	# Without a real window there is nowhere to put the panel, but it is still built.
 	_dev.show_panel(_sees)
-	var parts: Dictionary[String, Callable] = {"situacoes": _visit_situations, "animacoes": _visit_pictures, "janelas": _visit_dialogs, "telas": _visit_screens, "elenco": _visit_cast, "segredo": _visit_secret, "trem": _visit_train, "epocas": _visit_seasons, "uso": _visit_use, "painel": _visit_panel}
+	var parts: Dictionary[String, Callable] = {"situacoes": _visit_situations, "animacoes": _visit_pictures, "rixas": _visit_feuds, "janelas": _visit_dialogs, "telas": _visit_screens, "elenco": _visit_cast, "segredo": _visit_secret, "trem": _visit_train, "tarifa": _visit_fares, "epocas": _visit_seasons, "inicio": _visit_dressed_menu, "uso": _visit_use, "painel": _visit_panel}
 	for part: String in parts:
 		if DevMode.argument(PART_FLAG) in ["", part]:
 			await parts[part].call()
@@ -118,6 +118,63 @@ func _expect(is_right: bool, otherwise: String) -> void:
 		_fail(otherwise)
 
 
+## What the characters have against each other: complete, and only among people who are at the table.
+func _visit_feuds() -> void:
+	for fault: String in Feuds.faults():
+		_fail(fault)
+	for title: String in ["Mesa com oito", DevMode.HOME]:
+		await _dev.play_situation(DevSituations.find(title))
+		await _dev.wait(0.3)
+		await _listen_to_feuds(title)
+	# The secret ones by themselves, and both casts at the same table.
+	var seats := _dev.data().room["members"] as Array
+	var before := seats.map(func(member: Dictionary) -> int: return member["character"])
+	for table: Array in [["SZ Boys", Cast.SECRET_FROM, 1], ["Misturada", 1, 3]]:
+		for seat: int in seats.size():
+			seats[seat]["character"] = int(table[1]) + seat * int(table[2])
+		await _listen_to_feuds(table[0])
+	for seat: int in seats.size():
+		seats[seat]["character"] = before[seat]
+	# Somebody goes bankrupt: from then on nobody has anything to say to them.
+	var data := _dev.data()
+	var gone: Dictionary = data.view["players"][1]
+	gone["bankrupt"] = true
+	await _listen_to_feuds("Falido", int(gone["id"]))
+	gone["bankrupt"] = false
+
+
+func _listen_to_feuds(title: String, gone := MatchData.NOBODY) -> void:
+	var banter := _dev.table.banter
+	var data := _dev.data()
+	var here: Array[int] = []
+	for player: Dictionary in data.view["players"]:
+		if int(player["id"]) != gone:
+			here.append(int(player["id"]))
+	var heard: Array[int] = [0]
+	var listen := func(from: int, _pose: StringName, line: String, _seconds: float, to: int) -> void:
+		if to == MatchData.NOBODY:
+			return
+		heard[0] += 1
+		_expect(from in here and to in here, "%s: somebody who is not here (%d to %d)" % [title, from, to])
+		var level := (Feuds.SAID[Cast.slug(data.character(from))][Cast.slug(data.character(to))] as Array).find(line)
+		_expect(level >= 0, "%s: %s is not of that pair" % [title, line])
+		_expect(level <= Preferences.language or Preferences.language == Lines.RAW, "%s: %s is too strong" % [title, line])
+	banter.felt.connect(listen)
+	var chosen := Preferences.language
+	for strength: int in [Lines.CLEAN, Lines.LIGHT, Lines.RAW]:
+		Preferences.language = strength
+		for salt: int in 200:
+			banter.rehearse(salt * 37 + 5)
+	banter.felt.disconnect(listen)
+	_expect(heard[0] == 1200, "%s: %d lines instead of 1200" % [title, heard[0]])
+	banter.wake()
+	banter.quarrel_now()
+	await _stop("Rixa %s" % title, 0.6)
+	await _dev.wait(Banter.REPLY_AFTER if _sees else 0.0)
+	await _stop("Rixa %s, resposta" % title, 0.1)
+	Preferences.language = chosen
+
+
 func _visit_pictures() -> void:
 	await _dev.play_situation(DevSituations.find(DevMode.HOME))
 	for occasion: StringName in DevMode.OCCASIONS:
@@ -154,7 +211,21 @@ func _visit_screens() -> void:
 			continue
 		await _dev.show_screen(which)
 		# The opening is still running over the menu.
-		await _stop("Tela %s" % which, 5.0 if which == &"menu" else 1.2)
+		await _stop("Tela %s" % which, {&"menu": 5.0, &"credits": 3.4}.get(which, 1.2))
+		if which == &"credits":
+			await _question_a_suspect()
+
+
+## A photo of the credits under the mouse says its line.
+func _question_a_suspect() -> void:
+	var photo: Polaroid = _dev.main.find_children("*", "Polaroid", true, false)[8]
+	photo.mouse_entered.emit()
+	await _stop("Tela credits, suspeito", 0.4)
+	photo.mouse_exited.emit()
+	photo = _dev.main.find_children("*", "Polaroid", true, false)[11]
+	photo.mouse_entered.emit()
+	await _stop("Tela credits, outro suspeito", 0.4)
+	photo.mouse_exited.emit()
 
 
 ## Everybody on the stage of the choice, and the large face of each feeling.
@@ -169,6 +240,26 @@ func _visit_cast() -> void:
 
 ## The code of the menu, typed as somebody would, and some moments of what it opens.
 ## The Christmas train, moment by moment, and then what it leaves on the board.
+## Each company, from the cheapest dice to the most expensive ones, at every moment that matters.
+func _visit_fares() -> void:
+	await _dev.play_situation(DevSituations.find(DevMode.HOME))
+	var scene := _dev.table.fare
+	var index := 0
+	for property: int in _dev.data().property_spaces.size():
+		if not _dev.data().is_company(property):
+			continue
+		var dice: Array = [[1, 2], [4, 3], [5, 5], [6, 6]][index]
+		index += 1
+		scene.set_process(false)
+		scene.play({"player": index, "owner": (index + 2) % 6, "property": property, "dice": dice, "per_pip": 2_000_000, "amount": 2_000_000 * (int(dice[0]) + int(dice[1]))}, _dev.data())
+		scene.get_child(1).call("roll", dice[0], dice[1])
+		for time: float in [0.7, 1.4, 1.9, 3.3]:
+			scene.seek(time)
+			await _stop("Tarifa %d, %.1f" % [index, time], 0.9 if time < 1.0 else 0.2)
+		scene.set_process(true)
+		scene.clear()
+
+
 func _visit_train() -> void:
 	await _dev.play_situation(DevSituations.find("Mesa com oito"))
 	await _dev.wait(0.5 if _sees else GLANCE)
@@ -519,6 +610,21 @@ func _visit_seasons() -> void:
 		await _click(middle - Vector2(0, 150), MOUSE_BUTTON_WHEEL_UP, 12)
 		await _stop("Enfeites %s de perto" % party, 0.8)
 		await _click(middle, MOUSE_BUTTON_WHEEL_DOWN, 12)
+	await _dev.play_situation(DevSituations.find("Mesa com oito"))
+	await _dev.show_season(Season.NEW_YEAR)
+	await _stop("Enfeites com oito pessoas", 0.3)
+	await _dev.show_season(null)
+
+
+## The first screen of each holiday.
+func _visit_dressed_menu() -> void:
+	await _dev.show_screen(&"menu")
+	await _until(func() -> bool: return _dev.main.get("menu").visible, "the first screen")
+	await _dev.wait(1.5 if _sees else GLANCE)
+	for party: String in DevPanel.PARTIES:
+		await _dev.show_season(DevPanel.PARTIES[party])
+		await _stop("Início %s" % party, 0.25)
+	await _dev.show_season(null)
 
 
 func _type(keys: Array[Key]) -> void:

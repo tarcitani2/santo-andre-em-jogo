@@ -36,10 +36,10 @@ func start(data: MatchData) -> void:
 
 
 ## Somebody makes a face and may say something, inside its own card.
-func feel(player: int, pose: StringName, line: String, seconds: float) -> void:
+func feel(player: int, pose: StringName, line: String, seconds: float, data: MatchData = null, to := MatchData.NOBODY) -> void:
 	for card: SeatCard in get_children():
 		if card.is_of(player):
-			card.feel(pose, line, seconds)
+			card.feel(pose, line, seconds, data, to)
 
 
 func refresh(data: MatchData) -> void:

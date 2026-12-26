@@ -13,6 +13,8 @@ var room: Dictionary = {}
 var board: Dictionary = {}
 var view: Dictionary = {}
 ## Board space of each property, in the order the server uses.
+## How the bank decides: what moves a name and what each tier is worth.
+var credit_rules: Dictionary = {}
 var property_spaces: Array = []
 ## What the bank pays to whoever goes past the start.
 var salary := 0
@@ -24,6 +26,7 @@ func start(match_start: Dictionary) -> void:
 	board = match_start["board"]
 	property_spaces = match_start["property_spaces"]
 	salary = match_start["salary"]
+	credit_rules = match_start["credit"]
 	var holiday: Variant = match_start.get("season")
 	season = "" if holiday == null else String(holiday)
 	view = match_start["view"]

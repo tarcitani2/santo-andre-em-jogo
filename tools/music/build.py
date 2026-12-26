@@ -1,7 +1,7 @@
 """Writes the songs and the voice of the menus.
 
     python tools/music/build.py <folder>            everything as WAV
-    python tools/music/build.py <folder> menu ...   only these songs
+    python tools/music/build.py <folder> menu ...   only these songs, or `natal` and the other holidays
 
 `tools/music/record.ps1` runs this and turns the songs into Ogg. Needs numpy."""
 
@@ -11,6 +11,7 @@ import wave
 from pathlib import Path
 
 import band
+import epocas
 import keys
 import songs
 import trem
@@ -41,5 +42,5 @@ if __name__ == "__main__":
             for effect, sound in (("gift", trem.present()), ("gift_land", trem.landed())):
                 save(folder / f"{effect}.wav", sound)
         else:
-            save(folder / f"{name}.wav", songs.SONGS[name]())
+            save(folder / f"{name}.wav", (songs.SONGS | epocas.SONGS)[name]())
         print(f"  {time.time() - started:.1f} s")

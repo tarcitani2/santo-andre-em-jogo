@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<g transform="translate(0 0) rotate(0) scale(1 1)">
+<defs>
+<clipPath id="c169">
+<path d="M128 20L204 84L176 196H80L52 84Z"/>
+</clipPath>
+</defs>
+<path d="M128 20L204 84L176 196H80L52 84Z" fill="#cc262e"/>
+<g clip-path="url(#c169)">
+<path d="M128 20L204 84L128 92Z" fill="#f4b025"/>
+<path d="M52 84L128 92L80 196Z" fill="#2f6fb5"/>
+<path d="M204 84L176 196H128V92Z" fill="#2f9455"/>
+<path d="M128 92V196H80Z" fill="#f4b025"/>
+</g>
+<path d="M128 20L204 84L176 196H80L52 84Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M128 20V92L52 84M128 92L204 84M128 92L80 196M128 92V196" fill="none" stroke="#131014" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c170">
+<path d="M92 196H164V212H92Z"/>
+</clipPath>
+</defs>
+<path d="M92 196H164V212H92Z" fill="#fbeecb"/>
+<path d="M92 196H164V212H92Z" fill="none" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M128 212C112 222 118 238 128 250C138 238 144 222 128 212Z" fill="#ef7f2e" stroke="#131014" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</svg>

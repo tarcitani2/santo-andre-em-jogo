@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<defs>
+<clipPath id="c80">
+<path d="M50 96H206L190 212C186 228 70 228 66 212Z"/>
+</clipPath>
+</defs>
+<path d="M50 96H206L190 212C186 228 70 228 66 212Z" fill="#d3dae2"/>
+<g clip-path="url(#c80)">
+<path d="M150 80H220V230H160Z" fill="#97a3b2"/>
+</g>
+<path d="M50 96H206L190 212C186 228 70 228 66 212Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c81">
+<path d="M44 92C60 40 104 60 124 34C150 56 196 44 212 92C200 116 56 116 44 92Z"/>
+</clipPath>
+</defs>
+<path d="M44 92C60 40 104 60 124 34C150 56 196 44 212 92C200 116 56 116 44 92Z" fill="#cc262e"/>
+<g clip-path="url(#c81)">
+<path d="M140 30Q170 70 150 120H230V30Z" fill="#8f1622"/>
+<ellipse cx="80.0" cy="84.0" rx="4.0" ry="4.0" fill="#8f1622"/>
+<ellipse cx="104.0" cy="70.0" rx="4.0" ry="4.0" fill="#8f1622"/>
+<ellipse cx="120.0" cy="90.0" rx="4.0" ry="4.0" fill="#8f1622"/>
+<ellipse cx="136.0" cy="60.0" rx="4.0" ry="4.0" fill="#8f1622"/>
+</g>
+<path d="M44 92C60 40 104 60 124 34C150 56 196 44 212 92C200 116 56 116 44 92Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(20 214) rotate(0) scale(1 1)">
+<path d="M0 0C10-10 26-6 24 6C22 16 4 14 0 0Z" fill="#cc262e" stroke="#131014" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</svg>

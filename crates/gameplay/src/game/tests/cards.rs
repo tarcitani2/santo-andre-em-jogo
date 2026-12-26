@@ -96,7 +96,10 @@ fn travel_cards_move_and_apply_the_new_space() {
         from: 4,
         to: station
     }));
-    let fare = game.rent(rail).times(7).unwrap();
+    assert_eq!(game.phase, Phase::AwaitingFare { property: rail });
+    game.run(ANA, GameCommand::RollDice).unwrap();
+    let pips = game.last_dice.unwrap().iter().sum::<u8>();
+    let fare = game.rent(rail).times(pips.into()).unwrap();
     assert_eq!(game.balance(BIA), bia.checked_add(fare).unwrap());
     assert_eq!(
         game.balance(ANA),

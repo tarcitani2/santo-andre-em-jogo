@@ -124,10 +124,13 @@ func _add_point(at: Vector2, before: Vector2, after: Vector2) -> void:
 func _seat_driver() -> void:
 	var tonho := Cast.PEOPLE.find_custom(func(person: Dictionary) -> bool: return person["slug"] == "tonho")
 	_driver.texture = Cast.body(maxi(tonho, 0), true)
-	_driver.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	_driver.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_driver.pixel_size = 0.55 / _driver.texture.get_height()
-	_driver.position = TrainModel.DRIVER + Vector3(0, 0.215, 0)
+	# Head and shoulders, behind the slanted glass.
+	var whole := _driver.texture.get_size()
+	_driver.region_enabled = true
+	_driver.region_rect = Rect2(whole * Vector2(0.2, 0.0), whole * Vector2(0.6, 0.27))
+	_driver.pixel_size = 0.155 / _driver.region_rect.size.y
+	_driver.transform = Transform3D(Basis(Vector3.FORWARD, Vector3(-0.535, 0.845, 0), Vector3(0.845, 0.535, 0)), TrainModel.DRIVER)
 	_cars[0].add_child(_driver)
 
 
@@ -144,9 +147,9 @@ func _build_lights() -> void:
 	ball.rings = 4
 	ball.material = TrainModel.glow()
 	_fill(_bulbs, ball, (CARS + 1) * 14, true)
-	_fill(_halos, _sheet(_paper(TableDecor.light([Color(Color.WHITE, 0.75), Color(Color.WHITE, 0.2), Color(Color.WHITE, 0.0)], [0.0, 0.35, 1.0]), true)), (CARS + 1) * 14 + SPARKS + 30, true)
-	_fill(_smoke, _sheet(_paper(TableDecor.light([Color(Kit.CREAM, 1.0), Color(Kit.CREAM, 1.0), Color(Palette.INK, 1.0), Color(Palette.INK, 1.0), Color(Palette.INK, 0.0)], [0.0, 0.8, 0.84, 0.94, 0.98], 128), false)), PUFFS, true)
-	_fill(_snow, _sheet(_paper(TableDecor.light([Color.WHITE, Color.WHITE, Color(Color.WHITE, 0.0)], [0.0, 0.6, 1.0]), false)), FLAKES, true)
+	_fill(_halos, _sheet(_paper(FestiveLights.disc([Color(Color.WHITE, 0.75), Color(Color.WHITE, 0.2), Color(Color.WHITE, 0.0)], [0.0, 0.35, 1.0]), true)), (CARS + 1) * 14 + SPARKS + 30, true)
+	_fill(_smoke, _sheet(_paper(FestiveLights.disc([Color(Kit.CREAM, 1.0), Color(Kit.CREAM, 1.0), Color(Palette.INK, 1.0), Color(Palette.INK, 1.0), Color(Palette.INK, 0.0)], [0.0, 0.8, 0.84, 0.94, 0.98], 128), false)), PUFFS, true)
+	_fill(_snow, _sheet(_paper(FestiveLights.disc([Color.WHITE, Color.WHITE, Color(Color.WHITE, 0.0)], [0.0, 0.6, 1.0]), false)), FLAKES, true)
 
 
 func _fill(holder: MultiMeshInstance3D, mesh: Mesh, count: int, has_colors := false) -> void:
@@ -303,8 +306,9 @@ func play(beat: float) -> void:
 		var ahead := engine.transform * Vector3(1.0, 0.45, 0.0)
 		var flicker := 1.0 if is_leaving or beat > LAMP_AT + 0.75 or fmod(beat * 6.0, 1.0) > 0.4 else 0.3
 		lamp = Vector4(ahead.x, ahead.y, ahead.z, 3.6 * flicker)
-		_halo(engine.transform * (TrainModel.LAMP + Vector3(0.05, 0.02, 0)), 1.5 * flicker, Color("ffe6a0"))
-		_halo(engine.transform * Vector3(0.6, 0.3, 0), 0.5, Color("ff5040"))
+		for side: float in [-1.0, 1.0]:
+			_halo(engine.transform * (TrainModel.LAMP + Vector3(0.05, 0.0, side * TrainModel.LAMP_WIDE)), 1.0 * flicker, Color("ffe6a0"))
+		_play_wire(beat)
 	var is_seen := is_leaving or (beat < FINALE + 0.2 and beat >= LAMP_AT)
 	for car: Node3D in _cars:
 		car.visible = is_seen
@@ -365,7 +369,7 @@ func _play_bulbs(beat: float, shines: bool) -> void:
 			for bulb: int in 7:
 				var part := bulb / 6.0
 				var sag := sin(part * PI * 2.0) * sin(part * PI * 2.0) * 0.045
-				var at := _cars[car].transform * Vector3(lerpf(-0.42, 0.42, part), (0.34 if car > 0 else 0.6) - sag, side * (0.205 if car > 0 else 0.215))
+				var at := _cars[car].transform * Vector3(lerpf(-0.42, 0.42 if car > 0 else 0.2, part), 0.44 - sag, side * 0.198)
 				var is_on := beat > from + car * 0.25 and (int(beat * 2.0) + bulb) % 3 != 0
 				var color := BULBS[(bulb + car) % BULBS.size()]
 				many.set_instance_transform(index, Transform3D(Basis.IDENTITY, at))
@@ -375,7 +379,17 @@ func _play_bulbs(beat: float, shines: bool) -> void:
 				index += 1
 
 
-## Round puffs with a line of ink. Each one stays where it was born, grows and is gone.
+## The pantograph bites the wire: blue light, always at the same moments.
+func _play_wire(beat: float) -> void:
+	var tick := floorf(beat * 4.0)
+	if Preferences.calm or _run(beat) <= 0.0 or _noise(tick, 9.0) < 0.62:
+		return
+	var fade := 1.0 - fposmod(beat * 4.0, 1.0)
+	_halo(_cars[0].transform * TrainModel.PANTOGRAPH, 0.9 * fade, Color("8fd0ff"))
+	_halo(_cars[0].transform * (TrainModel.PANTOGRAPH + Vector3(-0.1, 0.05, 0.1 - 0.2 * _noise(tick, 3.0))), 0.35 * fade, Color("e6f6ff"))
+
+
+## The snow that the last car throws up. Each puff stays where it was born, grows and is gone.
 func _play_smoke(beat: float, shines: bool) -> void:
 	var many := _smoke.multimesh
 	many.visible_instance_count = PUFFS if shines else 0
@@ -389,12 +403,16 @@ func _play_smoke(beat: float, shines: bool) -> void:
 		if born < (0.5 if is_leaving else LAMP_AT + 0.5) or born > (BACK_LENGTH if is_leaving else GONE):
 			many.set_instance_transform(index, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.001), Vector3(0, -5, 0)))
 			continue
-		var place := _engine_at(born) * TrainModel.CHIMNEY
+		var last_car := _run(born) - CARS * TrainModel.GAP
+		if last_car <= -CARS * TrainModel.GAP + 0.05:
+			many.set_instance_transform(index, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.001), Vector3(0, -5, 0)))
+			continue
+		var place := _point(last_car - 0.45) + Vector3(0, 0.12, 0)
 		var wander := Vector3(sin(born * 9.0), 0.0, cos(born * 7.0)) * 0.3 * age
-		var size := lerpf(0.16, 0.66, sqrt(age)) * (1.0 - smoothstep(0.7, 1.0, age)) * (0.85 + 0.3 * _noise(born * 8.0, 4.0))
+		var size := lerpf(0.14, 0.5, sqrt(age)) * (1.0 - smoothstep(0.7, 1.0, age)) * (0.85 + 0.3 * _noise(born * 8.0, 4.0))
 		# Not in the eye.
-		size *= smoothstep(0.7, 2.4, (place + Vector3(0, age * 1.3, 0)).distance_to(_eye))
-		many.set_instance_transform(index, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * maxf(size, 0.001)), place + Vector3(0, age * 1.3, 0) + wander))
+		size *= smoothstep(0.7, 2.4, (place + Vector3(0, age * 0.5, 0)).distance_to(_eye))
+		many.set_instance_transform(index, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * maxf(size, 0.001)), place + Vector3(0, age * 0.5, 0) + wander))
 		many.set_instance_color(index, Color(0.8, 0.82, 0.95) if not is_leaving else Color.WHITE)
 
 
@@ -503,7 +521,7 @@ func _put_gift(space: int, part: float) -> void:
 
 
 func _car_at(beat: float, car: int) -> Vector3:
-	return _point(_run(beat) - car * TrainModel.GAP) + Vector3(0, 0.45, 0)
+	return _point(_run(beat) - car * TrainModel.GAP) + Vector3(0, 0.7, 0)
 
 
 # --- The camera ---

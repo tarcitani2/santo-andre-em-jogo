@@ -11,6 +11,7 @@ Os nove personagens têm pranchas em `docs/design/pranchas-novas/`. As revisões
 - Prancha completa em JPG ou PNG em `docs/design/pranchas-novas/` (5 vistas, 6 expressões, detalhes, paleta e ações)
 - Palco de seleção: `client/art/stage/<slug>/back.webp` e `hero.webp` (`1600×1512` RGBA)
 - Corpo de vitória/jogada: `body.png` / `joy`
+- Rixas de ida e volta com cada um do elenco em `client/scripts/actor/feuds.gd`, **obrigatório**: ver “Rixas” em [direção visual](direcao-visual.md)
 - 10 expressões em `client/art/fichas/<slug>/` e `client/art/fichas_hd/<slug>/`: `calm`, `wary`, `rage`, `shock`, `smug`, `loss`, `bored`, `laugh`, `sweat`, `cheer` (todas com `mipmaps/generate=true`)
 
 ---

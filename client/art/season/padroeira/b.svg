@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<path d="M150 58C200 20 236 60 226 120C216 178 246 200 236 236" fill="none" stroke="#131014" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M150 58C200 20 236 60 226 120C216 178 246 200 236 236" fill="none" stroke="#fbeecb" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(116 124) rotate(14) scale(1 1)">
+<defs>
+<clipPath id="c126">
+<path d="M-18-92H18V-62H-18Z"/>
+</clipPath>
+</defs>
+<path d="M-18-92H18V-62H-18Z" fill="#d9a566"/>
+<path d="M-18-92H18V-62H-18Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<defs>
+<clipPath id="c127">
+<path d="M-84-26C-84-58-40-66 0-66C40-66 84-58 84-26C84 14 26 60 0 104C-26 60-84 14-84-26Z"/>
+</clipPath>
+</defs>
+<path d="M-84-26C-84-58-40-66 0-66C40-66 84-58 84-26C84 14 26 60 0 104C-26 60-84 14-84-26Z" fill="#cc262e"/>
+<g clip-path="url(#c127)">
+<path d="M20-80H100V110H0Z" fill="#8f1622"/>
+<path d="M-90-34Q0-10 90-34V-10Q0 16-90-10Z" fill="#f4b025"/>
+<path d="M-90 6Q0 34 90 6V20Q0 50-90 20Z" fill="#fbeecb"/>
+</g>
+<path d="M-84-26C-84-58-40-66 0-66C40-66 84-58 84-26C84 14 26 60 0 104C-26 60-84 14-84-26Z" fill="none" stroke="#131014" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 104V122" fill="none" stroke="#131014" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</svg>

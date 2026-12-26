@@ -5,5 +5,5 @@ mod loan;
 mod valuation;
 
 pub use ledger::{Account, Ledger, Transfer};
-pub use loan::{Loan, credit_limit, with_interest};
+pub use loan::{Loan, with_interest};
 pub use valuation::{factor, quote, rent};

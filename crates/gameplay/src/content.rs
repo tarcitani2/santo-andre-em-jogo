@@ -65,6 +65,8 @@ impl Content {
             gift_train: serde_json::from_str(train).map_err(|error| fail(&error))?,
             train_runs: false,
         };
+        let credit = &content.rules.credit;
+        credit.check().map_err(|error| fail(&error))?;
         check_train(&content.gift_train).map_err(|error| fail(&error))?;
         check_seasons(&content).map_err(|error| fail(&error))?;
         Ok(content)

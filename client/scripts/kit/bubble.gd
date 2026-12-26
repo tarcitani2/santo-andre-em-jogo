@@ -4,6 +4,9 @@ extends Control
 
 const LETTERS := 32
 
+## The tail goes to somebody on the right.
+var is_mirrored := false
+
 var _words := PackedStringArray()
 
 
@@ -33,6 +36,8 @@ func _draw() -> void:
 		points.append(size / 2.0 + Vector2(signf(way.x) * pow(absf(way.x), 0.75), signf(way.y) * pow(absf(way.y), 0.75)) * size / 2.0)
 		if step == 17:
 			points.append(Vector2(-size.x * 0.02, size.y * 1.32))
+	if is_mirrored:
+		points = Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(size.x, 0)) * points
 	draw_colored_polygon(Kit.moved(points, Vector2(5, 7)), Color(Palette.INK, 0.85))
 	draw_colored_polygon(points, Kit.CREAM)
 	Kit.edge(self, points, Palette.INK, 5.0)

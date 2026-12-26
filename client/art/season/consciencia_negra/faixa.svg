@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 60" width="160" height="60">
+<path d="M0 0H160V60H0Z" fill="#1c1517"/>
+<path d="M0 4H160V10H0ZM0 44H160V50H0Z" fill="#f2b52c"/>
+<path d="M0 10H160V13H0ZM0 41H160V44H0Z" fill="#131014"/>
+<path d="M4 27L20 14L36 27L20 40Z" fill="#c8322b"/>
+<path d="M13 27L20 21L27 27L20 33Z" fill="#f2b52c"/>
+<path d="M42 13H58L50 26ZM42 41H58L50 28Z" fill="#2b8a4b"/>
+<path d="M62 13H78L70 26ZM62 41H78L70 28Z" fill="#f2b52c"/>
+<path d="M84 27L100 14L116 27L100 40Z" fill="#c8322b"/>
+<path d="M93 27L100 21L107 27L100 33Z" fill="#f2b52c"/>
+<path d="M122 13H138L130 26ZM122 41H138L130 28Z" fill="#2b8a4b"/>
+<path d="M142 13H158L150 26ZM142 41H158L150 28Z" fill="#f2b52c"/>
+<path d="M0 50L8 60L16 50Z" fill="#c8322b"/>
+<path d="M16 50L24 60L32 50Z" fill="#c8322b"/>
+<path d="M32 50L40 60L48 50Z" fill="#c8322b"/>
+<path d="M48 50L56 60L64 50Z" fill="#c8322b"/>
+<path d="M64 50L72 60L80 50Z" fill="#c8322b"/>
+<path d="M80 50L88 60L96 50Z" fill="#c8322b"/>
+<path d="M96 50L104 60L112 50Z" fill="#c8322b"/>
+<path d="M112 50L120 60L128 50Z" fill="#c8322b"/>
+<path d="M128 50L136 60L144 50Z" fill="#c8322b"/>
+<path d="M144 50L152 60L160 50Z" fill="#c8322b"/>
+</svg>

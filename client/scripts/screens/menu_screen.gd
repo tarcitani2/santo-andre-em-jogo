@@ -1,7 +1,7 @@
 class_name MenuScreen
 extends Control
 ## First screen, made of pieces that change on their own: the places of the city (PlaceShow, fed
-## by Places), the black slab (MenuPanel), the logo (Logo), the name of the place (PlaceTag) and
+## by Places), what the holiday puts over them (MenuDecor), the black slab (MenuPanel), the logo (Logo), the name of the place (PlaceTag) and
 ## the list of what there is to do, written in `_build_verbs`. Creating or entering a room opens
 ## HostForm or JoinForm over the city, never another screen.
 
@@ -11,6 +11,7 @@ signal search_requested
 signal character_requested
 signal settings_requested
 signal credits_requested
+signal news_requested
 signal update_requested
 signal quit_requested
 ## The secret code was typed here.
@@ -23,17 +24,22 @@ var code := SecretCode.new()
 
 var _host_key: VerbKey
 var _join_key: VerbKey
+var _news_key: VerbKey
 
 @onready var status: Label = %Status
 @onready var _verbs: VBoxContainer = %Verbs
 @onready var _places: PlaceShow = %Places
 @onready var _tag: PlaceTag = %Tag
 @onready var _blur: Blur = %Blur
+@onready var _decor: MenuDecor = %Decor
 
 
 func _ready() -> void:
 	%Version.text = "VERSÃO %s" % GameClient.core_version()
+	visibility_changed.connect(_look_at_calendar)
+	_look_at_calendar()
 	_build_verbs()
+	announce_news()
 	_places.place_changed.connect(_tag.write)
 	_tag.pressed.connect(_places.next)
 	_tag.write(_places.title())
@@ -51,9 +57,25 @@ func _build_verbs() -> void:
 	# The screen of the cast has a sound of its own.
 	_verb("Meu personagem", "mask", character_requested.emit, MenuSounds.SILENT)
 	_verb("Ajustes", "gear", settings_requested.emit, &"open")
-	_verb("Créditos", "star", credits_requested.emit, &"open")
+	_news_key = _verb("Novidades", "megaphone", news_requested.emit, &"open")
+	var credits := _verb("Créditos", "star", credits_requested.emit, &"open")
+	credits.mouse_entered.connect(CreditsDialog.prepare)
+	credits.focus_entered.connect(CreditsDialog.prepare)
 	_verb("Atualizar o jogo", "sync", update_requested.emit, &"open")
 	_verb("Sair", "exit", quit_requested.emit, &"back").has_line = false
+
+
+## The holiday may have started since the last time here.
+func _look_at_calendar() -> void:
+	if visible:
+		# Without a match, the calendar of this computer says which one it is.
+		Season.current = GameClient.season_today()
+		get_tree().call_group(Season.GROUP, &"dress")
+
+
+## The version of this game brought something that nobody read here yet.
+func announce_news() -> void:
+	_news_key.badge = "NOVO" if Changelog.has_news() else ""
 
 
 func _verb(text: String, icon: String, action: Callable, sound: StringName, rank := VerbKey.Rank.MINOR) -> VerbKey:
@@ -163,3 +185,4 @@ func _place_form() -> void:
 func _tell(text: String) -> void:
 	status.text = text
 	status.visible = not text.is_empty()
+	_decor.gives_way = status.visible

@@ -11,6 +11,8 @@ pub struct Loan {
     pub installment: Money,
     pub balance: Money,
     pub collateral: Option<PropertyId>,
+    /// Paying it on time is good for the name of the borrower at the bank.
+    pub builds_name: bool,
 }
 
 impl Loan {
@@ -46,13 +48,6 @@ pub fn with_interest(
     principal.checked_add(principal.scale(interest)?)
 }
 
-/// What the bank still lends to someone worth `net_worth` who already owes `owed`.
-#[must_use]
-pub fn credit_limit(net_worth: Money, owed: Money, share: BasisPoints) -> Money {
-    let ceiling = net_worth.scale(share).unwrap_or(Money::MAX);
-    ceiling.checked_sub(owed).unwrap_or(Money::ZERO)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -71,6 +66,7 @@ mod tests {
             installment: total.split(3),
             balance: total,
             collateral: None,
+            builds_name: false,
         };
         let costs = [1, 2, 3, 9].map(|count| loan.cost_of(count).unwrap().cents());
         assert_eq!(costs, [34, 68, 100, 100]);
@@ -85,11 +81,8 @@ mod tests {
     }
 
     #[test]
-    fn interest_is_simple_and_the_limit_discounts_the_debt() {
+    fn interest_is_simple() {
         let total = with_interest(money(1_000), BasisPoints(200), 5);
         assert_eq!(total, Ok(money(1_100)));
-        let share = BasisPoints(4_000);
-        assert_eq!(credit_limit(money(1_000), money(150), share), money(250));
-        assert_eq!(credit_limit(money(1_000), money(999), share), Money::ZERO);
     }
 }
