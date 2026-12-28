@@ -147,6 +147,8 @@ func _notification(what: int) -> void:
 
 func quit_game(code := 0) -> void:
 	Sounds.silence()
+	# The phones of the room hear that it is over.
+	TunnelWatch.of(client).stop()
 	await get_tree().create_timer(LAST_SOUND_SECONDS).timeout
 	get_tree().quit(code)
 

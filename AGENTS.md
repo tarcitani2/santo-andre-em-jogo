@@ -41,6 +41,7 @@ O GDD (`docs/game-design/gdd.md`) manda nas regras. O que ele marca **Em aberto*
 | Durante a tarefa | `.\dev.cmd test` |
 | Ver uma tela, janela ou animação | `.\dev.cmd dev` ou `.\dev.cmd tour -Windowed` |
 | Mexeu em cliente, ponte ou rede | `.\dev.cmd e2e` |
+| Mexeu em `ponto/` | `scripts\ponto.ps1 -Prova` (precisa de Node) |
 | Mexeu em `web/` | `scripts\check-web.ps1` e a tela em 390×844 e 844×390 |
 | Antes de concluir | `.\dev.cmd check` |
 
@@ -59,4 +60,4 @@ Commit, push e publicação só quando a pessoa pedir.
 
 ## Publicar uma versão
 
-**Obrigatório em toda atualização, sem exceção:** antes de montar, preencha a entrada da versão no topo de `client/scripts/text/changelog.gd`, com data, título, o que mudou e o recado dos desenvolvedores. É o que o jogo mostra em Novidades. O recado sai em nome da pessoa: mostre o texto a ela antes de publicar. Sem a entrada completa, `check` e `dist` param (`scripts/check-changelog.ps1`). O texto da release no GitHub conta as mesmas mudanças.
+**Obrigatório em toda atualização, sem exceção:** antes de montar, preencha a entrada da versão no topo de `client/scripts/text/changelog.gd`, com data, título, o que mudou e o recado dos desenvolvedores. É o que o jogo mostra em Novidades. O recado sai em nome da pessoa: mostre o texto a ela antes de publicar. Sem a entrada completa, `check` e `dist` param (`scripts/check-changelog.ps1`). O texto da release no GitHub conta as mesmas mudanças. Mudou `web/` ou `ponto/`? Publique também o ponto de encontro: `scripts\ponto.ps1`.

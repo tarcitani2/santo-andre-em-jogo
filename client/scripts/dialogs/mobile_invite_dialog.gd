@@ -1,7 +1,7 @@
 class_name MobileInviteDialog
 extends RefCounted
-## Modal with offline QR Code and optional Cloudflare quick-tunnel controls for mobile players.
-## The QR Code only changes to the internet link when the link really opens. See TunnelWatch.
+## Modal with offline QR Code and the internet link for mobile players. The QR Code only changes to
+## that link when it really opens. See TunnelWatch.
 
 ## What the host is told about the wait. Measured on 28/12/2026: from 3 to 11 minutes, and two
 ## links that did not open in 14.
@@ -62,8 +62,8 @@ static func open(on: Node, client: GameClient, room: Dictionary) -> Modal:
 			note_holder.remove_child(child)
 			child.queue_free()
 		var lan_url := client.mobile_lan_url()
-		var pub_url := client.mobile_public_url()
-		var is_running := client.is_tunnel_running()
+		var pub_url := watch.url
+		var is_running := watch.is_busy()
 		var has_password: bool = room.get("has_password", false)
 
 		if lan_url.is_empty():
@@ -95,7 +95,7 @@ static func open(on: Node, client: GameClient, room: Dictionary) -> Modal:
 			tunnel_btn.word = "Desligar link da internet"
 			tunnel_btn.tone = SolidKey.Tone.RED
 			tunnel_btn.disabled = false
-			hint.text = "Enquanto a sala estiver aberta, amigos no 4G/5G entram por este endereço."
+			hint.text = "Amigos em outras casas ou no 4G/5G entram por este endereço. " + ("Ele é sempre o mesmo neste PC." if watch.is_fixed() else "Ele vale só para esta sala.")
 		elif is_waiting:
 			tell_wait.call()
 			tunnel_btn.word = "Cancelar"
@@ -115,15 +115,14 @@ static func open(on: Node, client: GameClient, room: Dictionary) -> Modal:
 			tunnel_btn.word = "Cancelar"
 			tunnel_btn.tone = SolidKey.Tone.PAPER
 			tunnel_btn.disabled = false
-			hint.text = "Aguardando resposta da Cloudflare (até 20 s)."
+			hint.text = "Costuma levar poucos segundos."
 		else:
 			status.text = "Na mesma Wi-Fi já funciona. Para amigos em outras casas, gere o link:"
 			warning.text = "" if has_password else "Recomendado usar senha na sala antes de gerar link público."
 			tunnel_btn.word = "Gerar link da internet"
 			tunnel_btn.tone = SolidKey.Tone.GOLD
 			tunnel_btn.disabled = false
-			var found := TunnelTool.find()
-			hint.text = "Usa o cloudflared gratuito da Cloudflare (sem abrir porta no roteador)." if not found.is_empty() else "Na primeira vez, baixa o cloudflared oficial (~35 MB, conferido por SHA-256)."
+			hint.text = _how_it_works()
 
 	copy_btn.pressed.connect(func() -> void:
 		var url: String = state["active_url"]
@@ -133,10 +132,8 @@ static func open(on: Node, client: GameClient, room: Dictionary) -> Modal:
 	)
 
 	tunnel_btn.pressed.connect(func() -> void:
-		if watch.download >= 0.0:
-			watch.stop()
-		elif client.is_tunnel_running():
-			client.stop_mobile_tunnel()
+		if watch.is_busy():
+			watch.finish()
 		else:
 			watch.begin()
 	)
@@ -159,3 +156,11 @@ static func open(on: Node, client: GameClient, room: Dictionary) -> Modal:
 
 	refresh.call()
 	return modal
+
+
+static func _how_it_works() -> String:
+	if MeetingPoint.is_available():
+		return "Abre na hora, sem mexer no roteador, e o endereço deste PC é sempre o mesmo."
+	if TunnelTool.find().is_empty():
+		return "Na primeira vez, baixa o cloudflared oficial (~35 MB, conferido por SHA-256)."
+	return "Usa o cloudflared gratuito da Cloudflare (sem abrir porta no roteador)."

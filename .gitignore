@@ -14,3 +14,7 @@ tools/music/recorder/.godot/
 # Desenhos de referencia com marca registrada de terceiro. Ver K09 em memory/KNOWN_ISSUES.md
 docs/design/pranchas/*.webp
 docs/design/elenco-telas/barao.webp
+
+# Ponto de encontro (ponto/): copia local do Wrangler
+ponto/node_modules/
+ponto/.wrangler/

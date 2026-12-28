@@ -3,7 +3,6 @@
   "short_name": "Santo André",
   "description": "Jogo de negociação imobiliária em Santo André.",
   "lang": "pt-BR",
-  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",

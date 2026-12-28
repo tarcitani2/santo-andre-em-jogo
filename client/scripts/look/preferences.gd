@@ -11,7 +11,7 @@ const DEFAULTS: Dictionary[StringName, Variant] = {
 	&"screen": Screen.WINDOW, &"window_size": Vector2i.ZERO, &"monitor": -1, &"vsync": true, &"frame_limit": 0,
 	&"table_sharpness": 1.0, &"table_smoothing": Viewport.MSAA_4X,
 	&"volume": 0.7, &"music_volume": 0.7, &"menu_volume": 1.0, &"effects_volume": 1.0, &"own_sounds": false,
-	&"calm": false, &"banter": true, &"player_name": "", &"language": Lines.LIGHT, &"character": -1, &"network": "", &"internet_link": false, &"secret_cast": false, &"seen_version": "",
+	&"calm": false, &"banter": true, &"player_name": "", &"language": Lines.LIGHT, &"character": -1, &"network": "", &"internet_link": false, &"meeting_key": "", &"secret_cast": false, &"seen_version": "",
 }
 ## What "Restaurar" brings back. The name and the character are not settings.
 const PICTURE: Array[StringName] = [&"screen", &"window_size", &"monitor", &"vsync", &"frame_limit", &"table_sharpness", &"table_smoothing"]
@@ -50,6 +50,9 @@ static var character := -1
 static var network := ""
 ## Whether a room asks for its internet link as soon as it opens.
 static var internet_link := false
+## Secret of this computer in the meeting point. Its link for phones comes from here, and that is
+## why it is always the same.
+static var meeting_key := ""
 ## Somebody typed the code of the menu here. See SecretCode.
 static var secret_cast := false
 ## The last version whose news were read here. See Changelog.

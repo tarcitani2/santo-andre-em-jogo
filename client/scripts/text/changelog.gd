@@ -17,6 +17,18 @@ const SIGNATURE := "Os desenvolvedores"
 ## `note` is the word of who makes the game, and the versions before the 0.6.0 have none.
 const ENTRIES: Array[Dictionary] = [
 	{
+		"version": "0.7.2",
+		"date": "28/12/2026",
+		"title": "Link na hora",
+		"note": "Fala, turma! Acabou a espera: o link para jogar pelo celular agora abre na hora, de qualquer rede. E cada PC tem o seu, sempre o mesmo, então dá para deixar o jogo na Tela de Início do celular e só tocar quando a sala abrir. Quem abre a sala precisa atualizar. O celular segue em beta: já rodou no iPhone, mas Android ainda não testamos. Achou problema, manda o print!",
+		"changes": [
+			[&"new", "Link na hora", "Em Abrir uma sala, escolha Já ao abrir em Link da internet. Antes levava de 3 a 15 minutos, às vezes mais."],
+			[&"new", "Link que não muda", "O link é sempre o mesmo em cada PC. No celular, adicione à Tela de Início e use nas próximas salas."],
+			[&"better", "Caiu, voltou", "Se a internet do anfitrião piscar, os celulares voltam sozinhos para o lugar deles."],
+			[&"better", "Plano reserva", "Se o link novo estiver fora do ar, o jogo usa o antigo sozinho."],
+		],
+	},
+	{
 		"version": "0.7.1",
 		"date": "28/12/2026",
 		"title": "Porta mais bem guardada",

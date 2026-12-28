@@ -3,6 +3,7 @@
 
 Usage:
     python tools/pack_web.py <web_dir> <output_pak>
+    python tools/pack_web.py <web_dir> <output_folder> --folder   (loose files, for ponto/)
 """
 
 from __future__ import annotations
@@ -60,8 +61,9 @@ def slim(rel: str, data: bytes) -> bytes:
 
 
 def main() -> int:
-    if len(sys.argv) != 3:
-        print("Usage: python tools/pack_web.py <web_dir> <output_pak>", file=sys.stderr)
+    as_folder = sys.argv[3:] == ["--folder"]
+    if len(sys.argv) != 3 and not as_folder:
+        print("Usage: python tools/pack_web.py <web_dir> <output> [--folder]", file=sys.stderr)
         return 2
 
     web_dir = Path(sys.argv[1]).resolve()
@@ -92,6 +94,14 @@ def main() -> int:
     if missing:
         print(f"Arquivos obrigatorios ausentes no pacote web: {missing}", file=sys.stderr)
         return 1
+
+    if as_folder:
+        for rel, data in entries:
+            target = output / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        print(f"Pagina web ok: {len(entries)} arquivos em {output}")
+        return 0
 
     # Stable binary assets first to maximize 256 KiB delta-update deduplication.
     entries.sort(key=lambda item: (0 if item[0].startswith(("art/", "icons/")) else 1, item[0]))

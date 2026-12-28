@@ -25,6 +25,7 @@ As que não aparecem aqui, estão em `memory/archive/`: até a D25 em `2026-12-2
 | D62 | 2026-12-28 | O link da internet só é mostrado depois que este PC consegue abri-lo (`TunnelWatch`) | A Cloudflare entrega o endereço minutos antes de ele existir no DNS, e quem tenta cedo só vê erro. |
 | D63 | 2026-12-28 | `door.rs` limita estranhos por origem: 5 senhas erradas e depois 1 a cada 30 s; expulso espera 10 min; 2 lugares abandonados por partida | Auditoria. Pela internet, todos da mesma casa contam como um. Números provisórios. |
 | D64 | 2026-12-28 | “Abrir sala” escolhe a rede que tem internet e pode pedir o link já na abertura. Abrir a sala só existe no PC, então nada muda na web | A pessoa abriu na rede do VirtualBox e esperou mais de 10 min pelo link. Só a rede trocada à mão é lembrada. |
+| D65 | 2026-12-28 | Ponto de encontro próprio (`ponto/`, Cloudflare Workers) como caminho principal do link; o túnel vira reserva | Pedido da pessoa: só ela configura. O link gratuito demorava ou não abria. Link fixo por PC, para o ícone do celular continuar valendo. Node só é preciso para publicar o ponto. |
 
 ## Provisórias (trocar exige só decidir)
 

@@ -248,7 +248,7 @@ func _tell_link() -> void:
 	var watch := TunnelWatch.of(_client)
 	if watch.is_open:
 		_mobile.word = "Celular: link pronto"
-	elif watch.download >= 0.0 or _client.is_tunnel_running():
+	elif watch.is_busy():
 		_mobile.word = "Celular: abrindo link…"
 	else:
 		_mobile.word = "Celular / QR Code"

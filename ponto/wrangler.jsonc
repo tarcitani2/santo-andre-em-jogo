@@ -1,0 +1,12 @@
+// Meeting point of the phones. Published by scripts/ponto.ps1, which prepares the page folder.
+{
+  "name": "santo-andre",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": "../target/ponto/pagina", "binding": "ASSETS" },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // From one address: a house full of phones coming back at once fits, a flood does not.
+  "ratelimits": [{ "name": "KNOCKS", "namespace_id": "4024", "simple": { "limit": 120, "period": 60 } }]
+}

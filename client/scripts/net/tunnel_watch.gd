@@ -1,8 +1,10 @@
 class_name TunnelWatch
 extends Node
-## Brings the program of the tunnel when it is missing, starts it and waits until the internet link really opens. Cloudflare gives the address minutes before the
-## address exists, and whoever tries it too early only sees an error. So this computer goes first:
-## it asks the room for its health through the link, over and over, until there is an answer.
+## The internet link of the room, whichever way it is made. First the meeting point, which opens at
+## once. If it does not answer, the tunnel: brings its program when it is missing, starts it and
+## waits until the link really opens. Cloudflare gives that address minutes before it exists, and
+## whoever tries it too early only sees an error. So this computer goes first: it asks the room for
+## its health through the link, over and over, until there is an answer.
 
 signal opened
 ## Something else about the link is different now.
@@ -21,6 +23,7 @@ var download := -1.0
 var _born_ms := 0
 var _client: GameClient
 var _tool: TunnelTool
+var _point: MeetingPoint
 var _request := HTTPRequest.new()
 var _again := Timer.new()
 
@@ -31,7 +34,7 @@ static func of(client: GameClient) -> TunnelWatch:
 		if child is TunnelWatch:
 			# Another room since then: what is known of the old link says nothing about this one.
 			var known := child as TunnelWatch
-			if not known.url.is_empty() and known.url != client.mobile_public_url():
+			if known._point == null and not known.url.is_empty() and known.url != client.mobile_public_url():
 				known.stop()
 			return known
 	var watch := TunnelWatch.new()
@@ -56,8 +59,59 @@ func _init() -> void:
 
 ## Asks for a link for the room that is open.
 func begin() -> void:
-	if _client.is_tunnel_running() or download >= 0.0:
+	if is_busy():
 		return
+	if not MeetingPoint.is_available():
+		_begin_tunnel()
+		return
+	if Preferences.meeting_key.length() != 32:
+		Preferences.meeting_key = MeetingPoint.new_secret()
+		Preferences.save()
+	_point = MeetingPoint.create(_client.mobile_lan_url(), Preferences.meeting_key)
+	_point.opened.connect(_on_point_open)
+	_point.unreachable.connect(func() -> void:
+		_drop_point()
+		_begin_tunnel())
+	_point.replaced.connect(_fail.bind("link_replaced"))
+	add_child(_point)
+	changed.emit()
+
+
+## Whether there is a link, or one on the way.
+func is_busy() -> bool:
+	return _point != null or download >= 0.0 or _client.is_tunnel_running()
+
+
+## The meeting point always gives this computer the same address.
+func is_fixed() -> bool:
+	return _point != null
+
+
+## The host does not want the link any more.
+func finish() -> void:
+	if _client.is_tunnel_running():
+		_client.stop_mobile_tunnel()
+	else:
+		stop()
+
+
+func _on_point_open() -> void:
+	# After a drop it opens again, at the same address.
+	if is_open:
+		return
+	url = _point.url()
+	is_open = true
+	opened.emit()
+	changed.emit()
+
+
+func _drop_point() -> void:
+	if _point != null:
+		_point.leave()
+		_point = null
+
+
+func _begin_tunnel() -> void:
 	var found := TunnelTool.find()
 	if not found.is_empty():
 		_start_tunnel(found)
@@ -92,6 +146,7 @@ func start(public_url: String) -> void:
 
 
 func stop() -> void:
+	_drop_point()
 	_drop_tool()
 	_again.stop()
 	_request.cancel_request()

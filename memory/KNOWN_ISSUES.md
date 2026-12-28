@@ -12,6 +12,6 @@
 | K15 | Os SZ Boys são amigos de verdade: rosto, nome e apelido num repositório público, com rixas pesadas entre eles | Imagem de terceiros; o segredo e as falas ficam à vista no código | A pessoa disse em 25/12/2026 que todos autorizaram. As pranchas originais também estão no git, a pedido dela |
 | K18 | Sem tela, o Godot às vezes perde uma imagem que outra linha de execução carrega (`Parameter "t" is null`, no desenhista `dummy`) | Reprovava a conferência à toa, 3 vezes em umas 170 | `e2e.ps1` e `tour.ps1` ignoram só essa mensagem. O jogo com tela não usa esse código |
 | K23, K26 | Atualização sem assinatura, com duas contas que publicam; e-mails pessoais em commits antigos | Ver `memory/archive/2026-12-28-auditoria.md` | 2FA nas duas contas; reescrever o histórico só com a pessoa |
-| K27 | O link gratuito da Cloudflare demora ou não abre (dois testes: mais de 14 min) | Quem está em outra rede não entra pelo celular | Defeito deles, reconhecido em cloudflared#1835. Saída: endereço fixo, com domínio próprio |
+| K27 | O ponto de encontro usa a conta gratuita da pessoa, e o endereço é público | Alguém pode gastar o limite do dia; o jogo cai no túnel, que demora | Limite por endereço já existe. Se acontecer, plano pago ou bloqueio na Cloudflare |
 
 Menores ou contornados (K04, K06, K07, K09, K11, K12 e K13): `memory/archive/2026-12-25-problemas-menores.md`.

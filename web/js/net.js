@@ -8,10 +8,17 @@ export const IDLE_TIMEOUT_MS = 15_000;
 const SESSION_KEY = "sa_mobile_session_v1";
 const BACKOFF_MS = [1_500, 2_000, 3_000];
 
+// In the meeting point many rooms share one address, and this code tells them apart.
+const roomCode = () => new URLSearchParams(window.location.search).get("s") ?? "";
+
 export function wsUrl() {
   const scheme = window.location.protocol === "https:" ? "wss:" : "ws:";
-  return `${scheme}//${window.location.host}/ws`;
+  const code = roomCode();
+  return `${scheme}//${window.location.host}/ws${code ? `?s=${encodeURIComponent(code)}` : ""}`;
 }
+
+// Where the saved seat is worth something.
+const place = () => window.location.host + roomCode();
 
 export class NetClient {
   constructor(handlers) {
@@ -29,7 +36,7 @@ export class NetClient {
   }
 
   hasSavedSession() {
-    return Boolean(this._session && this._session.session_token && this._session.host === window.location.host);
+    return Boolean(this._session && this._session.session_token && this._session.host === place());
   }
 
   join(name, password, character) {
@@ -144,7 +151,7 @@ export class NetClient {
         this._retryAttempt = 0;
         this._seq = Math.max(this._seq, Number(msg.last_seq) || 0);
         this._session = {
-          host: window.location.host,
+          host: place(),
           session_token: msg.session_token,
           me: msg.me,
           last_seq: this._seq,
@@ -282,7 +289,7 @@ export class NetClient {
       const raw = window.sessionStorage.getItem(SESSION_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      return parsed && parsed.host === window.location.host ? parsed : null;
+      return parsed && parsed.host === place() ? parsed : null;
     } catch {
       return null;
     }
