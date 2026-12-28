@@ -33,6 +33,7 @@ var has_towers := true
 var has_teeth := false
 var body := VBoxContainer.new()
 var banner: Banner
+var _close_key: SquareKey
 
 
 static func create(look_: Look, title: String, emblem: StringName, side: Vector2) -> Frame:
@@ -57,10 +58,15 @@ func setup(look_: Look, title: String, emblem: StringName, side: Vector2) -> voi
 	add_child(body)
 	banner = Banner.create(title, emblem)
 	add_child(banner)
-	var close_key := SquareKey.create(close_pressed.emit)
-	add_child(close_key)
+	_close_key = SquareKey.create(close_pressed.emit)
+	add_child(_close_key)
 	resized.connect(_place)
 	_place()
+
+
+func set_closable(closable: bool) -> void:
+	if _close_key != null:
+		_close_key.visible = closable
 
 
 func _place() -> void:
@@ -68,7 +74,7 @@ func _place() -> void:
 		banner.position = Vector2(size.x * 0.085, -34.0)
 	else:
 		banner.position = Vector2(size.x * 0.5 - banner.size.x * 0.62, -72.0)
-	(get_child(get_child_count() - 1) as Control).position = Vector2(size.x - (58.0 if look == Look.FORM else 78.0), -14.0 if look == Look.FORM else -8.0)
+	_close_key.position = Vector2(size.x - (58.0 if look == Look.FORM else 78.0), -14.0 if look == Look.FORM else -8.0)
 
 
 ## The edge of the plate in pixels.

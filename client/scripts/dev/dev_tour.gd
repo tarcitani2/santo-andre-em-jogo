@@ -390,16 +390,20 @@ func _visit_secret() -> void:
 
 ## What people asked for after playing, done with the keyboard and the mouse as they do it.
 func _visit_use() -> void:
-	await _type_amounts()
-	await _build_where_it_stopped()
-	await _skip_who_is_slow()
-	await _answer_a_cover()
-	await _look_at_a_full_table()
-	await _watch_the_draw()
-	await _sell_to_the_bank()
-	await _pay_before_the_time()
-	await _end_the_wait()
-	await _keep_the_foot_in_order()
+	if DevMode.argument(ONLY_FLAG).is_empty():
+		await _type_amounts()
+		await _build_where_it_stopped()
+		await _skip_who_is_slow()
+		await _force_debt_on_skip()
+		await _answer_a_cover()
+		await _look_at_a_full_table()
+		await _watch_the_draw()
+		await _sell_to_the_bank()
+		await _pay_before_the_time()
+		await _end_the_wait()
+		await _keep_the_foot_in_order()
+	elif _is_wanted("divida"):
+		await _force_debt_on_skip()
 
 
 func _type_amounts() -> void:
@@ -466,6 +470,63 @@ func _skip_who_is_slow() -> void:
 	await _until(func() -> bool: return desk.main_button.word == "PULAR A VEZ" and not desk.is_quiet(), "the key to skip")
 	desk.main_button.pressed.emit()
 	await _until(func() -> bool: return _dev.data().turn() == DevSituations.CAIO, "the next turn")
+
+
+func _force_debt_on_skip() -> void:
+	var desk := _dev.table.desk
+	var dialogs := _dev.table.dialogs
+
+	# Flow A: debtor has sellable properties -> forced modal, Esc blocked, sell & pay.
+	await _dev.play_situation(DevSituations.find("Dívida cobrada (tem ruas)"))
+	await _until(func() -> bool: return desk.main_button.word == "PULAR A VEZ" and not desk.is_quiet(), "the key to skip debtor")
+	desk.main_button.pressed.emit()
+	await _until(func() -> bool: return _dev.data().is_debt_forced(), "forced debt state")
+	_expect(_dev.data().turn() == DevSituations.BIA, "turn left the debtor when debt was forced")
+	_expect(_dev.data().debt_deadline_ms() > 0, "forced debt deadline missing")
+	_expect(desk.clock.visible, "desk countdown hidden during forced debt")
+	await _stop("Uso, divida cobrada mesa", 0.4)
+
+	_dev.become(DevSituations.BIA)
+	await _until(func() -> bool: return _dev.data().me == DevSituations.BIA and dialogs.get_child_count() > 0, "forced debt dialog")
+	await _stop("Uso, janela divida cobrada", 0.5)
+
+	_type([KEY_ESCAPE] as Array[Key])
+	await _dev.wait(0.2)
+	_expect(dialogs.get_child_count() > 0, "forced debt dialog was closed by Escape")
+
+	var rows := dialogs.find_children("*", "TickRow", true, false)
+	var keys := dialogs.find_children("*", "SolidKey", true, false)
+	_expect(rows.size() >= 1, "no sellable properties listed in forced debt dialog")
+	var pay_key := keys[-1] as SolidKey
+	_expect(pay_key.disabled, "pay key enabled before selecting enough properties")
+	(rows[0] as TickRow).button_pressed = true
+	await _dev.wait(0.2)
+	_expect(not pay_key.disabled, "pay key stayed disabled after selecting property")
+	await _stop("Uso, janela divida selecionada", 0.4)
+
+	pay_key.pressed.emit()
+	await _until(func() -> bool: return _dev.data().phase_kind() != "awaiting_payment" and not _dev.data().is_debt_forced(), "forced debt paid")
+	_expect(not _dev.data().is_bankrupt(DevSituations.BIA), "debtor went bankrupt after paying")
+	_expect(dialogs.get_child_count() == 0, "forced debt dialog stayed open after paying")
+
+	# Flow B: debtor has no properties -> immediate automatic bankruptcy on skip vote.
+	await _dev.play_situation(DevSituations.find("Dívida cobrada (sem ruas)"))
+	await _until(func() -> bool: return desk.main_button.word == "PULAR A VEZ" and not desk.is_quiet(), "the key to skip broke debtor")
+	desk.main_button.pressed.emit()
+	await _until(func() -> bool: return _dev.data().is_bankrupt(DevSituations.EDU) and _dev.data().turn() != DevSituations.EDU, "automatic bankruptcy")
+	await _stop("Uso, divida falencia automatica", 0.5)
+
+	# Flow C: direct bankruptcy button inside the forced debt modal.
+	await _dev.play_situation(DevSituations.find("Dívida cobrada (tem ruas)"))
+	await _until(func() -> bool: return desk.main_button.word == "PULAR A VEZ" and not desk.is_quiet(), "the key to skip debtor again")
+	desk.main_button.pressed.emit()
+	await _until(func() -> bool: return _dev.data().is_debt_forced(), "forced debt state again")
+	_dev.become(DevSituations.BIA)
+	await _until(func() -> bool: return _dev.data().me == DevSituations.BIA and dialogs.get_child_count() > 0, "forced debt dialog again")
+	var quit_keys := dialogs.find_children("*", "SolidKey", true, false)
+	var bankrupt_key := quit_keys[-2] as SolidKey
+	bankrupt_key.pressed.emit()
+	await _until(func() -> bool: return _dev.data().is_bankrupt(DevSituations.BIA) and dialogs.get_child_count() == 0, "direct bankruptcy from dialog")
 
 
 ## Whoever loses the lead can answer at once: nothing large over the keys.

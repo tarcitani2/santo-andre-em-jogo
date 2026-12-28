@@ -5,6 +5,7 @@ extends Control
 
 signal closed
 
+var can_close := true
 var _came_from: Control
 ## Whether that focus had an outline. A click leaves none, and coming back must not draw one.
 var _was_outlined := false
@@ -22,8 +23,9 @@ func _ready() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
-		MenuSounds.play(&"back")
-		close()
+		if can_close:
+			MenuSounds.play(&"back")
+			close()
 
 
 func close() -> void:

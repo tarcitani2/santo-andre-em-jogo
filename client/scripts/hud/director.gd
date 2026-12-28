@@ -13,7 +13,7 @@ const SOUNDS: Dictionary[String, StringName] = {
 	"sale_published": &"poster", "offer_countered": &"poster", "rival_offer": &"poster", "window_opened": &"whistle", "deal_closed": &"stamp",
 	"negotiation_closed": &"refused", "player_bankrupt": &"bankrupt", "match_finished": &"victory", "building_raised": &"stamp",
 	"attack_opened": &"whistle", "attack_blocked": &"stamp", "attack_landed": &"refused", "sent_to_jail": &"cell", "released_from_jail": &"cash",
-	"city_event": &"siren", "loan_signed": &"stamp", "loan_paid_ahead": &"stamp", "foreclosed": &"refused", "card_drawn": &"card",
+	"city_event": &"siren", "loan_signed": &"stamp", "loan_paid_ahead": &"stamp", "foreclosed": &"refused", "card_drawn": &"card", "debt_forced": &"whistle",
 }
 
 
@@ -321,6 +321,8 @@ func _beats(event: Dictionary) -> Array[Beat]:
 			add.call(event["player"], &"builds", false, "ergueu uma obra")
 		"foreclosed":
 			add.call(event["debtor"], &"foreclosed", true, "perdeu a garantia")
+		"debt_forced":
+			add.call(event["player"], &"in_debt", true, "teve a dívida cobrada")
 		"player_bankrupt":
 			add.call(event["player"], &"bankrupt", true, "faliu")
 	return beats

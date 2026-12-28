@@ -29,6 +29,8 @@ var _was_my_turn := false
 var _paused := false
 var _sliding: Tween
 var _trade: TradeDialog
+var _forced_debt: ForcedDebtDialog
+var _forced_debt_key := ""
 var _starter: StarterDraw
 ## The Christmas train, while it has the screen to itself.
 var _train: TrainScene
@@ -234,6 +236,8 @@ func _is_held() -> bool:
 func show_refusal(text: String) -> void:
 	desk.moment.notice(text, true)
 	desk.release()
+	if _forced_debt != null:
+		_forced_debt.release()
 	Sounds.play(&"refused")
 
 
@@ -369,13 +373,43 @@ func _inspect(space: int) -> void:
 
 
 func _close_dialogs() -> void:
+	_forced_debt = null
+	_forced_debt_key = ""
 	for child: Node in dialogs.get_children():
 		child.queue_free()
+
+
+func _forced_debt_signature() -> String:
+	var debt := _data.debt()
+	var parts: Array[String] = [str(debt.get("amount", 0)), str(_data.debt_creditor()), str(_data.my_cash())]
+	for property: int in _data.properties_of(_data.me):
+		var proceeds := _data.bank_proceeds(property)
+		if proceeds != MatchData.NO_PRICE:
+			parts.append("%d:%d" % [property, proceeds])
+	return "|".join(parts)
+
+
+func _sync_forced_debt() -> void:
+	var needs_forced := _winner == MatchData.NOBODY and _data.is_my_turn() and _data.phase_kind() == "awaiting_payment" and _data.is_debt_forced()
+	if needs_forced:
+		var sig := _forced_debt_signature()
+		if _forced_debt == null or not _forced_debt.is_open() or sig != _forced_debt_key:
+			_close_dialogs()
+			_forced_debt_key = sig
+			_forced_debt = ForcedDebtDialog.open(dialogs, _data, orders, _is_held())
+		else:
+			_forced_debt.hold(_is_held())
+	elif _forced_debt != null:
+		if _forced_debt.is_open():
+			_forced_debt.close()
+		_forced_debt = null
+		_forced_debt_key = ""
 
 
 func _refresh() -> void:
 	table_view.refresh(_data, desk.focus_space())
 	desk.refresh(_data, _is_held())
+	_sync_forced_debt()
 	people.refresh(_data)
 	mine.refresh(_data)
 	banter.refresh(_data, _is_held() or _winner != MatchData.NOBODY)

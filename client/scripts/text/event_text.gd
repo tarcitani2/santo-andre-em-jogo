@@ -37,6 +37,8 @@ static func describe(event: Dictionary, data: MatchData) -> String:
 			return "%s saiu da mesa. O que tinha voltou para o banco." % who
 		"player_joined":
 			return "%s chegou no meio da partida e já entrou na roda." % who
+		"debt_forced":
+			return "A mesa cobrou a dívida de %s (%s para %s): precisa vender propriedades ou declarar falência." % [who, _money(event), data.name_of(event["creditor"])]
 		"turn_skipped":
 			return "A mesa pulou a vez de %s, que demorou demais." % who
 		"match_finished":

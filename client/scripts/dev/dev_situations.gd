@@ -88,6 +88,8 @@ static func all() -> Dictionary[String, Array]:
 			Situation.new("Tarifa que eu recebo", "Bia para na minha Nova Limp.", _town([DevSteps.owner(6, ME), DevSteps.turn(BIA), DevSteps.land(8)]), [DevSteps.play(BIA, "roll_dice")]),
 			Situation.new("Tarifa sem dinheiro", "A cena e, depois, a dívida.", _town([DevSteps.cash(ME, 5), DevSteps.land(14)]), [DevSteps.play(ME, "roll_dice")]),
 			Situation.new("Devo e não tenho", "Vender, pedir ou falir.", _town([DevSteps.cash(ME, 20)]), [DevSteps.land(25)]),
+			Situation.new("Dívida cobrada (tem ruas)", "Bia demorou devendo, mas tem ruas para vender.", _town([DevSteps.turn(BIA), DevSteps.cash(BIA, 0), DevSteps.land(39)]), [DevSteps.skip(180_000)]),
+			Situation.new("Dívida cobrada (sem ruas)", "Edu demorou devendo e não tem como pagar.", _town([DevSteps.turn(EDU), DevSteps.owner(3, MatchData.NOBODY), DevSteps.owner(25, MatchData.NOBODY), DevSteps.cash(EDU, 0), DevSteps.land(39)]), [DevSteps.skip(180_000)]),
 			Situation.new("Alguém me deve", "Edu pede para parcelar.", _town([DevSteps.turn(EDU), DevSteps.cash(EDU, 10)]), [DevSteps.land(9), DevSteps.play(EDU, "propose_installments", {"installments": 3})]),
 			Situation.new("Empréstimos correndo", "Devo ao banco e à Maximiliana; Edu me deve.", _town(_loans()), [], &"bank"),
 			Situation.new("Alguém faliu", "Edu desiste.", _town([DevSteps.turn(EDU), DevSteps.cash(EDU, 0), DevSteps.land(25)]), [DevSteps.play(EDU, "declare_bankruptcy")]),

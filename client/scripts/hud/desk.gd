@@ -234,7 +234,10 @@ func refresh(data: MatchData, paused: bool) -> void:
 	_choose_paper()
 	_choose_actions()
 	if _data.is_my_turn() and not _data.skip_vote().is_empty():
-		moment.hint("Você está demorando. Se a maioria concordar, a mesa pula a sua vez.")
+		if _data.phase_kind() == "awaiting_payment":
+			moment.hint("Você está demorando na dívida. Se a maioria votar, terá que vender propriedades ou falir.")
+		else:
+			moment.hint("Você está demorando. Se a maioria concordar, a mesa pula a sua vez.")
 	if [main_button.word, second_button.word] != before:
 		_quiet_until_ms = Time.get_ticks_msec() + QUIET_MS
 
@@ -545,6 +548,13 @@ func _offer_defense() -> void:
 # --- Action of the moment ---
 
 func _offer_debt_actions() -> void:
+	if _data.is_debt_forced():
+		clock.start(_data.debt_deadline_ms(), ForcedDebtDialog.TOTAL_MS, _paused, "Resolver dívida")
+		if _data.is_my_turn():
+			moment.hint("Venda propriedades para pagar ou declare falência.")
+		else:
+			moment.hint("%s precisa vender propriedades ou declarar falência." % _data.player_name(_data.turn()))
+		return
 	var debt := _data.debt()
 	if _data.is_my_turn():
 		var missing := int(debt["amount"]) - _data.my_cash()
@@ -605,7 +615,10 @@ func _offer_skip() -> bool:
 	if vote.is_empty() or _paused or _data.is_bankrupt(_data.me):
 		return false
 	var voted: Array = vote["voted"]
-	moment.hint("%s está demorando. Para pular a vez: %d de %d votos." % [_data.player_name(int(vote["player"])), voted.size(), int(vote["needed"])])
+	if _data.phase_kind() == "awaiting_payment":
+		moment.hint("%s está demorando na dívida. Para cobrar agora: %d de %d votos." % [_data.player_name(int(vote["player"])), voted.size(), int(vote["needed"])])
+	else:
+		moment.hint("%s está demorando. Para pular a vez: %d de %d votos." % [_data.player_name(int(vote["player"])), voted.size(), int(vote["needed"])])
 	if voted.any(func(id: Variant) -> bool: return int(id) == _data.me):
 		_set_actions("", "", Callable(), "Deixa pensar", "back", orders.vote_skip.bind(false))
 	else:

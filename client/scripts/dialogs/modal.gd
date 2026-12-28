@@ -20,20 +20,22 @@ var _hugs := false
 var _tallest := 0.0
 
 
-static func open(on: Node, title: String, emblem: StringName, side: Vector2, hugs := false) -> Modal:
+static func open(on: Node, title: String, emblem: StringName, side: Vector2, hugs := false, dismissible := true) -> Modal:
 	var modal := Modal.new()
-	modal._build(title, emblem, side, hugs)
+	modal._build(title, emblem, side, hugs, dismissible)
 	on.add_child(modal)
 	return modal
 
 
-func _build(title: String, emblem: StringName, side: Vector2, hugs: bool) -> void:
+func _build(title: String, emblem: StringName, side: Vector2, hugs: bool, dismissible: bool) -> void:
 	_hugs = hugs
 	_tallest = side.y
+	can_close = dismissible
 	add_child(Blur.create(0.62))
 	frame = Frame.create(Frame.Look.WIDE, title, emblem, side)
 	frame.has_towers = false
 	frame.custom_minimum_size.y = 0.0
+	frame.set_closable(dismissible)
 	frame.close_pressed.connect(close)
 	frame.banner.scale = Vector2.ONE * minf(TITLE_SCALE, side.x * TITLE_SHARE / frame.banner.size.x)
 	frame.body.offset_top = TOP

@@ -175,6 +175,12 @@ func bank_price(property: int) -> int:
 	return NO_PRICE if price == null else int(price)
 
 
+## What I keep after partners' shares when selling this property to the bank right now, or NO_PRICE.
+func bank_proceeds(property: int) -> int:
+	var proceeds: Variant = title(property).get("bank_proceeds")
+	return NO_PRICE if proceeds == null else int(proceeds)
+
+
 func quote(property: int) -> int:
 	return title(property)["quote"]
 
@@ -263,6 +269,16 @@ func debt() -> Dictionary:
 
 func debt_creditor() -> int:
 	return _id(debt().get("creditor"))
+
+
+## Time left in ms to settle a debt forced by the table, or -1 if none.
+func debt_deadline_ms() -> int:
+	var ms: Variant = view.get("debt_deadline_ms")
+	return -1 if ms == null else int(ms)
+
+
+func is_debt_forced() -> bool:
+	return debt_deadline_ms() >= 0
 
 
 func negotiations() -> Array:
