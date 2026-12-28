@@ -24,7 +24,7 @@ A cada mudança, cada pessoa recebe os eventos e sua visão completa (menos de 2
 - Tempo com **ninguém** conectado não conta contra ninguém: foi a rede que caiu.
 - Quem abriu a sala pelo jogo mantém o lugar mesmo no lobby. A sala dura enquanto o jogo dele estiver aberto. Só servidor avulso fecha após 10 min vazio.
 - Servidor encerrado = partida perdida.
-- `VoteSkip` só abre 3 min depois da última decisão (tempo de partida) e vale a maioria dos outros conectados. `RoomView.skip_vote` mostra quem votou.
+- `VoteSkip` só abre 3 min depois da última decisão (tempo de partida) e vale a maioria dos outros conectados. `RoomView.skip_vote` mostra quem votou. Entrar ou sair de `debt_deadline` zera a votação.
 - Entrar com a partida andando: `Room::join_match` cria o jogador e avisa os outros com `PlayerJoined` antes de ele receber a partida inteira.
 - A data do feriado vem do jogo do anfitrião (`ServerConfig::today`).
 - Limites: 16 conexões, 16 KB por mensagem, 20 mensagens/s, 5 s para se apresentar, 15 s de silêncio.

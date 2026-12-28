@@ -162,7 +162,7 @@ O que há na caixa só é sorteado quando alguém abre. O relógio da partida pa
 
 ## Quem demora
 
-Passados 3 min na mesma decisão, os outros conectados podem votar para pular a vez. Vale a maioria deles; quem caiu não conta. A compra pendente volta ao banco; a dívida não some, cobra de novo na vez seguinte. Propostas e pedidos de parcelamento não reiniciam o relógio, e o tempo de uma disputa não conta contra quem está na vez.
+Passados 3 min na mesma decisão, os outros conectados podem votar para pular a vez. Vale a maioria deles; quem caiu não conta. A compra pendente volta ao banco. Se a pessoa estiver devendo, a vez **não** é pulada de graça: se o caixa cobrir, paga na hora e passa; se mesmo vendendo ao banco (descontada a parte dos sócios) não der, fale na hora; se der, abre uma janela obrigatória de 60 s para vender propriedades e pagar ou declarar falência (sem resposta, fale automaticamente). Propostas e pedidos de parcelamento não reiniciam o relógio, e o tempo de uma disputa não conta contra quem está na vez.
 
 ## Entrar no meio
 

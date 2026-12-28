@@ -1,25 +1,23 @@
 # Estado atual
 
-**26/12/2026 · Santo André em Jogo · v0.6.0 publicada (protocolo 8)**
+**27/12/2026 · Santo André em Jogo · branch `fix/skip-turn-debt` (protocolo 9)**
 
-## O que a 0.6.0 traz
+## Correção nesta branch
 
-- **Nome na praça (D46)** e **tarifa com novos dados (D47):** `game/credit.rs`, `CreditDialog`, `hud/fare_scene.gd`.
-- **Trem da CPTÊMI (D48):** `train_model.gd`, `trem.py`.
-- **Cada feriado (D49, D50, D52):** mesa, tela inicial, teclas e trilha. `client/art/season/`, `Season`, `MenuDecor`, `tools/music/epocas.py`.
-- **Novidades (D51), obrigatória em toda versão:** `Changelog`, `scripts/check-changelog.ps1`.
-- **Rixas (D53):** `Feuds`, escolhidas por `Banter`. Créditos em quadro de investigação: `credits/`.
-- **Fotos com rosto inteiro (D54):** `Cutout.draw_head`.
+- Pular a vez de quem deve não perdoa nem adia a dívida:
+  - Se o caixa já cobrir a dívida, paga automaticamente e passa a vez.
+  - Se caixa + venda líquida ao banco (`bank_proceeds`, descontando sócios e ignorando ruas presas/garantias/em disputa) não cobrirem a dívida, decreta falência na hora.
+  - Se cobrirem, emite `GameEvent::DebtForced` e abre uma janela obrigatória de 60 s (`FORCED_DEBT_MS`) com `ForcedDebtDialog` (sem Esc/X): vender propriedades ao banco e pagar, ou declarar falência direta; se o tempo acabar, fale automaticamente.
+- `PROTOCOL_VERSION` subiu para `9` por causa do novo evento `debt_forced`.
 
-Quem está na 0.5.3 ou antes não entra em sala da 0.6.0; o jogo oferece a atualização. Conferido depois de publicar: uma cópia do jogo instalado virou 0.6.0 pelo código do próprio jogo, baixando 20 MB em 12 s, com todos os arquivos iguais aos da release.
+## Arquivos principais alterados
 
-## Fora do git
-
-Trailer em `docs/trailer/` (não publicado). Cópia em `.claude/worktrees/agent-abc8e555efead8f3e`: só apagar com a pessoa.
+- `crates/gameplay/src/game/removal.rs`, `dues.rs`, `sales.rs`, `mod.rs`, `turn.rs`, `negotiation.rs`
+- `crates/gameplay/src/event.rs`, `crates/gameplay/src/view.rs`
+- `crates/protocol/src/lib.rs`, `crates/server/src/room/play.rs`
+- `client/scripts/dialogs/forced_debt_dialog.gd`, `modal.gd`, `kit/overlay.gd`, `kit/frame.gd`, `match/match_data.gd`, `screens/match_screen.gd`, `hud/desk.gd`, `hud/director.gd`, `text/event_text.gd`
 
 ## Próximos passos
 
-1. Ouvir da turma: trilhas, rixas, banco novo e se o aviso de atualização apareceu para todos.
-2. Roda da provocação (emojis e frases escolhidas pelo jogador): proposta feita, falta o sim da pessoa. Usaria `Feuds` quando mirar em alguém.
-3. No PC de um amigo o aviso de versão nova não aparece; falta saber que versão ele tem.
-4. Falta conferir: duas redes, SmartScreen, vídeo integrado, sons novos com alguém ouvindo e expulsar com gente de verdade.
+1. Testar em partida real com amigos o fluxo de pular vez com dívida e a contagem de 60 s.
+2. Quando for publicar uma versão, atualizar `Cargo.toml` e `client/scripts/text/changelog.gd`.

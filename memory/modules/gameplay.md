@@ -25,7 +25,7 @@ Fases: `AwaitingRoll` → `AwaitingPurchase` ou `AwaitingPayment` → `AwaitingE
 - Toda proposta passa por `count_proposal` e toda promessa por `promise`. Comando novo que venda ou empenhe algo chama `check_not_tied`.
 - `exchange` nunca falha por falta de caixa: devolve a dívida, e `settle` cobra.
 - O trem usa o sorteio da partida só quando `Content::train_runs`; as sementes antigas não mudam.
-- `skip_turn` nunca perdoa dívida: a obrigação volta para a fila.
+- `skip_turn` nunca perdoa nem adia dívida: paga se o caixa cobrir, fale na hora se nem vendendo ao banco (`bank_proceeds`) der, ou abre 60 s obrigatórios (`debt_deadline`) para vender e pagar ou falir.
 - Feriado entra por `Content::in_season`: as cartas novas vão no fim, e as de sempre mantêm o número.
 - O piloto anda, paga e passa. Não compra nem negocia.
 
