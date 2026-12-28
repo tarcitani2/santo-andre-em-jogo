@@ -302,6 +302,7 @@ impl Game {
         self.visiting = None;
         self.has_built = false;
         self.has_gift = false;
+        self.debt_deadline = None;
         events.push(GameEvent::TurnStarted { player: self.turn });
         self.charge_installments(self.turn);
         self.proceed(Phase::AwaitingRoll, events)

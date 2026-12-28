@@ -26,6 +26,9 @@ pub struct PlayerView {
     pub my_proposals_left: u8,
     /// What is left of the time limit, if there is one.
     pub time_left_ms: Option<u64>,
+    /// Time left to settle a debt forced by the table, before automatic bankruptcy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub debt_deadline_ms: Option<u64>,
     pub round: u32,
     pub turn: PlayerId,
     pub phase: Phase,
@@ -252,6 +255,10 @@ pub struct PropertyView {
     /// the collateral of a loan.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bank_price: Option<Money>,
+    /// What the viewer keeps after partners' shares when selling to the bank. Absent when it
+    /// cannot be sold to the bank right now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bank_proceeds: Option<Money>,
     /// Neighbouring streets that already allowed works here.
     pub permits: Vec<PropertyId>,
     /// Neighbouring streets that still have to allow the viewer, who owns this one.
@@ -325,6 +332,7 @@ impl Game {
             my_bills: self.bills_of(me),
             my_proposals_left: self.proposals_left(me),
             time_left_ms: self.goals().deadline().map(|limit| now.millis_until(limit)),
+            debt_deadline_ms: self.debt_deadline().map(|at| now.millis_until(at)),
             round: self.round(),
             turn: self.turn(),
             phase: self.phase(),

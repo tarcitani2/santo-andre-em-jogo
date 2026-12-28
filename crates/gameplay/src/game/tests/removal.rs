@@ -1,6 +1,7 @@
 use sa_domain::LoanId;
 use sa_economy::Loan;
 
+use super::super::removal::FORCED_DEBT_MS;
 use super::*;
 use crate::{Debt, FinishReason, RuleError};
 
@@ -97,25 +98,155 @@ fn a_rent_owed_to_who_was_removed_goes_to_the_bank() {
 }
 
 #[test]
-fn a_skipped_turn_loses_the_purchase_and_keeps_the_debt() {
+fn a_skipped_turn_loses_the_purchase_and_never_skips_a_debt() {
     let mut game = table();
     game.visit(street(0, 0));
-    let events = game.skip_turn().unwrap();
+    let events = game.skip_turn(T0).unwrap();
     assert_eq!(events[0], GameEvent::TurnSkipped { player: ANA });
     assert_eq!((game.turn, game.phase), (BIA, Phase::AwaitingRoll));
     assert_eq!(game.title(street(0, 0)).unwrap().owner, None);
 
-    // Not deciding is no way out of a debt: it comes back with the turn.
+    // Without enough cash or properties, a skipped debt bankrupts immediately.
     let mut game = table();
     game.set_cash(ANA, 0);
     let tax = game.content.board.spaces.len() - 1;
     game.land(tax);
-    let owed = game.phase;
-    assert!(matches!(owed, Phase::AwaitingPayment { .. }));
-    game.skip_turn().unwrap();
+    assert!(matches!(game.phase, Phase::AwaitingPayment { .. }));
+    let events = game.skip_turn(T0).unwrap();
+    assert!(events.contains(&GameEvent::PlayerBankrupt { player: ANA }));
+    assert!(!events.contains(&GameEvent::TurnSkipped { player: ANA }));
+    assert!(game.player(ANA).unwrap().is_out);
+    assert_eq!((game.turn, game.phase), (BIA, Phase::AwaitingRoll));
     game.check_invariants().unwrap();
-    for _ in 0..2 {
-        game.skip_turn().unwrap();
-    }
-    assert_eq!((game.turn, game.phase), (ANA, owed));
+}
+
+#[test]
+fn skipping_a_debt_that_cash_covers_pays_immediately_and_passes_turn() {
+    let mut game = table();
+    let theirs = street(7, 0);
+    game.give(BIA, &[theirs]);
+    game.set_cash(ANA, 0);
+    game.visit(theirs);
+    let Phase::AwaitingPayment { debt } = game.phase else {
+        panic!("{:?}", game.phase)
+    };
+    let bia_before = game.balance(BIA);
+    // Cash arrived before the vote settled (e.g. a friend helped).
+    game.set_cash(ANA, debt.amount.cents() / 100 + 100);
+    let events = game.skip_turn(T0).unwrap();
+    assert_eq!(events[0], GameEvent::TurnSkipped { player: ANA });
+    assert!(events.contains(&GameEvent::ObligationPaid {
+        player: ANA,
+        creditor: Some(BIA),
+        amount: debt.amount,
+    }));
+    assert_eq!(
+        game.balance(BIA),
+        bia_before.checked_add(debt.amount).unwrap()
+    );
+    assert_eq!((game.turn, game.phase), (BIA, Phase::AwaitingRoll));
+    assert_eq!(game.debt_deadline(), None);
+    game.check_invariants().unwrap();
+}
+
+#[test]
+fn skipping_a_debt_with_enough_properties_forces_sale_or_bankruptcy() {
+    let mut game = table();
+    let theirs = street(7, 0);
+    let mine = street(7, 1);
+    game.give(BIA, &[theirs]);
+    game.give(ANA, &[mine]);
+    game.set_cash(ANA, 0);
+    game.visit(theirs);
+    let Phase::AwaitingPayment { debt } = game.phase else {
+        panic!("{:?}", game.phase)
+    };
+    let proceeds = game.bank_proceeds(ANA, mine).unwrap();
+    assert!(proceeds >= debt.amount);
+
+    let events = game.skip_turn(T0).unwrap();
+    assert_eq!(
+        events,
+        [GameEvent::DebtForced {
+            player: ANA,
+            creditor: debt.creditor,
+            amount: debt.amount,
+        }]
+    );
+    assert_eq!(game.turn, ANA);
+    assert_eq!(game.debt_deadline(), Some(T0.plus(FORCED_DEBT_MS)));
+    let view = game.view_for(ANA, T0);
+    assert_eq!(view.debt_deadline_ms, Some(FORCED_DEBT_MS));
+    assert_eq!(view.properties[mine.index()].bank_proceeds, Some(proceeds));
+
+    // Cannot ask for installments or trigger a second skip while forced.
+    assert_eq!(
+        game.run(ANA, GameCommand::ProposeInstallments { installments: 2 }),
+        Err(RuleError::WrongPhase.into())
+    );
+    assert_eq!(game.skip_turn(T0), Err(RuleError::WrongPhase.into()));
+    game.check_invariants().unwrap();
+
+    // Selling the property and paying clears the deadline and continues play.
+    let mut paid = game.clone();
+    paid.run(ANA, GameCommand::SellProperty { property: mine })
+        .unwrap();
+    paid.run(ANA, GameCommand::PayDebt).unwrap();
+    assert_eq!(paid.debt_deadline(), None);
+    assert_eq!(paid.phase, Phase::AwaitingEndTurn);
+    paid.check_invariants().unwrap();
+
+    // Declaring bankruptcy directly during the window works and clears the deadline.
+    let mut quit = game.clone();
+    let events = quit.run(ANA, GameCommand::DeclareBankruptcy).unwrap();
+    assert!(events.contains(&GameEvent::PlayerBankrupt { player: ANA }));
+    assert_eq!(quit.debt_deadline(), None);
+    assert_eq!(quit.turn, BIA);
+    quit.check_invariants().unwrap();
+
+    // Staying AFK past the 60s window automatically bankrupts the debtor.
+    assert!(game.advance(T0.plus(FORCED_DEBT_MS - 1)).is_empty());
+    assert_eq!(game.turn, ANA);
+    let events = game.advance(T0.plus(FORCED_DEBT_MS));
+    assert!(events.contains(&GameEvent::PlayerBankrupt { player: ANA }));
+    assert_eq!(game.debt_deadline(), None);
+    assert_eq!(game.turn, BIA);
+    game.check_invariants().unwrap();
+}
+
+#[test]
+fn partner_share_and_jail_count_in_forced_liquidation_check() {
+    // Partner share reduces proceeds below the debt: immediate bankruptcy.
+    let mut shared = table();
+    let mine = street(7, 1);
+    shared.give(ANA, &[mine]);
+    shared.titles[mine.index()].shares.insert(CAIO, 5_000);
+    shared.set_cash(ANA, 0);
+    let gross = shared.bank_price(mine).unwrap();
+    let net = shared.bank_proceeds(ANA, mine).unwrap();
+    let debt = Debt::to(Some(BIA), gross);
+    shared.phase = Phase::AwaitingPayment { debt };
+    assert!(gross >= debt.amount, "gross would cover without share");
+    assert!(net < debt.amount, "net after share cannot cover debt");
+    let events = shared.skip_turn(T0).unwrap();
+    assert!(events.contains(&GameEvent::PlayerBankrupt { player: ANA }));
+    assert_eq!(shared.turn, BIA);
+    shared.check_invariants().unwrap();
+
+    // A jailed player cannot sell properties to the bank: immediate bankruptcy.
+    let mut jailed = table();
+    let mine = street(7, 1);
+    jailed.give(ANA, &[mine]);
+    jailed.set_cash(ANA, 0);
+    let tax = jailed.content.board.spaces.len() - 1;
+    jailed.land(tax);
+    jailed.send_to_jail(ANA, &mut Vec::new()).unwrap();
+    assert_eq!(
+        jailed.view_for(ANA, T0).properties[mine.index()].bank_proceeds,
+        None
+    );
+    let events = jailed.skip_turn(T0).unwrap();
+    assert!(events.contains(&GameEvent::PlayerBankrupt { player: ANA }));
+    assert_eq!(jailed.turn, BIA);
+    jailed.check_invariants().unwrap();
 }

@@ -165,6 +165,8 @@ pub struct Game {
     trip: Option<Trip>,
     /// One present per turn, however far the pawn goes.
     has_gift: bool,
+    /// When a forced debt times out and turns into automatic bankruptcy.
+    debt_deadline: Option<LogicalTime>,
     /// Shared by everything that needs an identifier.
     next_id: u32,
 }
@@ -202,6 +204,7 @@ impl Game {
             active_events: Vec::new(),
             trip: Trip::plan(&content, seats.len(), &mut rng),
             has_gift: false,
+            debt_deadline: None,
             talks: Talks::default(),
             rng,
             round: 1,
@@ -424,6 +427,11 @@ impl Game {
     }
 
     #[must_use]
+    pub const fn debt_deadline(&self) -> Option<LogicalTime> {
+        self.debt_deadline
+    }
+
+    #[must_use]
     pub const fn is_finished(&self) -> bool {
         matches!(self.phase, Phase::Finished { .. })
     }
@@ -515,6 +523,8 @@ impl Game {
                     sell_value: title.building.map(|_| self.level_refund(id)),
                     bank_price: (is_mine && !self.is_mortgaged(id))
                         .then(|| self.bank_price(id).unwrap_or_default()),
+                    bank_proceeds: (is_mine && self.can_sell_to_bank(viewer, id))
+                        .then(|| self.bank_proceeds(viewer, id).unwrap_or_default()),
                     permits: title.permits.iter().copied().collect(),
                     missing_permits: self
                         .missing_permits(viewer, id)
@@ -632,6 +642,9 @@ impl Game {
             if !self.is_active(claim.debtor) {
                 return Err(format!("{claim:?} is owed by someone out of the match"));
             }
+        }
+        if self.debt_deadline.is_some() && !matches!(self.phase, Phase::AwaitingPayment { .. }) {
+            return Err("a forced debt deadline exists outside payment phase".into());
         }
         Ok(())
     }

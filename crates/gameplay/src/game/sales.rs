@@ -126,6 +126,44 @@ impl Game {
         Ok(())
     }
 
+    /// Whether the player can sell this property to the bank right now.
+    pub(super) fn can_sell_to_bank(&self, player: PlayerId, property: PropertyId) -> bool {
+        self.check_free(player).is_ok()
+            && self.check_owner(player, property).is_ok()
+            && self.check_unmortgaged(property).is_ok()
+            && self
+                .check_not_tied(|terms| terms.mentions(property))
+                .is_ok()
+    }
+
+    /// What the player keeps after partners' shares when selling this property to the bank.
+    pub(super) fn bank_proceeds(
+        &self,
+        player: PlayerId,
+        property: PropertyId,
+    ) -> Result<Money, MoneyError> {
+        let price = self.bank_price(property)?;
+        let whole = Debt {
+            property: Some(property),
+            ..Debt::to(Some(player), price)
+        };
+        Ok(self
+            .split_rent(player, whole)
+            .into_iter()
+            .find_map(|(holder, amount)| (holder == player).then_some(amount))
+            .unwrap_or_default())
+    }
+
+    /// Cash on hand plus what every currently sellable property would net from the bank.
+    pub(super) fn max_bank_liquidation(&self, player: PlayerId) -> Result<Money, MoneyError> {
+        self.owned_by(player)
+            .into_iter()
+            .filter(|&property| self.can_sell_to_bank(player, property))
+            .try_fold(self.balance(player), |total, property| {
+                total.checked_add(self.bank_proceeds(player, property)?)
+            })
+    }
+
     /// Part of the quote, plus what each level of the works gives back.
     pub(super) fn bank_price(&self, property: PropertyId) -> Result<Money, MoneyError> {
         let levels = self

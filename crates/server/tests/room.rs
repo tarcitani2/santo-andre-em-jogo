@@ -1362,3 +1362,129 @@ fn a_card_is_played_by_its_name() {
     dev(&mut table, vec![card(PlayerId(0), "ta_no_papel")], 2).unwrap();
     assert!(table.view(HOST).attack.is_none());
 }
+
+fn dev_table_with_guest() -> Table {
+    let config = ServerConfig {
+        dev: true,
+        ..ServerConfig::default()
+    };
+    let mut table = Table::new(config, Content::embedded().unwrap());
+    table.join(HOST, "Ana").unwrap();
+    table.join(GUEST, "Bia").unwrap();
+    table
+        .send(GUEST, RoomCommand::SetReady { ready: true }, 0)
+        .unwrap();
+    table.send(HOST, RoomCommand::StartMatch, 0).unwrap();
+    table
+}
+
+#[test]
+fn vote_skip_on_broke_debtor_bankrupts_immediately() {
+    let mut table = dev_table_with_guest();
+    let change = |change| DevStep::Arrange { change };
+    let steps = vec![
+        change(TableChange::Cash {
+            player: PlayerId(0),
+            amount: Money::ZERO,
+        }),
+        change(TableChange::Land { space: 39 }),
+    ];
+    dev(&mut table, steps, 0).unwrap();
+    assert!(matches!(
+        table.view(HOST).phase,
+        Phase::AwaitingPayment { .. }
+    ));
+
+    table.run_until(0, 180_000);
+    assert!(table.room_view(GUEST).skip_vote.is_some());
+    table
+        .send(GUEST, RoomCommand::VoteSkip { skip: true }, 180_001)
+        .unwrap();
+    assert!(table.events(GUEST).contains(&GameEvent::PlayerBankrupt {
+        player: PlayerId(0)
+    }));
+    assert_eq!(table.room_view(GUEST).stage, RoomStage::Lobby);
+}
+
+#[test]
+fn vote_skip_on_debtor_with_properties_forces_settlement_and_respects_pause() {
+    let mut table = dev_table_with_guest();
+    let change = |change| DevStep::Arrange { change };
+    let mine = PropertyId(21);
+    let steps = vec![
+        change(TableChange::Owner {
+            property: mine,
+            owner: Some(PlayerId(0)),
+        }),
+        change(TableChange::Cash {
+            player: PlayerId(0),
+            amount: Money::ZERO,
+        }),
+        change(TableChange::Land { space: 39 }),
+    ];
+    dev(&mut table, steps, 0).unwrap();
+    assert!(matches!(
+        table.view(HOST).phase,
+        Phase::AwaitingPayment { .. }
+    ));
+
+    table.run_until(0, 180_000);
+    table
+        .send(GUEST, RoomCommand::VoteSkip { skip: true }, 180_001)
+        .unwrap();
+    // DebtForced cleared skip_vote and kept the turn on the debtor for 60s.
+    assert_eq!(table.room_view(GUEST).skip_vote, None);
+    assert_eq!(table.view(HOST).turn, PlayerId(0));
+    assert_eq!(table.view(HOST).debt_deadline_ms, Some(60_000));
+    assert!(table.events(HOST).iter().any(|event| matches!(
+        event,
+        GameEvent::DebtForced {
+            player: PlayerId(0),
+            ..
+        }
+    )));
+
+    // Dropping pauses the match and freezes the forced-debt deadline.
+    table.drop_link(GUEST, 200_000);
+    table.run_until(200_000, 260_000);
+    assert_eq!(table.view(HOST).turn, PlayerId(0));
+    assert_eq!(table.room_view(HOST).stage, RoomStage::Match);
+
+    // After the 60s pause ends, the remaining ~40s of match time expire into bankruptcy.
+    table.run_until(260_000, 300_500);
+    assert!(table.events(HOST).contains(&GameEvent::PlayerBankrupt {
+        player: PlayerId(0)
+    }));
+    assert_eq!(table.room_view(HOST).stage, RoomStage::Lobby);
+}
+
+#[test]
+fn forced_debt_can_be_settled_by_selling_and_paying() {
+    let mut table = dev_table_with_guest();
+    let change = |change| DevStep::Arrange { change };
+    let mine = PropertyId(21);
+    let steps = vec![
+        change(TableChange::Owner {
+            property: mine,
+            owner: Some(PlayerId(0)),
+        }),
+        change(TableChange::Cash {
+            player: PlayerId(0),
+            amount: Money::ZERO,
+        }),
+        change(TableChange::Land { space: 39 }),
+    ];
+    dev(&mut table, steps, 0).unwrap();
+    table.run_until(0, 180_000);
+    table
+        .send(GUEST, RoomCommand::VoteSkip { skip: true }, 180_001)
+        .unwrap();
+    assert_eq!(table.view(HOST).debt_deadline_ms, Some(60_000));
+
+    table
+        .play(HOST, GameCommand::SellProperty { property: mine }, 190_000)
+        .unwrap();
+    table.play(HOST, GameCommand::PayDebt, 190_500).unwrap();
+    assert_eq!(table.view(HOST).debt_deadline_ms, None);
+    assert_eq!(table.view(HOST).phase, Phase::AwaitingEndTurn);
+}

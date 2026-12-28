@@ -113,14 +113,29 @@ fn a_skipped_turn_still_pays_the_company() {
     game.set_cash(ANA, 9_000_000);
     game.visit(rail);
     let before = game.balance(BIA);
-    let (_, amount) = fare_of(&game.skip_turn().unwrap());
+    let (_, amount) = fare_of(&game.skip_turn(T0).unwrap());
     assert_eq!(game.balance(BIA), before.checked_add(amount).unwrap());
 
-    // Without the money it waits for the next turn, like any other debt.
+    // Without cash or properties, it bankrupts immediately instead of skipping.
     let mut broke = table();
     broke.give(BIA, &[rail]);
     broke.set_cash(ANA, 0);
     broke.visit(rail);
-    broke.skip_turn().unwrap();
-    assert!(broke.claims.iter().any(|claim| claim.debtor == ANA));
+    let events = broke.skip_turn(T0).unwrap();
+    assert!(events.contains(&GameEvent::PlayerBankrupt { player: ANA }));
+
+    // With enough property value, it forces the player to sell or go bankrupt.
+    let mut asset_rich = table();
+    let mine = street(7, 0);
+    asset_rich.give(BIA, &[rail]);
+    asset_rich.give(ANA, &[mine]);
+    asset_rich.set_cash(ANA, 0);
+    asset_rich.visit(rail);
+    let events = asset_rich.skip_turn(T0).unwrap();
+    assert!(
+        events
+            .iter()
+            .any(|ev| matches!(ev, GameEvent::DebtForced { player: ANA, .. }))
+    );
+    assert_eq!(asset_rich.turn, ANA);
 }

@@ -1,37 +1,65 @@
 //! Leaving the match by the vote of the table. It is not a bankruptcy: nobody profits from it.
 
-use sa_domain::PlayerId;
+use sa_domain::{LogicalTime, PlayerId};
 use sa_economy::Account;
 
-use super::{Claim, Game, Phase};
+use super::{Game, Phase};
 use crate::{FinishReason, GameError, GameEvent, RuleError};
 
+/// How long a debtor forced by the table has to sell properties or declare bankruptcy.
+pub const FORCED_DEBT_MS: u64 = 60_000;
+
 impl Game {
-    /// Ends the turn of somebody who does not decide. Nothing is lost: a purchase goes back to the
-    /// bank and an obligation waits for the next turn. The room decides when this may happen.
-    pub fn skip_turn(&mut self) -> Result<Vec<GameEvent>, GameError> {
+    /// Ends the turn of somebody who does not decide. Nothing is lost on a purchase, which goes
+    /// back to the bank. A pending debt is never skipped: if cash covers it, it is paid; if the
+    /// debtor cannot raise enough from the bank, bankruptcy happens immediately; otherwise the
+    /// debtor gets [`FORCED_DEBT_MS`] to sell properties or declare bankruptcy.
+    pub fn skip_turn(&mut self, now: LogicalTime) -> Result<Vec<GameEvent>, GameError> {
         if self.is_finished() {
             return Err(RuleError::MatchFinished.into());
         }
         if self.is_under_attack() {
             return Err(RuleError::WindowOpen.into());
         }
+        if self.debt_deadline.is_some() {
+            return Err(RuleError::WrongPhase.into());
+        }
         let mut next = self.clone();
         let player = next.turn;
-        let mut events = vec![GameEvent::TurnSkipped { player }];
+        let mut events = Vec::new();
         if let Phase::AwaitingFare { property } = next.phase {
             // Taking long is not a way of not paying.
             next.roll_fare(property, &mut events)?;
         }
-        if let Phase::AwaitingPayment { mut debt } = next.phase {
+        let mut forced = false;
+        while let Phase::AwaitingPayment { mut debt } = next.phase {
+            if next.turn != player || next.is_finished() {
+                break;
+            }
+            if next.balance(player) >= debt.amount {
+                next.pay_debt(player, &mut events)?;
+                continue;
+            }
+            if next.max_bank_liquidation(player)? < debt.amount {
+                next.declare_bankruptcy(player, &mut events)?;
+                continue;
+            }
             debt.proposed_installments = None;
-            next.claims.push_front(Claim {
-                debtor: player,
-                debt,
+            next.phase = Phase::AwaitingPayment { debt };
+            next.debt_deadline = Some(now.plus(FORCED_DEBT_MS));
+            events.push(GameEvent::DebtForced {
+                player,
+                creditor: debt.creditor,
+                amount: debt.amount,
             });
+            forced = true;
+            break;
         }
-        next.discard_excess(player)?;
-        next.pass_turn(&mut events)?;
+        if !forced && next.turn == player && !next.is_finished() {
+            events.insert(0, GameEvent::TurnSkipped { player });
+            next.discard_excess(player)?;
+            next.pass_turn(&mut events)?;
+        }
         next.drop_broken_offers(&mut events);
         next.settle_goals(&mut events);
         *self = next;

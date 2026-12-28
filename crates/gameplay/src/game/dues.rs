@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use sa_domain::{BasisPoints, LoanId, Money, MoneyError, PlayerId, PropertyId};
+use sa_domain::{BasisPoints, LoanId, LogicalTime, Money, MoneyError, PlayerId, PropertyId};
 use sa_economy::{Account, Loan, Transfer};
 use serde::{Deserialize, Serialize};
 
@@ -141,6 +141,7 @@ impl Game {
         // The table already knew this amount, even if it is an installment.
         events.push(paid(actor, debt));
         self.collect(actor, debt, events)?;
+        self.debt_deadline = None;
         self.proceed(self.next_phase, events)
     }
 
@@ -164,6 +165,7 @@ impl Game {
             amount,
         });
         if debt.amount.is_zero() {
+            self.debt_deadline = None;
             return self.proceed(self.next_phase, events);
         }
         Ok(())
@@ -171,6 +173,9 @@ impl Game {
 
     pub(super) fn propose_installments(&mut self, actor: PlayerId, count: u8) -> Outcome {
         let mut debt = self.check_debt(actor)?;
+        if self.debt_deadline.is_some() {
+            return Err(RuleError::WrongPhase.into());
+        }
         if debt.creditor.is_none() {
             return Err(RuleError::BankNeverNegotiates.into());
         }
@@ -215,6 +220,7 @@ impl Game {
             });
         }
         events.push(GameEvent::InstallmentsAgreed { creditor, debtor });
+        self.debt_deadline = None;
         self.proceed(self.next_phase, events)
     }
 
@@ -241,6 +247,7 @@ impl Game {
         if let Some((loan, collateral)) = self.collateral_of(debt) {
             return self.seize(loan, collateral, events);
         }
+        self.debt_deadline = None;
         let owed = self.debts_of(actor, debt);
         let raised = remaining.checked_add(self.sale_of_estate(actor)?)?;
         self.player_mut(actor)?.is_out = true;
@@ -376,6 +383,9 @@ impl Game {
             debt.creditor = None;
             debt.proposed_installments = None;
         }
+        if self.turn == player {
+            self.debt_deadline = None;
+        }
     }
 
     /// The debtor pays the creditor, who passes on what belongs to the partners.
@@ -433,6 +443,7 @@ impl Game {
             Phase::AwaitingPayment { mut debt } if debt.loan.is_some() => {
                 let loan = self.loans.iter().find(|loan| Some(loan.id) == debt.loan);
                 let Some(lender) = loan.map(|loan| loan.lender) else {
+                    self.debt_deadline = None;
                     return self.proceed(self.next_phase, events);
                 };
                 if debt.creditor != lender {
@@ -502,7 +513,31 @@ impl Game {
             debtor,
             property,
         });
+        self.debt_deadline = None;
         self.proceed(self.next_phase, events)
+    }
+
+    /// Resolves a forced debt whose deadline expired: pays if cash now covers it, otherwise
+    /// declares bankruptcy automatically.
+    pub(super) fn settle_forced_debt(&mut self, now: LogicalTime, events: &mut Vec<GameEvent>) {
+        if !self.debt_deadline.is_some_and(|deadline| now >= deadline) {
+            return;
+        }
+        self.debt_deadline = None;
+        while let Phase::AwaitingPayment { debt } = self.phase {
+            if self.is_finished() {
+                break;
+            }
+            let debtor = self.turn;
+            let result = if self.balance(debtor) >= debt.amount {
+                self.pay_debt(debtor, events)
+            } else {
+                self.declare_bankruptcy(debtor, events)
+            };
+            if result.is_err() || self.turn != debtor {
+                break;
+            }
+        }
     }
 
     fn check_debt(&self, actor: PlayerId) -> Result<Debt, RuleError> {

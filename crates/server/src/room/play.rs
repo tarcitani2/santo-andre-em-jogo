@@ -28,7 +28,7 @@ pub(super) struct Play {
     /// When the player in turn last changed or acted.
     last_step: WallMs,
     /// What the table waits for, and since when in match time.
-    decision: (u32, PlayerId, Phase),
+    decision: (u32, PlayerId, Phase, bool),
     decision_since: LogicalTime,
     /// When the dispute that holds the table started. That time is not of whoever is in turn.
     window_since: Option<LogicalTime>,
@@ -118,8 +118,9 @@ impl Play {
 }
 
 /// What the table waits for. Asking for installments or for a discount is still the same debt,
-/// or whoever owes could go on asking and never run out of time.
-fn decision_of(game: &Game) -> (u32, PlayerId, Phase) {
+/// or whoever owes could go on asking and never run out of time. Entering or leaving a forced
+/// debt deadline counts as a new state so any skip vote is cleared.
+fn decision_of(game: &Game) -> (u32, PlayerId, Phase, bool) {
     let phase = match game.phase() {
         Phase::AwaitingPayment { mut debt } => {
             debt.proposed_installments = None;
@@ -128,7 +129,12 @@ fn decision_of(game: &Game) -> (u32, PlayerId, Phase) {
         }
         phase => phase,
     };
-    (game.round(), game.turn(), phase)
+    (
+        game.round(),
+        game.turn(),
+        phase,
+        game.debt_deadline().is_some(),
+    )
 }
 
 impl Room {
@@ -253,7 +259,11 @@ impl Room {
             .filter(|_| play.clock.running_since.is_some());
         let skip = play.clock.running_since.and(Some(play.skip_from()));
         let skip = skip
-            .filter(|_| !play.skip_announced && !play.game.window_is_open())
+            .filter(|_| {
+                !play.skip_announced
+                    && !play.game.window_is_open()
+                    && play.game.debt_deadline().is_none()
+            })
             .map(|at| now + play.clock.now(now).millis_until(at));
         let abandoned = self.abandoned_at();
         let hold = play.hold_until.filter(|_| is_held);
@@ -354,7 +364,7 @@ impl Room {
     pub(super) fn slow_player(&self, now: WallMs) -> Option<PlayerId> {
         let play = self.play.as_ref()?;
         play.clock.running_since?;
-        if play.game.window_is_open() {
+        if play.game.window_is_open() || play.game.debt_deadline().is_some() {
             return None;
         }
         (play.time(now) >= play.skip_from()).then(|| play.game.turn())
@@ -375,7 +385,7 @@ impl Room {
             return false;
         };
         // A sabotage on the table is settled first. Then the votes count again.
-        let Ok(events) = play.game.skip_turn() else {
+        let Ok(events) = play.game.skip_turn(play.clock.now(now)) else {
             return false;
         };
         play.last_step = now;

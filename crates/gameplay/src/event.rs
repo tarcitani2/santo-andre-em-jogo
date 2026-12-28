@@ -279,6 +279,12 @@ pub enum GameEvent {
         creditor: Option<PlayerId>,
         amount: Money,
     },
+    /// The table refused to skip a debtor's turn and forced settlement or bankruptcy.
+    DebtForced {
+        player: PlayerId,
+        creditor: Option<PlayerId>,
+        amount: Money,
+    },
     /// Took too long to decide and most of the others agreed to move on.
     TurnSkipped {
         player: PlayerId,

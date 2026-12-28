@@ -21,7 +21,7 @@ pub use sa_contracts::{Bundle, Terms};
 pub use sa_domain::{Money, NegotiationId, OfferId, PlayerId, PropertyId};
 pub use sa_gameplay::{Day, GameCommand, GameEvent, Goals, PlayerView, season_of};
 
-pub const PROTOCOL_VERSION: u32 = 8;
+pub const PROTOCOL_VERSION: u32 = 9;
 pub const DEFAULT_PORT: u16 = 40_240;
 
 /// Largest payload a client may send. Real commands stay below 1 KiB.

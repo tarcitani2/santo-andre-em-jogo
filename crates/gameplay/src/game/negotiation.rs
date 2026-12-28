@@ -23,6 +23,7 @@ impl Game {
         let due = limit.map_or(now, |limit| now.min(limit));
         self.close_windows(due, &mut events);
         self.close_attack(due, &mut events);
+        self.settle_forced_debt(due, &mut events);
         self.drop_broken_offers(&mut events);
         self.settle_goals(&mut events);
         self.settle_time(now, &mut events);
@@ -61,6 +62,7 @@ impl Game {
                 Stage::Open { .. } | Stage::Deciding => None,
             })
             .chain(self.attack.map(|attack| attack.closes_at))
+            .chain(self.debt_deadline)
             .chain(self.goals.deadline())
             .min()
     }
