@@ -1,6 +1,6 @@
 # Estado atual
 
-**28/12/2026 · Santo André em Jogo · v0.7.0 (protocolo 8) · celular em beta**
+**28/12/2026 · Santo André em Jogo · v0.7.0 publicada (protocolo 8) · celular em beta**
 
 ## O que foi feito
 
@@ -8,6 +8,7 @@
 - **Link da internet:** a janela conta a espera e só troca o QR Code quando este PC consegue abrir o link (`TunnelWatch`). Medido: de 3 a 11 minutos.
 - **Regra nova (D58):** toda interface é pensada para PC e celular na mesma tarefa.
 - **Compatível com a 0.6.0:** protocolo e regras não mudaram.
+- **Atualização conferida:** uma cópia da 0.5.3 virou 0.7.0 baixando 22 MB.
 - **Testado:** `check` completo e navegador contra o servidor real. No iPhone, só se viu a página abrir pelo link da internet; a lista de conferência não foi feita. Em Android, nada.
 
 ## Fora do git
