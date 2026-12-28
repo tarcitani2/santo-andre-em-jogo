@@ -23,6 +23,8 @@ As que não aparecem aqui, estão em `memory/archive/`: até a D25 em `2026-12-2
 | D60 | 2026-12-28 | `tools/pack_web.py` tira recuo e comentários de JS e CSS | Cabe no limite de 240 KB sem Node nem código espremido. Para o empacotamento se a leitura simples puder errar. |
 | D61 | 2026-12-28 | No celular, defesa e disputa ficam junto do polegar, e a câmera segue a jogada | Pedido da pessoa. No alto, uma mão só não alcança; de longe, as casas não se leem. |
 | D62 | 2026-12-28 | O link da internet só é mostrado depois que este PC consegue abri-lo (`TunnelWatch`) | A Cloudflare entrega o endereço minutos antes de ele existir no DNS, e quem tenta cedo só vê erro. |
+| D63 | 2026-12-28 | `door.rs` limita estranhos por origem: 5 senhas erradas e depois 1 a cada 30 s; expulso espera 10 min; 2 lugares abandonados por partida | Auditoria. Pela internet, todos da mesma casa contam como um. Números provisórios. |
+| D64 | 2026-12-28 | “Abrir sala” escolhe a rede que tem internet e pode pedir o link já na abertura. Abrir a sala só existe no PC, então nada muda na web | A pessoa abriu na rede do VirtualBox e esperou mais de 10 min pelo link. Só a rede trocada à mão é lembrada. |
 
 ## Provisórias (trocar exige só decidir)
 

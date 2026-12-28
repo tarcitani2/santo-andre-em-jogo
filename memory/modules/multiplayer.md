@@ -9,7 +9,7 @@
 
 TCP com quadros de tamanho `u32` + JSON (`net.rs`) e, quando `web_port` é configurado, HTTP/1.1 + WebSocket RFC 6455 em `/ws` (`web.rs`, `ws.rs`, sem novas dependências externas). `room/` decide sem fazer I/O e recebe o tempo como parâmetro; `net.rs` e `web.rs` só movem bytes e alimentam a mesma fila `Inbound` com `Outbox::Tcp` ou `Outbox::Ws`. Uma tarefa única processa a fila da sala.
 
-Com `web_port`, o servidor também responde `GET/HEAD /api/health` e serve arquivos estáticos permitidos de `web_dir` (sem path traversal, com `canonicalize`, limite de 32 requisições HTTP separado dos 16 slots de jogo). O `announce` em `stdout` só inclui `web_address` quando a porta web está ativa. O host Godot (`GameClient` + `TunnelProcess`) pode abrir um túnel rápido `cloudflared` sob demanda apontando para `web_address`, sempre desligado ao fechar a sala ou no modo dev. O endereço leva de 3 a 11 minutos para existir (medido em 28/12/2026): `client/scripts/net/tunnel_watch.gd` pergunta `/api/health` pelo link a cada 5 s, e só então o QR Code muda.
+Com `web_port`, o servidor também responde `GET/HEAD /api/health` e serve arquivos estáticos permitidos de `web_dir` (sem path traversal, com `canonicalize`, limite de 64 requisições HTTP, 12 por origem). O `announce` em `stdout` só inclui `web_address` quando a porta web está ativa. O host Godot (`GameClient` + `TunnelProcess`) pode abrir um túnel rápido `cloudflared` sob demanda apontando para `web_address`, sempre desligado ao fechar a sala ou no modo dev. O endereço leva de 3 a 11 minutos para existir (medido em 28/12/2026): `client/scripts/net/tunnel_watch.gd` pergunta `/api/health` pelo link a cada 5 s, e só então o QR Code muda. `TunnelWatch.begin()` é o único caminho para pedir o link: baixa o programa se faltar, e `main.gd` o chama na abertura quando o anfitrião pediu. Sair da sala cancela tudo.
 
 A cada mudança, cada pessoa recebe os eventos e sua visão completa (menos de 2 KB medidos). Assim o cliente não reconstrói estado.
 
@@ -29,7 +29,11 @@ A cada mudança, cada pessoa recebe os eventos e sua visão completa (menos de 2
 - `VoteSkip` só abre 3 min depois da última decisão (tempo de partida) e vale a maioria dos outros conectados. `RoomView.skip_vote` mostra quem votou.
 - Entrar com a partida andando: `Room::join_match` cria o jogador e avisa os outros com `PlayerJoined` antes de ele receber a partida inteira.
 - A data do feriado vem do jogo do anfitrião (`ServerConfig::today`).
-- Limites: 16 conexões, 16 KB por mensagem, 20 mensagens/s, 5 s para se apresentar, 15 s de silêncio.
+- `door.rs` decide o que um estranho pode antes de falar com a sala: senhas erradas, volta de expulso, lugares abandonados (D63). Bloqueado nem tem a senha conferida, senão a resposta a confirmaria.
+- A origem é o IP. Só se acredita em `CF-Connecting-IP` quando a conexão vem deste computador, onde roda o túnel. Nenhum IP vai para o log.
+- Quem ainda não tem lugar ocupa a fila (`Queue`): 64 ao todo, 8 por origem. Quem senta sai dela.
+- `/ws` recusa `Origin` diferente de `Host`. Recurso novo na página precisa caber em `page_policy` (`web.rs`).
+- Limites: 16 KB por mensagem, 20 mensagens/s, 5 s para se apresentar, 15 s de silêncio.
 
 A sala tem 2 a 8 lugares (`MAX_PLAYERS`). Cada lugar tem um personagem, único na sala: quem entra ganha o que pediu ou o primeiro livre; `SetCharacter` troca, e um ocupado responde `character_unavailable`.
 

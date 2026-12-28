@@ -174,6 +174,7 @@ impl Table {
                     self.inbox.entry(link.0).or_default().push(*message);
                 }
                 Output::Hangup(link, _) => self.hung_up.push(link),
+                Output::Expelled(_) => {}
                 Output::Shutdown => self.shutdown = true,
             }
         }

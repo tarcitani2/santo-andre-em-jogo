@@ -1,6 +1,7 @@
 //! HTTP/1.1 edge for static PWA files, `/api/health`, and WebSocket upgrades at `/ws`.
 
 use std::collections::HashMap;
+use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -10,10 +11,11 @@ use sa_protocol::{ClientMessage, IDLE_TIMEOUT_MS, MAX_CLIENT_FRAME, PROTOCOL_VER
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::net::tcp::OwnedWriteHalf;
-use tokio::sync::{OwnedSemaphorePermit, Semaphore, mpsc, watch};
+use tokio::sync::{mpsc, watch};
 use tokio::task::JoinSet;
 use tokio::time::{sleep, timeout};
 
+use crate::door::{Guest, Queue, Source, Ticket};
 use crate::net::{
     Allowance, HELLO_TIMEOUT, Inbound, MESSAGE_BURST, MESSAGES_PER_SECOND, OUTBOX_MESSAGES, Outbox,
     WRITE_TIMEOUT, WebEndpoint, farewell,
@@ -21,7 +23,12 @@ use crate::net::{
 use crate::room::LinkId;
 use crate::ws::{self, WsError, WsEvent, WsReader};
 
-const MAX_HTTP_CONNECTIONS: usize = 32;
+const MAX_HTTP_CONNECTIONS: usize = 64;
+/// A browser opens six. The tunnel is not limited by this: it brings everybody.
+const MAX_HTTP_EACH: usize = 12;
+/// How the tunnel tells who is on the other side.
+const FORWARDED_ADDRESS: &str = "cf-connecting-ip";
+const MAX_HOST: usize = 255;
 const MAX_HTTP_HEAD: usize = 8 * 1024;
 const MAX_STATIC_BYTES: u64 = 4 * 1024 * 1024;
 const MAX_PACK_BYTES: u64 = 16 * 1024 * 1024;
@@ -41,11 +48,11 @@ enum StaticSource {
 pub(crate) async fn accept_loop(
     endpoint: WebEndpoint,
     next_link: Arc<AtomicU64>,
-    game_slots: Arc<Semaphore>,
+    guests: Arc<Queue>,
     inbox: mpsc::Sender<Inbound>,
     mut shutdown: watch::Receiver<bool>,
 ) {
-    let http_slots = Arc::new(Semaphore::new(MAX_HTTP_CONNECTIONS));
+    let http_slots = Queue::new(MAX_HTTP_CONNECTIONS, MAX_HTTP_EACH);
     let source = endpoint.dir.and_then(load_static_source).map(Arc::new);
     let mut connections = JoinSet::new();
 
@@ -58,21 +65,23 @@ pub(crate) async fn accept_loop(
             }
             accepted = endpoint.listener.accept() => match accepted {
                 Ok((stream, peer)) => {
-                    let Ok(http_permit) = http_slots.clone().try_acquire_owned() else {
-                        tracing::warn!(%peer, "too many http connections");
+                    let local = stream.local_addr().map_or(peer.ip(), |it| it.ip());
+                    let place = Source::of(peer.ip(), local, None);
+                    let Some(waiting) = http_slots.enter(place) else {
+                        tracing::warn!("too many http connections");
                         continue;
                     };
                     let source = source.clone();
                     let next_link = next_link.clone();
-                    let game_slots = game_slots.clone();
+                    let guests = guests.clone();
                     let inbox = inbox.clone();
                     connections.spawn(handle_client(
                         stream,
-                        peer,
-                        http_permit,
+                        peer.ip(),
+                        waiting,
                         source,
                         next_link,
-                        game_slots,
+                        guests,
                         inbox,
                     ));
                 }
@@ -95,49 +104,73 @@ struct HttpHead {
     leftover: Vec<u8>,
 }
 
+/// Answers one request and closes the connection.
+struct Reply {
+    stream: TcpStream,
+    /// Where the page may connect to, besides itself.
+    host: String,
+    is_head: bool,
+}
+
 async fn handle_client(
     mut stream: TcpStream,
-    peer: std::net::SocketAddr,
-    http_permit: OwnedSemaphorePermit,
+    peer: IpAddr,
+    waiting: Ticket,
     source: Option<Arc<StaticSource>>,
     next_link: Arc<AtomicU64>,
-    game_slots: Arc<Semaphore>,
+    guests: Arc<Queue>,
     inbox: mpsc::Sender<Inbound>,
 ) {
-    let head = match read_http_head(&mut stream).await {
+    // The whole head has this time, or a byte now and then would hold the place forever.
+    let head = timeout(HTTP_HEADER_TIMEOUT, read_http_head(&mut stream)).await;
+    let head = match head.unwrap_or(Err("408 Request Timeout")) {
         Ok(Some(head)) => head,
         Ok(None) => return,
         Err(status) => {
-            let _ = send_text(&mut stream, status, "text/plain; charset=utf-8", "", false).await;
+            let reply = Reply {
+                stream,
+                host: String::new(),
+                is_head: false,
+            };
+            reply.text(status, "").await;
             return;
         }
+    };
+    let host = head
+        .headers
+        .get("host")
+        .filter(|host| is_plain_host(host))
+        .cloned()
+        .unwrap_or_default();
+    let mut reply = Reply {
+        stream,
+        host,
+        is_head: head.method == "HEAD",
     };
 
     if head.method == "GET" && head.path == "/ws" {
         let Some(accept) = websocket_accept(&head.headers) else {
-            let _ = send_text(
-                &mut stream,
-                "400 Bad Request",
-                "text/plain; charset=utf-8",
-                "Requisicao WebSocket invalida.",
-                false,
-            )
-            .await;
+            reply
+                .text("400 Bad Request", "Requisicao WebSocket invalida.")
+                .await;
             return;
         };
-        let Ok(game_permit) = game_slots.try_acquire_owned() else {
-            tracing::warn!(%peer, "too many game connections");
-            let _ = send_text(
-                &mut stream,
-                "503 Service Unavailable",
-                "text/plain; charset=utf-8",
-                "Sala cheia de conexoes.",
-                false,
-            )
-            .await;
+        if !is_same_origin(&head.headers) {
+            tracing::warn!("websocket asked by another site");
+            reply.text("403 Forbidden", "Origem nao permitida.").await;
+            return;
+        }
+        let local = reply.stream.local_addr().map_or(peer, |it| it.ip());
+        let forwarded = head.headers.get(FORWARDED_ADDRESS).map(String::as_str);
+        let origin = Source::of(peer, local, forwarded);
+        let Some(guest) = Guest::arrive(&guests, origin) else {
+            tracing::warn!("too many game connections");
+            reply
+                .text("503 Service Unavailable", "Sala cheia de conexoes.")
+                .await;
             return;
         };
-        drop(http_permit);
+        drop(waiting);
         let handshake = format!(
             "HTTP/1.1 101 Switching Protocols\r\n\
              Upgrade: websocket\r\n\
@@ -146,8 +179,8 @@ async fn handle_client(
         );
         if !matches!(
             timeout(WRITE_TIMEOUT, async {
-                stream.write_all(handshake.as_bytes()).await?;
-                stream.flush().await
+                reply.stream.write_all(handshake.as_bytes()).await?;
+                reply.stream.flush().await
             })
             .await,
             Ok(Ok(()))
@@ -155,21 +188,15 @@ async fn handle_client(
             return;
         }
         let link = LinkId(next_link.fetch_add(1, Ordering::Relaxed));
-        tracing::info!(link = link.0, %peer, "websocket connection accepted");
-        ws_connection(stream, head.leftover, link, inbox, game_permit).await;
+        tracing::info!(link = link.0, "websocket connection accepted");
+        ws_connection(reply.stream, head.leftover, link, inbox, guest).await;
         return;
     }
 
-    let is_head = head.method == "HEAD";
-    if head.method != "GET" && !is_head {
-        let _ = send_text(
-            &mut stream,
-            "405 Method Not Allowed",
-            "text/plain; charset=utf-8",
-            "Metodo nao permitido.",
-            is_head,
-        )
-        .await;
+    if head.method != "GET" && !reply.is_head {
+        reply
+            .text("405 Method Not Allowed", "Metodo nao permitido.")
+            .await;
         return;
     }
 
@@ -180,29 +207,39 @@ async fn handle_client(
             "version": env!("CARGO_PKG_VERSION"),
         })
         .to_string();
-        let _ = send_response(
-            &mut stream,
-            "200 OK",
-            "application/json; charset=utf-8",
-            "no-store",
-            body.as_bytes(),
-            is_head,
-        )
-        .await;
+        let kind = "application/json; charset=utf-8";
+        reply
+            .send("200 OK", kind, "no-store", body.as_bytes())
+            .await;
         return;
     }
 
-    serve_static(&mut stream, source.as_deref(), &head.path, is_head).await;
+    serve_static(reply, source.as_deref(), &head.path).await;
+}
+
+/// The address goes back inside a header, so only what an address can have is accepted.
+fn is_plain_host(host: &str) -> bool {
+    let plain = |byte: u8| byte.is_ascii_alphanumeric() || b".-:[]".contains(&byte);
+    !host.is_empty() && host.len() <= MAX_HOST && host.bytes().all(plain)
+}
+
+/// Another site open in the browser of a player may not use the room. Programs that are not
+/// browsers do not say where they come from.
+fn is_same_origin(headers: &HashMap<String, String>) -> bool {
+    let Some(origin) = headers.get("origin") else {
+        return true;
+    };
+    let site = origin.split_once("://").map(|(_, site)| site);
+    let host = headers.get("host");
+    site.zip(host)
+        .is_some_and(|(site, host)| site.eq_ignore_ascii_case(host))
 }
 
 async fn read_http_head(stream: &mut TcpStream) -> Result<Option<HttpHead>, &'static str> {
     let mut buffer = Vec::with_capacity(1024);
     let mut chunk = [0u8; 1024];
     let end = loop {
-        let read = timeout(HTTP_HEADER_TIMEOUT, stream.read(&mut chunk))
-            .await
-            .map_err(|_| "408 Request Timeout")?;
-        let count = match read {
+        let count = match stream.read(&mut chunk).await {
             Ok(0) => return Ok(None),
             Ok(count) => count,
             Err(_) => return Ok(None),
@@ -273,7 +310,7 @@ async fn ws_connection(
     leftover: Vec<u8>,
     link: LinkId,
     inbox: mpsc::Sender<Inbound>,
-    _permit: OwnedSemaphorePermit,
+    guest: Arc<Guest>,
 ) {
     let _ = stream.set_nodelay(true);
     let (tcp_reader, mut writer) = stream.into_split();
@@ -283,7 +320,7 @@ async fn ws_connection(
     let (pong_tx, mut pong_rx) = mpsc::channel::<Vec<u8>>(PONG_QUEUE);
 
     let violation = tokio::select! {
-        result = ws_read_loop(&mut ws, link, outbox, pong_tx, &inbox) => result.err(),
+        result = ws_read_loop(&mut ws, link, &guest, outbox, pong_tx, &inbox) => result.err(),
         () = ws_write_loop(&mut writer, &mut queued, &mut pong_rx) => None,
     };
 
@@ -302,11 +339,13 @@ async fn ws_connection(
 async fn ws_read_loop<R: tokio::io::AsyncRead + Unpin>(
     ws: &mut WsReader<R>,
     link: LinkId,
+    guest: &Arc<Guest>,
     outbox: mpsc::Sender<Arc<str>>,
     pong_tx: mpsc::Sender<Vec<u8>>,
     inbox: &mpsc::Sender<Inbound>,
 ) -> Result<(), RoomError> {
-    let hello = wait_for_hello(ws, &pong_tx).await?;
+    let mut allowance = Allowance::new(MESSAGES_PER_SECOND, MESSAGE_BURST);
+    let hello = wait_for_hello(ws, &pong_tx, &mut allowance).await?;
     let Some(entry) = hello else {
         return Ok(());
     };
@@ -314,6 +353,7 @@ async fn ws_read_loop<R: tokio::io::AsyncRead + Unpin>(
     if inbox
         .send(Inbound::Enter {
             link,
+            guest: Arc::clone(guest),
             entry,
             outbox: Outbox::Ws(outbox),
         })
@@ -323,7 +363,6 @@ async fn ws_read_loop<R: tokio::io::AsyncRead + Unpin>(
         return Ok(());
     }
     let pong_json: Arc<str> = Arc::from(PONG_JSON);
-    let mut allowance = Allowance::new(MESSAGES_PER_SECOND, MESSAGE_BURST);
     loop {
         let Ok(next) = timeout(Duration::from_millis(IDLE_TIMEOUT_MS), ws.next()).await else {
             return Ok(());
@@ -335,6 +374,10 @@ async fn ws_read_loop<R: tokio::io::AsyncRead + Unpin>(
                 return Err(RoomError::MalformedMessage);
             }
         };
+        // Control frames cost as much as messages.
+        if !allowance.take() {
+            return Err(RoomError::RateLimited);
+        }
         match event {
             WsEvent::Ping(payload) => {
                 let _ = pong_tx.try_send(payload);
@@ -342,9 +385,6 @@ async fn ws_read_loop<R: tokio::io::AsyncRead + Unpin>(
             WsEvent::Pong => {}
             WsEvent::Close => return Ok(()),
             WsEvent::Text(text) => {
-                if !allowance.take() {
-                    return Err(RoomError::RateLimited);
-                }
                 let message: ClientMessage =
                     serde_json::from_str(&text).map_err(|_| RoomError::MalformedMessage)?;
                 match message {
@@ -372,6 +412,7 @@ async fn ws_read_loop<R: tokio::io::AsyncRead + Unpin>(
 async fn wait_for_hello<R: tokio::io::AsyncRead + Unpin>(
     ws: &mut WsReader<R>,
     pong_tx: &mpsc::Sender<Vec<u8>>,
+    allowance: &mut Allowance,
 ) -> Result<Option<sa_protocol::Entry>, RoomError> {
     let deadline = tokio::time::Instant::now() + HELLO_TIMEOUT;
     loop {
@@ -385,6 +426,10 @@ async fn wait_for_hello<R: tokio::io::AsyncRead + Unpin>(
                 return Err(RoomError::MalformedMessage);
             }
         };
+        // Control frames cost as much as messages.
+        if !allowance.take() {
+            return Err(RoomError::RateLimited);
+        }
         match event {
             WsEvent::Ping(payload) => {
                 let _ = pong_tx.try_send(payload);
@@ -440,99 +485,40 @@ async fn ws_write_loop(
     }
 }
 
-async fn serve_static(
-    stream: &mut TcpStream,
-    source: Option<&StaticSource>,
-    request_path: &str,
-    is_head: bool,
-) {
-    let Some(source) = source else {
-        let _ = send_text(
-            stream,
-            "404 Not Found",
-            "text/plain; charset=utf-8",
-            "Nao encontrado.",
-            is_head,
-        )
-        .await;
+async fn serve_static(reply: Reply, source: Option<&StaticSource>, request_path: &str) {
+    const NOT_FOUND: (&str, &str) = ("404 Not Found", "Nao encontrado.");
+    let (Some(source), Some((rel_path, content_type, cache_control))) =
+        (source, sanitize_static_path(request_path))
+    else {
+        reply.text(NOT_FOUND.0, NOT_FOUND.1).await;
         return;
     };
-
-    let Some((rel_path, content_type, cache_control)) = sanitize_static_path(request_path) else {
-        let _ = send_text(
-            stream,
-            "404 Not Found",
-            "text/plain; charset=utf-8",
-            "Nao encontrado.",
-            is_head,
-        )
-        .await;
-        return;
-    };
-
-    match source {
-        StaticSource::Pack(files) => match files.get(&rel_path) {
-            Some(bytes) => {
-                let _ = send_response(
-                    stream,
-                    "200 OK",
-                    content_type,
-                    cache_control,
-                    bytes,
-                    is_head,
-                )
-                .await;
-            }
-            None => {
-                let _ = send_text(
-                    stream,
-                    "404 Not Found",
-                    "text/plain; charset=utf-8",
-                    "Nao encontrado.",
-                    is_head,
-                )
-                .await;
-            }
-        },
+    let loaded;
+    let found = match source {
+        StaticSource::Pack(files) => files.get(&rel_path),
         StaticSource::Dir(root) => {
             let root = root.clone();
-            let rel_for_fs = rel_path.clone();
-            let loaded =
-                tokio::task::spawn_blocking(move || read_static_file(&root, &rel_for_fs)).await;
-            match loaded {
-                Ok(Ok(Some(bytes))) => {
-                    let _ = send_response(
-                        stream,
-                        "200 OK",
-                        content_type,
-                        cache_control,
-                        &bytes,
-                        is_head,
-                    )
-                    .await;
-                }
-                Ok(Ok(None)) => {
-                    let _ = send_text(
-                        stream,
-                        "404 Not Found",
-                        "text/plain; charset=utf-8",
-                        "Nao encontrado.",
-                        is_head,
-                    )
-                    .await;
-                }
-                Ok(Err(())) | Err(_) => {
-                    let _ = send_text(
-                        stream,
+            let reading = tokio::task::spawn_blocking(move || read_static_file(&root, &rel_path));
+            let Ok(Ok(file)) = reading.await else {
+                reply
+                    .text(
                         "503 Service Unavailable",
-                        "text/plain; charset=utf-8",
                         "Interface web indisponivel no momento.",
-                        is_head,
                     )
                     .await;
-                }
-            }
+                return;
+            };
+            loaded = file;
+            loaded.as_ref()
         }
+    };
+    match found {
+        Some(bytes) => {
+            reply
+                .send("200 OK", content_type, cache_control, bytes)
+                .await;
+        }
+        None => reply.text(NOT_FOUND.0, NOT_FOUND.1).await,
     }
 }
 
@@ -677,51 +663,56 @@ fn read_static_file(root: &Path, relative: &str) -> Result<Option<Vec<u8>>, ()> 
     std::fs::read(&canonical_target).map(Some).map_err(|_| ())
 }
 
-async fn send_text(
-    stream: &mut TcpStream,
-    status: &str,
-    content_type: &str,
-    body: &str,
-    is_head: bool,
-) -> std::io::Result<()> {
-    send_response(
-        stream,
-        status,
-        content_type,
-        "no-store",
-        body.as_bytes(),
-        is_head,
-    )
-    .await
+impl Reply {
+    async fn text(self, status: &str, body: &str) {
+        self.send(
+            status,
+            "text/plain; charset=utf-8",
+            "no-store",
+            body.as_bytes(),
+        )
+        .await;
+    }
+
+    async fn send(mut self, status: &str, content_type: &str, cache_control: &str, body: &[u8]) {
+        let header = format!(
+            "HTTP/1.1 {status}\r\n\
+             Content-Type: {content_type}\r\n\
+             Content-Length: {}\r\n\
+             Cache-Control: {cache_control}\r\n\
+             Content-Security-Policy: {}\r\n\
+             X-Content-Type-Options: nosniff\r\n\
+             X-Frame-Options: DENY\r\n\
+             Referrer-Policy: no-referrer\r\n\
+             Connection: close\r\n\r\n",
+            body.len(),
+            page_policy(&self.host),
+        );
+        let _ = timeout(WRITE_TIMEOUT, async {
+            self.stream.write_all(header.as_bytes()).await?;
+            if !self.is_head && !body.is_empty() {
+                self.stream.write_all(body).await?;
+            }
+            self.stream.flush().await
+        })
+        .await;
+        let _ = self.stream.shutdown().await;
+    }
 }
 
-async fn send_response(
-    stream: &mut TcpStream,
-    status: &str,
-    content_type: &str,
-    cache_control: &str,
-    body: &[u8],
-    is_head: bool,
-) -> std::io::Result<()> {
-    let header = format!(
-        "HTTP/1.1 {status}\r\n\
-         Content-Type: {content_type}\r\n\
-         Content-Length: {}\r\n\
-         Cache-Control: {cache_control}\r\n\
-         X-Content-Type-Options: nosniff\r\n\
-         Connection: close\r\n\r\n",
-        body.len()
-    );
-    let _ = timeout(WRITE_TIMEOUT, async {
-        stream.write_all(header.as_bytes()).await?;
-        if !is_head && !body.is_empty() {
-            stream.write_all(body).await?;
-        }
-        stream.flush().await
-    })
-    .await;
-    let _ = stream.shutdown().await;
-    Ok(())
+/// The page only uses what comes from this server. The WebSocket is named in full because not
+/// every Safari understands that `'self'` includes it.
+fn page_policy(host: &str) -> String {
+    let sockets = if host.is_empty() {
+        String::new()
+    } else {
+        format!(" ws://{host} wss://{host}")
+    };
+    format!(
+        "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; \
+         font-src 'self' data:; manifest-src 'self'; worker-src 'self'; \
+         connect-src 'self'{sockets}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    )
 }
 
 #[cfg(test)]

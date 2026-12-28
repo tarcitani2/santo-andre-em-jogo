@@ -756,3 +756,85 @@ fn managed_process_with_web_port_announces_and_shuts_down_cleanly() {
     };
     assert_eq!(status.code(), Some(0));
 }
+
+/// Asks for a WebSocket with extra headers and returns the first line of the answer.
+fn knock(addr: SocketAddr, extra: &str) -> (TcpStream, String) {
+    let mut stream = TcpStream::connect(addr).unwrap();
+    stream.set_read_timeout(Some(PATIENCE * 2)).unwrap();
+    let request = format!(
+        "GET /ws HTTP/1.1\r\nHost: {addr}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
+         Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n{extra}\r\n"
+    );
+    stream.write_all(request.as_bytes()).unwrap();
+    let mut answer = [0u8; 512];
+    let count = stream.read(&mut answer).unwrap();
+    let text = String::from_utf8_lossy(&answer[..count]);
+    let first = text.lines().next().unwrap_or_default().to_owned();
+    (stream, first)
+}
+
+#[test]
+fn another_site_cannot_use_the_room() {
+    let web = start_server(None).web;
+    for (origin, expected) in [
+        (format!("http://{web}"), "101"),
+        ("https://outro.example".into(), "403"),
+        ("null".into(), "403"),
+    ] {
+        let (_, answer) = knock(web, &format!("Origin: {origin}\r\n"));
+        assert!(answer.contains(expected), "{origin}: {answer}");
+    }
+}
+
+#[test]
+fn pages_only_talk_to_the_room() {
+    let web = start_server(None).web;
+    let ask = |host: &str| {
+        let request = format!("GET /api/health HTTP/1.1\r\nHost: {host}\r\n\r\n");
+        http_request(web, &request).0
+    };
+    let head = ask("sala.trycloudflare.com");
+    assert!(head.contains("wss://sala.trycloudflare.com;"), "{head}");
+    assert!(head.contains("frame-ancestors 'none'"), "{head}");
+    // What an address cannot have does not come back in the answer.
+    let head = ask("x; script-src *");
+    assert!(!head.contains("script-src *"), "{head}");
+}
+
+#[test]
+fn strangers_wait_without_blocking_the_others() {
+    let web = start_server(None).web;
+    let from = |ip: &str| knock(web, &format!("CF-Connecting-IP: {ip}\r\n"));
+    let mut crowd: Vec<_> = (0..8).map(|_| from("203.0.113.9")).collect();
+    assert!(crowd.iter().all(|(_, answer)| answer.contains("101")));
+    assert!(from("203.0.113.9").1.contains("503"));
+    let friend = from("203.0.113.10");
+    assert!(friend.1.contains("101"), "{}", friend.1);
+    crowd.push(friend);
+}
+
+#[test]
+fn a_slow_request_does_not_hold_its_place() {
+    let web = start_server(None).web;
+    let mut stream = TcpStream::connect(web).unwrap();
+    stream.write_all(b"GET / HTTP/1.1\r\nX: ").unwrap();
+    let started = Instant::now();
+    // Each byte comes well before the limit. The whole does not.
+    while started.elapsed() < Duration::from_secs(9) {
+        thread::sleep(Duration::from_millis(500));
+        if stream.write_all(b"a").is_err() {
+            break;
+        }
+    }
+    assert!(started.elapsed() < Duration::from_secs(8), "still open");
+}
+
+#[test]
+fn control_frames_count_as_messages() {
+    let web = start_server(None).web;
+    let (mut flood, _) = ws_join(web, "Rui");
+    for _ in 0..60 {
+        flood.send_raw_frame(true, 0x9, b"", true);
+    }
+    assert_eq!(flood.wait_farewell(), "rate_limited");
+}

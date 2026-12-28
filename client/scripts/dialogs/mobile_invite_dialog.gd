@@ -3,8 +3,9 @@ extends RefCounted
 ## Modal with offline QR Code and optional Cloudflare quick-tunnel controls for mobile players.
 ## The QR Code only changes to the internet link when the link really opens. See TunnelWatch.
 
-## What the host is told about the wait. Measured on 28/12/2026: from 3 to 11 minutes.
-const USUAL_WAIT := "de 3 a 15 minutos"
+## What the host is told about the wait. Measured on 28/12/2026: from 3 to 11 minutes, and two
+## links that did not open in 14.
+const USUAL_WAIT := "de 3 a 15 minutos, às vezes mais"
 ## From here on it is taking longer than it should.
 const LONG_WAIT_SECONDS := 20 * 60
 
@@ -47,7 +48,7 @@ static func open(on: Node, client: GameClient, room: Dictionary) -> Modal:
 	columns.add_child(right)
 
 	var watch := TunnelWatch.of(client)
-	var state := {"active_url": "", "downloading": false, "tool": null}
+	var state := {"active_url": ""}
 
 	var tell_wait := func() -> void:
 		var waited := watch.waited_seconds()
@@ -75,6 +76,8 @@ static func open(on: Node, client: GameClient, room: Dictionary) -> Modal:
 			hint.text = ""
 			return
 
+		bar.visible = watch.download >= 0.0
+		bar.value = watch.download * 100.0
 		var is_waiting := not pub_url.is_empty() and not watch.is_open
 		if is_waiting:
 			pub_url = ""
@@ -99,10 +102,12 @@ static func open(on: Node, client: GameClient, room: Dictionary) -> Modal:
 			tunnel_btn.tone = SolidKey.Tone.PAPER
 			tunnel_btn.disabled = false
 			hint.text = "Enquanto isso, este QR Code vale para quem está na sua Wi-Fi. Pode fechar esta janela: a espera continua."
-		elif state["downloading"]:
+		elif watch.download >= 0.0:
 			status.text = "Baixando cloudflared (única vez)..."
 			warning.text = ""
-			tunnel_btn.disabled = true
+			tunnel_btn.word = "Cancelar"
+			tunnel_btn.tone = SolidKey.Tone.PAPER
+			tunnel_btn.disabled = false
 			hint.text = "Conferindo SHA-256 antes de iniciar o túnel."
 		elif is_running:
 			status.text = "Pedindo o link da internet..."
@@ -128,52 +133,19 @@ static func open(on: Node, client: GameClient, room: Dictionary) -> Modal:
 	)
 
 	tunnel_btn.pressed.connect(func() -> void:
-		if client.is_tunnel_running():
+		if watch.download >= 0.0:
+			watch.stop()
+		elif client.is_tunnel_running():
 			client.stop_mobile_tunnel()
-			refresh.call()
-			return
-		var existing := TunnelTool.find()
-		if not existing.is_empty():
-			client.start_mobile_tunnel(existing)
-			refresh.call()
-			return
-		state["downloading"] = true
-		bar.value = 0.0
-		bar.visible = true
-		var tool := TunnelTool.new()
-		state["tool"] = tool
-		modal.add_child(tool)
-		tool.progressed.connect(func(share: float) -> void: bar.value = share * 100.0)
-		tool.finished.connect(func(path: String) -> void:
-			state["downloading"] = false
-			bar.visible = false
-			tool.queue_free()
-			state["tool"] = null
-			client.start_mobile_tunnel(path)
-			refresh.call()
-		)
-		tool.failed.connect(func(code: String) -> void:
-			state["downloading"] = false
-			bar.visible = false
-			tool.queue_free()
-			state["tool"] = null
-			status.text = Messages.of(code)
-			tunnel_btn.disabled = false
-		)
-		tool.download()
-		refresh.call()
+		else:
+			watch.begin()
 	)
 
-	var on_ready := func(_url: String) -> void: refresh.call()
 	var on_failed := func(code: String) -> void:
 		refresh.call()
 		status.text = Messages.of(code)
-	var on_changed := func() -> void: refresh.call()
-
-	client.tunnel_ready.connect(on_ready)
-	client.tunnel_failed.connect(on_failed)
-	client.tunnel_stopped.connect(on_changed)
-	watch.opened.connect(on_changed)
+	watch.changed.connect(refresh)
+	watch.failed.connect(on_failed)
 	var clock := Timer.new()
 	clock.timeout.connect(func() -> void:
 		if not watch.url.is_empty() and not watch.is_open:
@@ -181,14 +153,8 @@ static func open(on: Node, client: GameClient, room: Dictionary) -> Modal:
 	modal.add_child(clock)
 	clock.start(1.0)
 	modal.tree_exiting.connect(func() -> void:
-		if client.tunnel_ready.is_connected(on_ready):
-			client.tunnel_ready.disconnect(on_ready)
-		if client.tunnel_failed.is_connected(on_failed):
-			client.tunnel_failed.disconnect(on_failed)
-		if client.tunnel_stopped.is_connected(on_changed):
-			client.tunnel_stopped.disconnect(on_changed)
-		if watch.opened.is_connected(on_changed):
-			watch.opened.disconnect(on_changed)
+		watch.changed.disconnect(refresh)
+		watch.failed.disconnect(on_failed)
 	)
 
 	refresh.call()

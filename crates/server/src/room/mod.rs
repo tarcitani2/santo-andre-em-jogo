@@ -36,6 +36,8 @@ pub enum Output {
     Send(LinkId, Box<ServerMessage>),
     /// Deliver what is queued for this link, explain why if there is a reason, then close it.
     Hangup(LinkId, Option<RoomError>),
+    /// The host does not want this person here.
+    Expelled(PlayerId),
     /// The room is over for everyone.
     Shutdown,
 }
@@ -72,6 +74,18 @@ impl Room {
             bots: None,
             output: VecDeque::new(),
         }
+    }
+
+    #[must_use]
+    pub const fn is_in_match(&self) -> bool {
+        self.play.is_some()
+    }
+
+    /// Whether this person is connected now.
+    #[must_use]
+    pub fn is_here(&self, id: PlayerId) -> bool {
+        let mut seats = self.seats.iter();
+        seats.any(|seat| seat.id == id && seat.link.is_some())
     }
 
     /// Next instruction for the network layer.

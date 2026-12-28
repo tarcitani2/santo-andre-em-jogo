@@ -1,3 +1,4 @@
+use std::net::{IpAddr, Ipv4Addr, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -122,6 +123,13 @@ impl GameClient {
         let day = serde_json::from_value(today()).ok();
         let code = day.and_then(sa_protocol::season_of).unwrap_or_default();
         GString::from(code.as_str())
+    }
+
+    /// Address of this computer in the network that reaches the internet, or nothing. Virtual
+    /// networks, such as the ones of a virtual machine, never are that one.
+    #[func]
+    fn internet_ip() -> GString {
+        GString::from(&internet_ip().map(|ip| ip.to_string()).unwrap_or_default())
     }
 
     /// Exact amount, such as `R$ 1.250.000,00`.
@@ -532,6 +540,13 @@ fn today() -> serde_json::Value {
     let date = Time::singleton().get_date_dict_from_system();
     let field = |name: &str| date.get(name).and_then(|it| it.try_to::<i64>().ok());
     serde_json::json!({ "year": field("year"), "month": field("month"), "day": field("day") })
+}
+
+/// Windows only chooses the way out here: connecting a UDP socket sends nothing to anybody.
+fn internet_ip() -> std::io::Result<IpAddr> {
+    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))?;
+    socket.connect((Ipv4Addr::new(1, 1, 1, 1), 53))?;
+    Ok(socket.local_addr()?.ip())
 }
 
 fn random_token() -> Result<String, getrandom::Error> {

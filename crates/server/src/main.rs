@@ -101,7 +101,12 @@ fn announce(address: &str, web_address: Option<&str>) -> io::Result<()> {
     };
     writeln!(stdout, "{payload}")?;
     stdout.flush()?;
-    tracing::info!(address, web_address, "listening");
+    let port = |address: &str| address.rsplit(':').next().map(str::to_owned);
+    tracing::info!(
+        port = port(address),
+        web_port = web_address.and_then(port),
+        "listening"
+    );
     Ok(())
 }
 

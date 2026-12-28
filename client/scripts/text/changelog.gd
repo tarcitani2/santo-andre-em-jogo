@@ -17,6 +17,19 @@ const SIGNATURE := "Os desenvolvedores"
 ## `note` is the word of who makes the game, and the versions before the 0.6.0 have none.
 const ENTRIES: Array[Dictionary] = [
 	{
+		"version": "0.7.1",
+		"date": "28/12/2026",
+		"title": "Porta mais bem guardada",
+		"note": "Fala, turma! Essa é de segurança, então atualizem, principalmente quem abre a sala. Chutar senha ficou muito lento, estranho não tranca mais a entrada fácil e quem foi expulso espera 10 minutos para voltar. O jogo também escolhe a rede certa sozinho e já pode gerar o link da internet quando a sala abre. Esse link é gratuito, da Cloudflare, e anda demorando: às vezes passa de 15 minutos. O celular segue em beta. Achou problema, manda o print!",
+		"changes": [
+			[&"better", "Senha protegida", "Depois de 5 senhas erradas, só dá para tentar de novo a cada meio minuto. Prefira senhas compridas."],
+			[&"better", "Entrada livre", "Quem não tem a senha não ocupa mais o lugar de quem quer entrar, nem gasta as vagas da partida."],
+			[&"rule", "Expulso espera", "Quem o anfitrião tira da sala só volta depois de 10 minutos, mesmo com outro nome."],
+			[&"new", "Link já ao abrir", "Ao abrir a sala, escolha Já ao abrir em Link da internet. Ele vai sendo gerado enquanto a turma chega."],
+			[&"fixed", "Rede certa", "O jogo escolhe sozinho a rede que tem internet, e não mais a primeira da lista."],
+		],
+	},
+	{
 		"version": "0.7.0",
 		"date": "28/12/2026",
 		"title": "Agora no celular (beta)",

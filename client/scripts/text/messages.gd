@@ -20,6 +20,7 @@ const BY_CODE: Dictionary[String, String] = {
 	# Room
 	"incompatible_protocol": "Versões diferentes do jogo. Todos precisam atualizar para a mesma versão.",
 	"wrong_password": "Senha incorreta.",
+	"too_many_attempts": "Muitas senhas erradas. Espere meio minuto e tente de novo.",
 	"room_full": "A sala está lotada.",
 	"match_in_progress": "A partida já está no fim ou sem vaga. Espere a próxima.",
 	"invalid_name": "Use um nome de 1 a 16 letras, números, espaços ou _ - .",

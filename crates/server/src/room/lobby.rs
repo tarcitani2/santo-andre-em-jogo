@@ -192,6 +192,7 @@ impl Room {
             return Err(RoomError::CannotKick);
         }
         tracing::info!(player = target.0, "kicked by the host");
+        self.output.push_back(Output::Expelled(target));
         self.take_out(target, Some(RoomError::Kicked), now);
         Ok(())
     }

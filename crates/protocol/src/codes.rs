@@ -7,6 +7,7 @@ sa_domain::error_codes! {
     pub enum RoomError {
         IncompatibleProtocol => "incompatible_protocol",
         WrongPassword => "wrong_password",
+        TooManyAttempts => "too_many_attempts",
         RoomFull => "room_full",
         MatchInProgress => "match_in_progress",
         InvalidName => "invalid_name",

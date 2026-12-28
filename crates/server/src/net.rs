@@ -15,16 +15,20 @@ use sa_protocol::{
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::{OwnedSemaphorePermit, Semaphore, mpsc, watch};
+use tokio::sync::{mpsc, watch};
 use tokio::task::JoinSet;
 use tokio::time::{Instant, sleep, sleep_until, timeout};
 
 use crate::config::ServerConfig;
 use crate::discovery::{Beacon, next_query};
+use crate::door::{Door, Guest, Queue, Source};
 use crate::room::{LinkId, Output, Room, WallMs};
 use crate::web;
 
-pub(crate) const MAX_CONNECTIONS: usize = 16;
+/// Connections that did not get a seat yet, in all and from the same place. Whoever has a seat
+/// does not count: the room already limits them.
+const MAX_GUESTS: usize = 64;
+const MAX_GUESTS_EACH: usize = 8;
 /// Messages waiting for one client. A client that falls further behind is disconnected.
 pub(crate) const OUTBOX_MESSAGES: usize = 64;
 const INBOX_MESSAGES: usize = 256;
@@ -50,6 +54,7 @@ pub(crate) enum Outbox {
 pub(crate) enum Inbound {
     Enter {
         link: LinkId,
+        guest: Arc<Guest>,
         entry: Entry,
         outbox: Outbox,
     },
@@ -108,14 +113,14 @@ pub async fn serve_with_web(
     let mut links = Links::default();
     let mut connections = JoinSet::new();
     let next_link = Arc::new(AtomicU64::new(1));
-    let game_slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+    let guests = Queue::new(MAX_GUESTS, MAX_GUESTS_EACH);
     let port = listener.local_addr().map_or(0, |address| address.port());
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
     let web_task = web.map(|endpoint| {
         tokio::spawn(web::accept_loop(
             endpoint,
             next_link.clone(),
-            game_slots.clone(),
+            guests.clone(),
             inbox_sender.clone(),
             shutdown_rx,
         ))
@@ -130,13 +135,15 @@ pub async fn serve_with_web(
             () = &mut stop => break,
             accepted = listener.accept() => match accepted {
                 Ok((stream, peer)) => {
-                    let Ok(permit) = game_slots.clone().try_acquire_owned() else {
-                        tracing::warn!(%peer, "too many connections");
+                    let local = stream.local_addr().map_or(peer.ip(), |it| it.ip());
+                    let source = Source::of(peer.ip(), local, None);
+                    let Some(guest) = Guest::arrive(&guests, source) else {
+                        tracing::warn!("too many connections");
                         continue;
                     };
                     let link = LinkId(next_link.fetch_add(1, Ordering::Relaxed));
-                    tracing::info!(link = link.0, %peer, "connection accepted");
-                    connections.spawn(connection(stream, link, inbox_sender.clone(), permit));
+                    tracing::info!(link = link.0, "connection accepted");
+                    connections.spawn(connection(stream, link, inbox_sender.clone(), guest));
                 }
                 Err(error) => {
                     tracing::warn!(%error, "accept failed");
@@ -170,18 +177,23 @@ pub async fn serve_with_web(
 }
 
 #[derive(Default)]
-struct Links(HashMap<LinkId, Outbox>);
+struct Links {
+    open: HashMap<LinkId, Outbox>,
+    door: Door,
+}
 
 impl Links {
     fn dispatch(&mut self, room: &mut Room, inbound: Inbound, now: WallMs) {
+        self.door.follow(room);
         match inbound {
             Inbound::Enter {
                 link,
+                guest,
                 entry,
                 outbox,
             } => {
-                self.0.insert(link, outbox);
-                match room.enter(link, entry, now) {
+                self.open.insert(link, outbox);
+                match self.door.enter(room, &guest, link, entry, now) {
                     Ok(player) => tracing::info!(link = link.0, player = player.0, "seated"),
                     Err(error) => {
                         tracing::info!(link = link.0, %error, "entry refused");
@@ -192,7 +204,7 @@ impl Links {
             Inbound::Command { link, seq, command } => room.command(link, seq, command, now),
             Inbound::Gone { link } => {
                 tracing::info!(link = link.0, "connection ended");
-                self.0.remove(&link);
+                self.open.remove(&link);
                 room.disconnected(link, now);
             }
         }
@@ -204,11 +216,12 @@ impl Links {
                 Output::Send(link, message) => {
                     if !self.send(link, &message) {
                         tracing::warn!(link = link.0, "client too slow, disconnecting");
-                        self.0.remove(&link);
+                        self.open.remove(&link);
                         room.disconnected(link, now);
                     }
                 }
                 Output::Hangup(link, reason) => self.hang_up(link, reason),
+                Output::Expelled(player) => self.door.expel(player, now),
                 Output::Shutdown => return std::ops::ControlFlow::Break(()),
             }
         }
@@ -217,7 +230,7 @@ impl Links {
 
     /// Returns false when the client cannot keep up. Unknown links are already closing.
     fn send(&self, link: LinkId, message: &ServerMessage) -> bool {
-        let Some(outbox) = self.0.get(&link) else {
+        let Some(outbox) = self.open.get(&link) else {
             return true;
         };
         match outbox {
@@ -249,11 +262,11 @@ impl Links {
         if let Some(reason) = reason {
             self.send(link, &farewell(reason));
         }
-        self.0.remove(&link);
+        self.open.remove(&link);
     }
 
     fn close_all(&mut self, reason: RoomError) {
-        for link in self.0.keys().copied().collect::<Vec<_>>() {
+        for link in self.open.keys().copied().collect::<Vec<_>>() {
             self.hang_up(link, Some(reason));
         }
     }
@@ -270,13 +283,13 @@ async fn connection(
     stream: TcpStream,
     link: LinkId,
     inbox: mpsc::Sender<Inbound>,
-    _permit: OwnedSemaphorePermit,
+    guest: Arc<Guest>,
 ) {
     let _ = stream.set_nodelay(true);
     let (mut reader, mut writer) = stream.into_split();
     let (outbox, mut queued) = mpsc::channel(OUTBOX_MESSAGES);
     let violation = tokio::select! {
-        result = read_loop(&mut reader, link, outbox, &inbox) => result.err(),
+        result = read_loop(&mut reader, link, &guest, outbox, &inbox) => result.err(),
         () = write_loop(&mut writer, &mut queued) => None,
     };
     let _ = inbox.send(Inbound::Gone { link }).await;
@@ -299,6 +312,7 @@ async fn connection(
 async fn read_loop(
     reader: &mut OwnedReadHalf,
     link: LinkId,
+    guest: &Arc<Guest>,
     outbox: mpsc::Sender<Frame>,
     inbox: &mpsc::Sender<Inbound>,
 ) -> Result<(), RoomError> {
@@ -319,6 +333,7 @@ async fn read_loop(
     if inbox
         .send(Inbound::Enter {
             link,
+            guest: Arc::clone(guest),
             entry,
             outbox: Outbox::Tcp(outbox),
         })

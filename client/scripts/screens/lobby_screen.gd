@@ -38,6 +38,8 @@ var _title: Banner
 var _title_text := ""
 var _leave := SolidKey.create("", "exit", leave_requested.emit, SolidKey.Tone.PAPER)
 var _invitation: CardBox
+## Opens the invitation for phones, and tells how the internet link is going.
+var _mobile: SolidKey
 var _status: Label
 
 @onready var _cast: HBoxContainer = %Cast
@@ -67,6 +69,11 @@ func _ready() -> void:
 func setup(client: GameClient) -> void:
 	_client = client
 	orders = Orders.new(client)
+	var watch := TunnelWatch.of(client)
+	watch.changed.connect(_tell_link)
+	watch.failed.connect(func(code: String) -> void:
+		if visible:
+			show_status(Messages.of(code)))
 
 
 func set_address(address: String) -> void:
@@ -169,11 +176,12 @@ func _show_invitation(room: Dictionary) -> void:
 		_invitation.body.add_child(NoteBox.create("Sala %s" % secret, _address, "network"))
 		var copy := SolidKey.create("Copiar endereço", "layers", _copy_address, SolidKey.Tone.PAPER)
 		copy.custom_minimum_size.y = 46.0
-		var mobile := SolidKey.create("Celular / QR Code", "network", _open_mobile_invite, SolidKey.Tone.GOLD)
-		mobile.custom_minimum_size.y = 46.0
-		mobile.size_flags_vertical = SIZE_EXPAND | SIZE_SHRINK_END
+		_mobile = SolidKey.create("Celular / QR Code", "network", _open_mobile_invite, SolidKey.Tone.GOLD)
+		_mobile.custom_minimum_size.y = 46.0
+		_mobile.size_flags_vertical = SIZE_EXPAND | SIZE_SHRINK_END
 		_invitation.body.add_child(copy)
-		_invitation.body.add_child(mobile)
+		_invitation.body.add_child(_mobile)
+		_tell_link()
 	else:
 		_invitation.body.add_child(NoteBox.create("Sala %s, aberta por" % secret, _data.player_name(room["host"]) if room["host"] != null else "Ninguém", "crown"))
 		_invitation.write("Quando a mesa encher, marque que está pronto.")
@@ -232,6 +240,18 @@ func _show_goals(goals: Dictionary, can_choose: bool) -> void:
 
 func _select(choice: OptionButton, value: Variant, unit: int) -> void:
 	choice.select(choice.get_item_index(0 if value == null else int(value) / unit))
+
+
+func _tell_link() -> void:
+	if not is_instance_valid(_mobile):
+		return
+	var watch := TunnelWatch.of(_client)
+	if watch.is_open:
+		_mobile.word = "Celular: link pronto"
+	elif watch.download >= 0.0 or _client.is_tunnel_running():
+		_mobile.word = "Celular: abrindo link…"
+	else:
+		_mobile.word = "Celular / QR Code"
 
 
 func _copy_address() -> void:

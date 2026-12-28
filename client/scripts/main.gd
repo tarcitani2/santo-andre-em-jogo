@@ -16,6 +16,8 @@ const RETRY_CODES: Array[String] = ["connection_lost", "unreachable"]
 var data := MatchData.new()
 
 var _reconnecting: bool = false
+## The room that is opening asks for its internet link by itself.
+var _wants_link := false
 ## Confirmation on the screen, if any.
 var question: Modal
 ## Only in debug builds, or after the clicks in the credits.
@@ -74,6 +76,7 @@ func _ready() -> void:
 	_build_overlay()
 
 	client.hosting.connect(lobby.set_address)
+	client.hosting_web.connect(_on_web_ready)
 	client.rooms_found.connect(menu.show_rooms)
 	client.welcomed.connect(_on_welcomed)
 	client.room_changed.connect(_on_room_changed)
@@ -203,8 +206,16 @@ func _put_on_screen(screen: Control) -> void:
 	Music.play({menu: Music.MENU, lobby: Music.LOBBY, match_screen: Music.MATCH}[screen])
 
 
-func _host(player: String, room: String, ip: String, port: int, max_players: int, password: String) -> void:
+func _host(player: String, room: String, ip: String, port: int, max_players: int, password: String, wants_link: bool) -> void:
+	_wants_link = wants_link
 	client.host_room(player, room, ip, port, max_players, password, Preferences.character)
+
+
+## The link takes minutes to exist, so it is asked for while the others arrive.
+func _on_web_ready(_url: String) -> void:
+	if _wants_link:
+		_wants_link = false
+		TunnelWatch.of(client).begin()
 
 
 func _join(address: String, player: String, password: String) -> void:
@@ -331,6 +342,8 @@ func _leave() -> void:
 
 
 func _go_to_menu(reason: String) -> void:
+	_wants_link = false
+	TunnelWatch.of(client).stop()
 	if dev != null:
 		dev.forget_room()
 	data = MatchData.new()

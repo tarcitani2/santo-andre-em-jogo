@@ -5,7 +5,7 @@ extends Control
 ## the list of what there is to do, written in `_build_verbs`. Creating or entering a room opens
 ## HostForm or JoinForm over the city, never another screen.
 
-signal host_requested(player: String, room: String, ip: String, port: int, max_players: int, password: String)
+signal host_requested(player: String, room: String, ip: String, port: int, max_players: int, password: String, wants_link: bool)
 signal join_requested(address: String, player: String, password: String)
 signal search_requested
 signal character_requested
