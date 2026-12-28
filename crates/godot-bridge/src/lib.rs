@@ -4,6 +4,8 @@
 mod convert;
 mod game_client;
 mod hosted_server;
+mod qr;
+mod tunnel;
 
 /// The only `unsafe` of the project: godot-rust requires it to register the entry point.
 mod entry {

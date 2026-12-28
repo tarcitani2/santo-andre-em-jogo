@@ -1,6 +1,7 @@
 //! `santo-andre-server`: started by the host's game (`--managed`) or by hand for testing.
 
 use std::io::{self, BufRead, Write};
+use std::path::PathBuf;
 use std::process::ExitCode;
 use std::thread;
 
@@ -8,7 +9,7 @@ use sa_gameplay::Content;
 use sa_protocol::DISCOVERY_PORT;
 use sa_server::config::ServerConfig;
 use sa_server::discovery::Beacon;
-use sa_server::net;
+use sa_server::net::{self, WebEndpoint};
 use sa_server::room::{Entropy, Room};
 use tokio::sync::oneshot;
 use tracing_subscriber::EnvFilter;
@@ -19,6 +20,8 @@ Uso: santo-andre-server [opções]
                        encerra quando ela fechar; é assim que o jogo o inicia
   --bind <ip>          endereço de escuta (padrão 127.0.0.1)
   --port <porta>       porta TCP (padrão 40240; se ocupada, usa outra livre)
+  --web-port <porta>   porta HTTP/WebSocket opcional (desativada por padrão)
+  --web-dir <pasta>    pasta dos arquivos estáticos da interface web
   --room-name <nome>   nome da sala
   --max-players <2-8>  lotação
 A senha opcional vem da variável SANTO_ANDRE_PASSWORD.
@@ -60,27 +63,45 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .build()?
         .block_on(async {
             let listener = net::bind(&config).await?;
-            announce(&listener.local_addr()?.to_string())?;
+            let web_endpoint = match config.web_port {
+                Some(web_port) => {
+                    let web_listener = net::bind_port(config.bind, web_port).await?;
+                    Some(WebEndpoint {
+                        listener: web_listener,
+                        dir: config.web_dir.clone(),
+                    })
+                }
+                None => None,
+            };
+            let web_address = web_endpoint
+                .as_ref()
+                .map(|endpoint| endpoint.listener.local_addr().map(|addr| addr.to_string()))
+                .transpose()?;
+            announce(&listener.local_addr()?.to_string(), web_address.as_deref())?;
             let beacon = if config.dev {
                 None
             } else {
                 Beacon::bind(config.bind, DISCOVERY_PORT).await
             };
-            net::serve(listener, beacon, room, stop_signal(parent)).await;
+            net::serve_with_web(listener, web_endpoint, beacon, room, stop_signal(parent)).await;
             Ok(())
         })
 }
 
-/// Tells the parent process, on standard output, which address is really in use.
-fn announce(address: &str) -> io::Result<()> {
+/// Tells the parent process, on standard output, which addresses are really in use.
+fn announce(address: &str, web_address: Option<&str>) -> io::Result<()> {
     let mut stdout = io::stdout().lock();
-    writeln!(
-        stdout,
-        "{}",
-        serde_json::json!({ "event": "listening", "address": address })
-    )?;
+    let payload = match web_address {
+        Some(web) => serde_json::json!({
+            "event": "listening",
+            "address": address,
+            "web_address": web,
+        }),
+        None => serde_json::json!({ "event": "listening", "address": address }),
+    };
+    writeln!(stdout, "{payload}")?;
     stdout.flush()?;
-    tracing::info!(address, "listening");
+    tracing::info!(address, web_address, "listening");
     Ok(())
 }
 
@@ -131,6 +152,8 @@ fn parse_args(args: &[String]) -> Result<ServerConfig, String> {
         match flag.as_str() {
             "--bind" => config.bind = value.parse().map_err(|_| invalid(()))?,
             "--port" => config.port = value.parse().map_err(|_| invalid(()))?,
+            "--web-port" => config.web_port = Some(value.parse().map_err(|_| invalid(()))?),
+            "--web-dir" => config.web_dir = Some(PathBuf::from(value)),
             "--max-players" => config.max_players = value.parse().map_err(|_| invalid(()))?,
             "--room-name" => config.room_name.clone_from(value),
             _ => return Err(format!("unknown option {flag}\n{USAGE}")),

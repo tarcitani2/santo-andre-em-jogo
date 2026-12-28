@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use godot::classes::Time;
@@ -8,6 +8,10 @@ use sa_protocol::{Entry, Money, RoomCommand, ServerMessage};
 
 use crate::convert::{from_dictionary, to_array, to_dictionary};
 use crate::hosted_server::{HostedServer, Startup};
+use crate::qr;
+use crate::tunnel::{TunnelProcess, TunnelState};
+
+const DEFAULT_WEB_PORT: u16 = 40_241;
 
 /// The game's only door to the server. Methods send intentions; answers arrive as signals.
 #[derive(GodotClass)]
@@ -19,9 +23,16 @@ pub struct GameClient {
     /// Absolute path of the hosted server's log file.
     #[var]
     server_log_path: GString,
+    /// Absolute path of the static `web/` directory for mobile clients.
+    #[var]
+    web_dir_path: GString,
     connection: Option<Connection>,
     session: Option<Session>,
     hosted: Option<HostedServer>,
+    hosted_is_dev: bool,
+    web_address: Option<String>,
+    tunnel: Option<TunnelProcess>,
+    tunnel_url: Option<String>,
     search: Option<Search>,
     /// Entry of the host, kept until the server reports its address.
     host_entry: Option<Entry>,
@@ -41,6 +52,7 @@ struct Session {
 impl INode for GameClient {
     fn process(&mut self, _delta: f64) {
         self.poll_server();
+        self.poll_tunnel();
         self.poll_search();
         // A handler may close or replace the connection, so it is looked up every time.
         while let Some(event) = self.connection.as_mut().and_then(Connection::poll) {
@@ -49,6 +61,7 @@ impl INode for GameClient {
     }
 
     fn exit_tree(&mut self) {
+        self.stop_tunnel_internal();
         // The seat cannot be taken back after closing the game, so nobody should wait for it.
         if let Some(connection) = self.connection.take()
             && self.hosted.is_none()
@@ -69,6 +82,15 @@ impl GameClient {
     /// The hosted server is listening at `address`.
     #[signal]
     fn hosting(address: GString);
+    /// The hosted server is serving the mobile PWA at `lan_url`.
+    #[signal]
+    fn hosting_web(lan_url: GString);
+    #[signal]
+    fn tunnel_ready(public_url: GString);
+    #[signal]
+    fn tunnel_failed(code: GString);
+    #[signal]
+    fn tunnel_stopped();
     #[signal]
     fn welcomed(me: i64, room: VarDictionary);
     #[signal]
@@ -128,7 +150,7 @@ impl GameClient {
         password: GString,
         character: i64,
     ) {
-        let config = serde_json::json!({
+        let mut config = serde_json::json!({
             "bind": bind_ip.to_string(),
             "port": port,
             "room_name": room_name.to_string(),
@@ -136,6 +158,12 @@ impl GameClient {
             "password": password.to_string(),
             "today": today(),
         });
+        let web_dir = self.web_dir_path.to_string();
+        if !web_dir.is_empty() && Path::new(&web_dir).exists() {
+            config["web_port"] = DEFAULT_WEB_PORT.into();
+            config["web_dir"] = web_dir.into();
+        }
+        self.hosted_is_dev = false;
         self.start_server(config, &player_name, character);
     }
 
@@ -148,6 +176,7 @@ impl GameClient {
             "room_name": "Modo dev",
             "dev": true,
         });
+        self.hosted_is_dev = true;
         self.start_server(config, &player_name, character);
     }
 
@@ -236,6 +265,7 @@ impl GameClient {
     /// Leaves the room. If this game hosts it, the room ends for everyone.
     #[func]
     fn leave_room(&mut self) {
+        self.stop_tunnel_internal();
         if let Some(connection) = self.connection.take()
             && self.hosted.is_none()
         {
@@ -243,6 +273,8 @@ impl GameClient {
         }
         self.session = None;
         self.host_entry = None;
+        self.web_address = None;
+        self.hosted_is_dev = false;
         if let Some(server) = self.hosted.as_mut() {
             server.request_stop();
         }
@@ -251,6 +283,77 @@ impl GameClient {
     #[func]
     fn is_hosting(&self) -> bool {
         self.hosted.is_some()
+    }
+
+    /// Starts a Cloudflare quick tunnel exposing the local mobile HTTP/WS endpoint.
+    #[func]
+    fn start_mobile_tunnel(&mut self, cloudflared_path: GString) {
+        if self.hosted.is_none() || self.web_address.is_none() {
+            self.signals().tunnel_failed().emit("tunnel_failed");
+            return;
+        }
+        if self.hosted_is_dev {
+            self.signals().tunnel_failed().emit("tunnel_dev_disabled");
+            return;
+        }
+        let exe = PathBuf::from(cloudflared_path.to_string());
+        if !exe.is_file() {
+            self.signals().tunnel_failed().emit("tunnel_missing");
+            return;
+        }
+        let Some(web_addr) = self.web_address.clone() else {
+            self.signals().tunnel_failed().emit("tunnel_failed");
+            return;
+        };
+        self.stop_tunnel_internal();
+        let target = format!("http://{web_addr}");
+        match TunnelProcess::start(&exe, &target) {
+            Ok(process) => self.tunnel = Some(process),
+            Err(error) => {
+                godot_error!("could not start {}: {error}", exe.display());
+                self.signals().tunnel_failed().emit("tunnel_failed");
+            }
+        }
+    }
+
+    /// Stops the active mobile tunnel, if any.
+    #[func]
+    fn stop_mobile_tunnel(&mut self) {
+        if self.tunnel.is_some() || self.tunnel_url.is_some() {
+            self.stop_tunnel_internal();
+            self.signals().tunnel_stopped().emit();
+        }
+    }
+
+    #[func]
+    fn is_tunnel_running(&self) -> bool {
+        self.tunnel.is_some()
+    }
+
+    #[func]
+    fn mobile_lan_url(&self) -> GString {
+        match self.web_address.as_deref() {
+            Some(addr) => GString::from(&format!("http://{addr}")),
+            None => GString::new(),
+        }
+    }
+
+    #[func]
+    fn mobile_public_url(&self) -> GString {
+        self.tunnel_url.as_deref().unwrap_or_default().into()
+    }
+
+    /// Encodes up to 106 UTF-8 bytes into an offline QR matrix (`size`, `modules`).
+    #[func]
+    fn qr_matrix(text: GString) -> VarDictionary {
+        let mut dict = VarDictionary::new();
+        let Some(matrix) = qr::encode(&text.to_string()) else {
+            return dict;
+        };
+        let modules = PackedByteArray::from(matrix.modules);
+        let _ = dict.insert("size", i64::try_from(matrix.size).unwrap_or(0));
+        let _ = dict.insert("modules", &modules);
+        dict
     }
 
     /// Sends a move, such as `{"action": "build", "property": 3, "kind": "commercial"}`.
@@ -290,6 +393,28 @@ impl GameClient {
         }
     }
 
+    fn poll_tunnel(&mut self) {
+        let event = self.tunnel.as_mut().and_then(TunnelProcess::poll);
+        match event {
+            Some(TunnelState::Ready(url)) => {
+                self.tunnel_url = Some(url.clone());
+                self.signals().tunnel_ready().emit(&url);
+            }
+            Some(TunnelState::Failed(code)) => {
+                self.stop_tunnel_internal();
+                self.signals().tunnel_failed().emit(code);
+            }
+            None => {}
+        }
+    }
+
+    fn stop_tunnel_internal(&mut self) {
+        self.tunnel_url = None;
+        if let Some(mut process) = self.tunnel.take() {
+            process.stop();
+        }
+    }
+
     fn poll_server(&mut self) {
         let Some(server) = self.hosted.as_mut() else {
             return;
@@ -297,10 +422,17 @@ impl GameClient {
         if self.host_entry.is_some() {
             match server.startup() {
                 Startup::Pending => return,
-                Startup::Ready(address) => {
+                Startup::Ready {
+                    address,
+                    web_address,
+                } => {
                     if let Some(entry) = self.host_entry.take() {
+                        self.web_address = web_address.clone();
                         self.connect_to(address.clone(), entry);
                         self.signals().hosting().emit(&address);
+                        if let Some(web) = web_address {
+                            self.signals().hosting_web().emit(&format!("http://{web}"));
+                        }
                     }
                     return;
                 }
@@ -312,7 +444,10 @@ impl GameClient {
             }
         }
         if let Some(clean) = server.exited() {
+            self.stop_tunnel_internal();
             self.hosted = None;
+            self.web_address = None;
+            self.hosted_is_dev = false;
             self.signals().server_stopped().emit(clean);
         }
     }

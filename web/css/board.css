@@ -1,0 +1,25 @@
+.board-stage { position: relative; min-height: 0; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+.board { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.board text { font-family: var(--sign); font-weight: 700; }
+.board .print { font-family: var(--shout); font-weight: 400; text-transform: uppercase; }
+
+/* Seen from afar the names would be dust: the drawings grow instead. */
+.is-far .near { display: none; }
+.is-far .glyph > g { transform: translateY(12px) scale(1.75); }
+.is-far .deed > g { transform: scale(1.4); }
+.pawn-body { transform: scale(1.1); }
+.is-far .pawn-body { transform: scale(1.5); }
+.pawn-ring { animation: breathe 1.4s ease-in-out infinite; }
+
+.dice { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 4px 10px 4px 5px; background: rgb(19 16 20 / .62); color: var(--clock); font: 1.4rem/1 var(--shout); }
+.die { width: 34px; height: 34px; }
+.dice-none { color: var(--paper); font: 700 .8rem/34px var(--sign); white-space: nowrap; }
+.stamp { padding: 3px 5px 1px; border: 2px solid var(--clock); transform: rotate(-7deg); font: .9rem/1 var(--shout); text-transform: uppercase; }
+.dice.is-rolling .die { animation: tumble .7s cubic-bezier(.2, .8, .3, 1.2) backwards; }
+.dice.is-rolling .die + .die { animation-duration: .85s; }
+.dice.is-rolling strong, .dice.is-rolling .stamp { animation: slam .3s .75s backwards; }
+
+@keyframes breathe { 50% { opacity: .35; } }
+@keyframes tumble { from { transform: translate(110px, 170px) rotate(-560deg) scale(2.6); } 60% { transform: translate(30px, 40px) rotate(-60deg) scale(1.9); } }
+@keyframes slam { from { opacity: 0; transform: scale(2.4) rotate(-14deg); } }
+@keyframes blink { 50% { opacity: .35; } }

@@ -1,0 +1,1008 @@
+{
+  "families": {
+    "defense": {
+      "name": "Defesa",
+      "color": "#66b89e",
+      "use": "Guarde. Vale como reação."
+    },
+    "attack": {
+      "name": "Sabotagem",
+      "color": "#cc262e",
+      "use": "Guarde. Use na sua vez."
+    },
+    "boost": {
+      "name": "Vantagem",
+      "color": "#c79bff",
+      "use": "Guarde. Use na sua vez."
+    },
+    "luck": {
+      "name": "Sorte ou Revés",
+      "color": "#f4b025",
+      "use": "Vale na hora, para quem tirou."
+    },
+    "city": {
+      "name": "Município",
+      "color": "#8fb9cc",
+      "use": "Vale para todos."
+    },
+    "gift": {
+      "name": "Presente",
+      "color": "#e8483f",
+      "use": "Vale na hora, para quem abriu."
+    }
+  },
+  "cards": {
+    "troco_da_feira": {
+      "family": "luck",
+      "title": "Troco da feira",
+      "rule": "Sobrou dinheiro do pastel. O banco paga.",
+      "icon": "refund",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "conta_de_luz": {
+      "family": "luck",
+      "title": "Conta de luz",
+      "rule": "Esqueceram o ar ligado. Pague ao banco.",
+      "icon": "bulb_off",
+      "target": "none",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "cpf_na_nota": {
+      "family": "luck",
+      "title": "CPF na nota",
+      "rule": "Você pediu, valeu a pena. O banco paga.",
+      "icon": "fine",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "multa_de_transito": {
+      "family": "luck",
+      "title": "Multa de trânsito",
+      "rule": "Radar da Avenida dos Estados. Pague ao banco.",
+      "icon": "auto",
+      "target": "none",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "rateio_do_churrasco": {
+      "family": "luck",
+      "title": "Rateio do churrasco",
+      "rule": "A carne foi você que escolheu. Pague a cada um.",
+      "icon": "party",
+      "target": "none",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "vaquinha_de_aniversario": {
+      "family": "luck",
+      "title": "Vaquinha",
+      "rule": "É seu aniversário. Receba de cada um.",
+      "icon": "gift",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "trem_expresso": {
+      "family": "luck",
+      "title": "Trem expresso",
+      "rule": "Embarque direto para a CPTÊMI.",
+      "icon": "rail",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "volta_ao_inicio": {
+      "family": "luck",
+      "title": "Volta ao início",
+      "rule": "Vá para o Início e receba o salário.",
+      "icon": "start",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "reforma_geral": {
+      "family": "luck",
+      "title": "Reforma geral",
+      "rule": "Pague por nível de obra que você tem.",
+      "icon": "works",
+      "target": "none",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "flagrante": {
+      "family": "luck",
+      "title": "Flagrante",
+      "rule": "Vá para a prisão, sem passar pelo Início.",
+      "icon": "jail",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "atalho": {
+      "family": "luck",
+      "title": "Atalho",
+      "rule": "Você conhece uma viela. Ande 3 casas.",
+      "icon": "right",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "contramao": {
+      "family": "luck",
+      "title": "Contramão",
+      "rule": "Rua errada. Volte 3 casas.",
+      "icon": "left",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "bilhete_premiado": {
+      "family": "luck",
+      "title": "Bilhete premiado",
+      "rule": "Você acertou na rifa da quermesse. O banco paga.",
+      "icon": "medal",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "rodizio_na_figueiras": {
+      "family": "luck",
+      "title": "Rodízio na Figueiras",
+      "rule": "Pediu a garrafa mais cara achando que era cortesia. Pague ao banco.",
+      "icon": "party",
+      "target": "none",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "pix_errado": {
+      "family": "luck",
+      "title": "Pix errado",
+      "rule": "Alguém digitou a chave errada. Um jogador aleatório te paga R$ 80 mil.",
+      "icon": "refund",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "golpe_do_pix": {
+      "family": "luck",
+      "title": "Golpe do Pix",
+      "rule": "Clicou no link do falso entregador. Pague R$ 80 mil a um jogador aleatório.",
+      "icon": "bag",
+      "target": "none",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "desvio_do_gps": {
+      "family": "luck",
+      "title": "Desvio do GPS",
+      "rule": "O aplicativo mandou cortar por dentro. Você vai parar numa casa aleatória da cidade.",
+      "icon": "road",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "danca_das_cadeiras": {
+      "family": "luck",
+      "title": "Dança das cadeiras",
+      "rule": "Alguém sentou no seu lugar! Você troca de posição no tabuleiro com outro jogador livre.",
+      "icon": "trade",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "carona_furada": {
+      "family": "luck",
+      "title": "Carona furada",
+      "rule": "Um amigo deu carona e te largou bem na porta de uma rua dele.",
+      "icon": "auto",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "aposta_no_calcadao": {
+      "family": "luck",
+      "title": "Aposta na Oliveira Lima",
+      "rule": "Tudo ou nada na banca do calçadão: ganha R$ 150 mil ou paga R$ 100 mil ao banco.",
+      "icon": "dice",
+      "target": "none",
+      "cost": false,
+      "bet": true,
+      "defense_reaction": false
+    },
+    "bolao_da_virada": {
+      "family": "luck",
+      "title": "Bolão da Virada",
+      "rule": "Você entrou no bolão da firma: ganha R$ 200 mil ou perde R$ 60 mil.",
+      "icon": "dice",
+      "target": "none",
+      "cost": false,
+      "bet": true,
+      "defense_reaction": false
+    },
+    "boletos_de_janeiro": {
+      "family": "luck",
+      "title": "Boletos de janeiro",
+      "rule": "IPVA, IPTU e material escolar no mesmo dia. Pague ao banco.",
+      "icon": "fine",
+      "target": "none",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "dono_do_bloquinho": {
+      "family": "luck",
+      "title": "Dono do bloquinho",
+      "rule": "Todo mundo comprou abadá com você. Receba de cada um.",
+      "icon": "music",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "ressaca_de_carnaval": {
+      "family": "luck",
+      "title": "Ressaca de Carnaval",
+      "rule": "Você errou o caminho de casa. Volte 3 casas.",
+      "icon": "left",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "caca_aos_ovos": {
+      "family": "luck",
+      "title": "Caça aos ovos",
+      "rule": "Tinha dinheiro dentro de um deles. O banco paga.",
+      "icon": "gift",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "ovo_de_ouro": {
+      "family": "luck",
+      "title": "Ovo de ouro",
+      "rule": "Era chocolate, mas o preço era de joia. Pague ao banco.",
+      "icon": "bag",
+      "target": "none",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "enforcou_o_feriado": {
+      "family": "luck",
+      "title": "Enforcou o feriado",
+      "rule": "Emendou até segunda. Vá para o Início e receba o salário.",
+      "icon": "start",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "quinto_do_ouro": {
+      "family": "luck",
+      "title": "Quinto do ouro",
+      "rule": "A Coroa mandou cobrar atrasado. Pague ao banco.",
+      "icon": "tax",
+      "target": "none",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "hora_extra": {
+      "family": "luck",
+      "title": "Hora extra",
+      "rule": "Trabalhou no feriado e recebeu dobrado. O banco paga.",
+      "icon": "refund",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "caixinha_da_firma": {
+      "family": "luck",
+      "title": "Caixinha da firma",
+      "rule": "Hoje a caixinha é por sua conta. Pague a cada um.",
+      "icon": "party",
+      "target": "none",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "tapete_de_serragem": {
+      "family": "luck",
+      "title": "Tapete de serragem",
+      "rule": "O seu ficou o mais bonito da rua. O banco paga.",
+      "icon": "medal",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "pisou_no_tapete": {
+      "family": "luck",
+      "title": "Pisou no tapete",
+      "rule": "Levou uma semana para fazer. Pague ao banco.",
+      "icon": "fine",
+      "target": "none",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "independencia_ou_sorte": {
+      "family": "luck",
+      "title": "Independência ou sorte",
+      "rule": "Às margens do Tamanduateí: ganha R$ 150 mil ou paga R$ 70 mil.",
+      "icon": "dice",
+      "target": "none",
+      "cost": false,
+      "bet": true,
+      "defense_reaction": false
+    },
+    "parado_no_desfile": {
+      "family": "luck",
+      "title": "Parado no desfile",
+      "rule": "Largou o carro no meio da avenida. Pague o guincho ao banco.",
+      "icon": "auto",
+      "target": "none",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "promessa_cumprida": {
+      "family": "luck",
+      "title": "Promessa cumprida",
+      "rule": "Você prometeu, foi e deu certo. O banco paga.",
+      "icon": "sparkle",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "dia_das_criancas": {
+      "family": "luck",
+      "title": "Dia das crianças",
+      "rule": "Seus amigos ainda são crianças. Dê um presente a cada um.",
+      "icon": "gift",
+      "target": "none",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "heranca_da_tia": {
+      "family": "luck",
+      "title": "Herança da tia",
+      "rule": "Ela sempre gostou mais de você. O banco paga.",
+      "icon": "home",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "coroa_de_flores": {
+      "family": "luck",
+      "title": "Coroa de flores",
+      "rule": "Em novembro, crisântemo vira ouro. Pague ao banco.",
+      "icon": "bag",
+      "target": "none",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "proclamou_primeiro": {
+      "family": "luck",
+      "title": "Proclamou primeiro",
+      "rule": "Você gritou e ninguém discutiu. Receba de cada um.",
+      "icon": "megaphone",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "troca_de_governo": {
+      "family": "luck",
+      "title": "Troca de governo",
+      "rule": "Sai um, entra outro. Troque de posição no tabuleiro com outro jogador livre.",
+      "icon": "trade",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "roda_de_samba": {
+      "family": "luck",
+      "title": "Roda de samba",
+      "rule": "Você puxou a roda e o chapéu voltou cheio. O banco paga.",
+      "icon": "music",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "atrasado_pro_show": {
+      "family": "luck",
+      "title": "Atrasado pro show",
+      "rule": "Desceu do ônibus no ponto errado. Volte 3 casas.",
+      "icon": "left",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "decimo_terceiro": {
+      "family": "luck",
+      "title": "Décimo terceiro",
+      "rule": "Caiu na conta e ainda não sumiu. O banco paga.",
+      "icon": "refund",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "amigo_secreto": {
+      "family": "luck",
+      "title": "Amigo secreto",
+      "rule": "Você tirou todo mundo. Pague a cada um.",
+      "icon": "gift",
+      "target": "none",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "bolo_no_paco": {
+      "family": "luck",
+      "title": "Bolo no Paço",
+      "rule": "Pegou a fatia com o vale-brinde. O banco paga.",
+      "icon": "gift",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "fila_do_bolo": {
+      "family": "luck",
+      "title": "Fila do bolo",
+      "rule": "Furou a fila do aniversário da cidade. Pague ao banco.",
+      "icon": "fine",
+      "target": "none",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "barraca_do_beijo": {
+      "family": "luck",
+      "title": "Barraca do beijo",
+      "rule": "A fila deu a volta na quermesse. Receba de cada um.",
+      "icon": "party",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "cadeia_da_quermesse": {
+      "family": "luck",
+      "title": "Cadeia da quermesse",
+      "rule": "Pagaram para te prender no arraial. Vá para a prisão.",
+      "icon": "jail",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "ta_no_papel": {
+      "family": "defense",
+      "title": "Tá no papel",
+      "rule": "Cancela a sabotagem que acabou de sair.",
+      "icon": "shield",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": true,
+      "when": "Na hora em que alguém joga uma sabotagem. O botão aparece embaixo do tabuleiro.",
+      "target_text": "Protege qualquer rua atacada, sua ou de um amigo."
+    },
+    "chumbo_trocado": {
+      "family": "defense",
+      "title": "Chumbo trocado",
+      "rule": "Anula a sabotagem e ainda faz o atacante pagar R$ 50 mil para quem defendeu!",
+      "icon": "shield",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": true,
+      "when": "Na hora em que alguém joga uma sabotagem. O botão aparece embaixo do tabuleiro.",
+      "target_text": "Anula o ataque e cobra R$ 50 mil do atacante para você."
+    },
+    "habeas_corpus": {
+      "family": "defense",
+      "title": "Habeas corpus",
+      "rule": "Tira da prisão na hora, sem pagar fiança.",
+      "icon": "key",
+      "target": "jailed_player",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false,
+      "when": "Na sua vez, antes de lançar os dados ou de encerrar.",
+      "target_text": "Você ou um amigo que esteja preso."
+    },
+    "obra_parada": {
+      "family": "attack",
+      "title": "Obra parada",
+      "rule": "A obra de uma rua deixa de render por 1 rodada.",
+      "icon": "crane",
+      "target": "rival_street",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false,
+      "when": "Na sua vez, antes de lançar os dados ou de encerrar.",
+      "target_text": "Uma rua de outra pessoa. A mesa tem 10 s para defender."
+    },
+    "fofoca_no_bairro": {
+      "family": "attack",
+      "title": "Fofoca no bairro",
+      "rule": "A cotação de uma rua cai 20% por 2 rodadas.",
+      "icon": "gossip",
+      "target": "rival_street",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false,
+      "when": "Na sua vez, antes de lançar os dados ou de encerrar.",
+      "target_text": "Uma rua de outra pessoa. A mesa tem 10 s para defender."
+    },
+    "greve_na_porta": {
+      "family": "attack",
+      "title": "Greve na porta",
+      "rule": "Uma rua não cobra aluguel por 1 rodada.",
+      "icon": "strike",
+      "target": "rival_street",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false,
+      "when": "Na sua vez, antes de lançar os dados ou de encerrar.",
+      "target_text": "Uma rua de outra pessoa. A mesa tem 10 s para defender."
+    },
+    "fiscal_na_obra": {
+      "family": "attack",
+      "title": "Fiscal na obra",
+      "rule": "O dono paga multa por nível de obra da rua.",
+      "icon": "inspector",
+      "target": "rival_built_street",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false,
+      "when": "Na sua vez, antes de lançar os dados ou de encerrar.",
+      "target_text": "Uma rua com obra de outra pessoa. A mesa tem 10 s para defender."
+    },
+    "pancadao_na_calcada": {
+      "family": "attack",
+      "title": "Pancadão na calçada",
+      "rule": "Som no talo de madrugada. A rua cai 30% na cotação e perde metade do aluguel por 2 rodadas.",
+      "icon": "music",
+      "target": "rival_street",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false,
+      "when": "Na sua vez, antes de lançar os dados ou de encerrar.",
+      "target_text": "Uma rua de outra pessoa. A mesa tem 10 s para defender."
+    },
+    "denuncia_anonima": {
+      "family": "attack",
+      "title": "Denúncia anônima",
+      "rule": "Ligaram pro 156 com o nome dele. Um rival livre vai para a prisão na hora.",
+      "icon": "go_to_jail",
+      "target": "free_rival_player",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false,
+      "when": "Na sua vez, antes de lançar os dados ou de encerrar.",
+      "target_text": "Um amigo que não esteja preso. Ele vai na hora, e a mesa tem 10 s para trazer de volta."
+    },
+    "mao_boba": {
+      "family": "attack",
+      "title": "Mão boba",
+      "rule": "Distraiu no papo e pegou uma carta aleatória da mão de um rival.",
+      "icon": "mask",
+      "target": "rival_with_cards",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false,
+      "when": "Na sua vez, antes de lançar os dados ou de encerrar.",
+      "target_text": "Um amigo com cartas na mão. A mesa tem 10 s para defender."
+    },
+    "pendurou_no_bar": {
+      "family": "attack",
+      "title": "Pendurou no bar",
+      "rule": "A turma saiu sem pagar e deixou no nome dele. O alvo te paga R$ 75 mil.",
+      "icon": "fine",
+      "target": "rival_player",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false,
+      "when": "Na sua vez, antes de lançar os dados ou de encerrar.",
+      "target_text": "Um amigo na mesa. A mesa tem 10 s para defender."
+    },
+    "puxada_de_tapete": {
+      "family": "attack",
+      "title": "Puxada de tapete",
+      "rule": "Deu informação errada na esquina. Um rival livre recua 5 casas no tabuleiro.",
+      "icon": "undo",
+      "target": "free_rival_player",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false,
+      "when": "Na sua vez, antes de lançar os dados ou de encerrar.",
+      "target_text": "Um amigo que não esteja preso. A mesa tem 10 s para defender."
+    },
+    "propaganda": {
+      "family": "boost",
+      "title": "Propaganda",
+      "rule": "O aluguel de uma rua sua sobe 50% por 2 rodadas.",
+      "icon": "megaphone",
+      "target": "own_street",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false,
+      "when": "Na sua vez, antes de lançar os dados ou de encerrar.",
+      "target_text": "Uma rua sua."
+    },
+    "passe_livre": {
+      "family": "boost",
+      "title": "Passe livre",
+      "rule": "O próximo aluguel que você pagaria sai de graça.",
+      "icon": "pass",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false,
+      "when": "Na sua vez, antes de lançar os dados ou de encerrar.",
+      "target_text": "Você. Fica valendo até o próximo aluguel."
+    },
+    "hype_no_bairro": {
+      "family": "boost",
+      "title": "Hype no bairro",
+      "rule": "Virou ponto da moda! Sua rua sobe 30% na cotação e cobra o dobro de aluguel por 2 rodadas.",
+      "icon": "sparkle",
+      "target": "own_street",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false,
+      "when": "Na sua vez, antes de lançar os dados ou de encerrar.",
+      "target_text": "Uma rua sua."
+    },
+    "carona_vip": {
+      "family": "boost",
+      "title": "Carona VIP",
+      "rule": "Vá direto para qualquer rua livre da cidade para poder comprar na hora.",
+      "icon": "crown",
+      "target": "free_street",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false,
+      "when": "Na sua vez, antes de lançar os dados ou de encerrar.",
+      "target_text": "Qualquer rua ainda sem dono."
+    },
+    "apagao": {
+      "family": "city",
+      "title": "Apagão",
+      "rule": "Comércio e lazer rendem metade enquanto a luz não volta.",
+      "icon": "bulb_off",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "enchente": {
+      "family": "city",
+      "title": "Enchente",
+      "rule": "A água subiu. Comércio e lazer rendem menos.",
+      "icon": "flood",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "festival_de_inverno": {
+      "family": "city",
+      "title": "Festival de Inverno",
+      "rule": "Paranapiacaba lota. Aluguel 50% maior por lá.",
+      "icon": "party",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "greve_dos_trens": {
+      "family": "city",
+      "title": "Greve dos trens",
+      "rule": "A CPTÊMI parou, para variar. Não cobra tarifa.",
+      "icon": "rail",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "corredor_novo": {
+      "family": "city",
+      "title": "Corredor novo",
+      "rule": "Um bairro ganhou ônibus rápido. Cotação 10% maior para sempre.",
+      "icon": "road",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "crise_industrial": {
+      "family": "city",
+      "title": "Crise industrial",
+      "rule": "As fábricas pararam. Obras industriais rendem menos.",
+      "icon": "factory",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "alta_dos_juros": {
+      "family": "city",
+      "title": "Alta dos juros",
+      "rule": "Dinheiro ficou mais caro. Vale para empréstimos novos.",
+      "icon": "rate_up",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "queda_dos_juros": {
+      "family": "city",
+      "title": "Queda dos juros",
+      "rule": "Dinheiro ficou mais barato. Vale para empréstimos novos.",
+      "icon": "rate_down",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "operacao_fiscal": {
+      "family": "city",
+      "title": "Operação fiscal",
+      "rule": "Quem mais construiu paga uma taxa por nível de obra.",
+      "icon": "inspector",
+      "target": "none",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "feirao_da_casa_propria": {
+      "family": "city",
+      "title": "Feirão da casa própria",
+      "rule": "Todo mundo quer comprar. Cotações 5% maiores.",
+      "icon": "home",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "queima_de_fogos": {
+      "family": "city",
+      "title": "Queima de fogos",
+      "rule": "A virada é no Centro. Aluguel 50% maior por lá.",
+      "icon": "sparkle",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "carnaval_na_rua": {
+      "family": "city",
+      "title": "Carnaval na rua",
+      "rule": "Obras de lazer rendem mais. Quem mora perto não dorme.",
+      "icon": "music",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "sexta_feira_santa": {
+      "family": "city",
+      "title": "Sexta-feira Santa",
+      "rule": "O shopping fechou. Comércio e lazer rendem menos.",
+      "icon": "rest",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "a_devassa": {
+      "family": "city",
+      "title": "A Devassa",
+      "rule": "Quem mais construiu paga uma taxa por nível de obra.",
+      "icon": "inspector",
+      "target": "none",
+      "cost": true,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "primeiro_de_maio": {
+      "family": "city",
+      "title": "Primeiro de maio",
+      "rule": "Fábrica parada e loja fechada rendem menos. Lazer rende mais.",
+      "icon": "strike",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "procissao": {
+      "family": "city",
+      "title": "Procissão",
+      "rule": "As ruas de um bairro fecharam. Aluguel 30% menor por lá.",
+      "icon": "road",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "sete_de_setembro": {
+      "family": "city",
+      "title": "Sete de setembro",
+      "rule": "Tem desfile no Centro. Aluguel 50% maior por lá.",
+      "icon": "medal",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "romaria": {
+      "family": "city",
+      "title": "Romaria",
+      "rule": "A cidade encheu de visita. Obras comerciais rendem mais.",
+      "icon": "people",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "dia_de_finados": {
+      "family": "city",
+      "title": "Dia de Finados",
+      "rule": "Neblina e silêncio. Lazer rende metade, comércio um pouco menos.",
+      "icon": "rest",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "nova_republica": {
+      "family": "city",
+      "title": "Nova República",
+      "rule": "Governo novo baixou os juros. Vale para empréstimos novos.",
+      "icon": "rate_down",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "festival_da_cultura_negra": {
+      "family": "city",
+      "title": "Festival da Cultura Negra",
+      "rule": "Um bairro lotou de gente e de música. Aluguel 50% maior por lá.",
+      "icon": "party",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "natal_iluminado": {
+      "family": "city",
+      "title": "Natal iluminado",
+      "rule": "Todo mundo foi às compras. Obras comerciais rendem mais.",
+      "icon": "sparkle",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "parabens_santo_andre": {
+      "family": "city",
+      "title": "Parabéns, Santo André",
+      "rule": "A cidade faz aniversário. Cotações e aluguéis maiores.",
+      "icon": "crown",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "arraial": {
+      "family": "city",
+      "title": "Arraial",
+      "rule": "Quermesse em toda esquina. Obras de lazer rendem mais.",
+      "icon": "party",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "gift_cash": {
+      "family": "gift",
+      "title": "Envelope do Noel",
+      "rule": "Dinheiro vivo, sem nota. O banco paga.",
+      "icon": "refund",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "gift_works": {
+      "family": "gift",
+      "title": "Obra de graça",
+      "rule": "Veio com pedreiro, cimento e alvará. Uma rua sua subiu um nível.",
+      "icon": "crane",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "gift_rents": {
+      "family": "gift",
+      "title": "Vale-aluguel",
+      "rule": "O banco paga os seus próximos 2 aluguéis. Os donos recebem do mesmo jeito.",
+      "icon": "pass",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "gift_card": {
+      "family": "gift",
+      "title": "Carta surpresa",
+      "rule": "Foi direto para a mão de quem ganhou. O resto da mesa que adivinhe.",
+      "icon": "cards",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "gift_coal": {
+      "family": "gift",
+      "title": "Carvão",
+      "rule": "O Noel viu tudo o que você fez este ano. Pague ao banco.",
+      "icon": "fine",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    },
+    "gift_street": {
+      "family": "gift",
+      "title": "Presente dourado",
+      "rule": "Tinha a chave de uma rua dentro da caixa. Ela já é sua!",
+      "icon": "key",
+      "target": "none",
+      "cost": false,
+      "bet": false,
+      "defense_reaction": false
+    }
+  }
+}

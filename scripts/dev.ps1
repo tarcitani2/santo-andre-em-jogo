@@ -23,6 +23,7 @@ $commands = [ordered]@{
     'check'      = 'lint + docs + test + e2e + tour: rode antes de concluir uma tarefa'
     'simulate'   = 'partidas sem interface: [partidas] [jogadores] [turnos]'
     'art'        = 'redesenha letra, icone e sons a partir de tools\'
+    'web-sync'   = 'sincroniza catalogos (JSON) e arte leve da interface web'
     'dist'       = 'exporta o jogo otimizado para dist\ e gera o instalador'
     'clean'      = 'remove artefatos de compilacao'
 }
@@ -66,6 +67,23 @@ function Invoke-Tour {
     param([string[]]$Options = @())
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'tour.ps1') @Options
     if ($LASTEXITCODE -ne 0) { throw 'O passeio pelo modo desenvolvedor falhou' }
+}
+
+function Invoke-WebSync {
+    Write-Step 'Sincronizando catalogos e arte web'
+    Invoke-Checked 'python' @((Join-Path $RepoRoot 'tools\sync_web_catalog.py'))
+    $godot = Get-GodotExe
+    $artScript = Join-Path $RepoRoot 'tools\sync_web_art.gd'
+    $target = Join-Path $RepoRoot 'target'
+    New-Item -ItemType Directory -Force $target | Out-Null
+    $process = Start-Process $godot @('--headless', '--path', "`"$ClientDir`"", '--script', "`"$artScript`"") -Wait -PassThru `
+        -NoNewWindow -RedirectStandardOutput "$target\web-art.log" -RedirectStandardError "$target\web-art.err"
+    Get-Content "$target\web-art.log" -Encoding UTF8 | ForEach-Object { Write-Host $_ }
+    $errors = @(Get-Content "$target\web-art.err" -Encoding UTF8 | Where-Object { $_ -match '^ERROR|SCRIPT ERROR|Parse Error' })
+    if ($process.ExitCode -ne 0 -or $errors) {
+        $errors | ForEach-Object { Write-Host $_ -ForegroundColor Red }
+        throw "Falha ao gerar arte web (codigo $($process.ExitCode)). Veja target\web-art.err"
+    }
 }
 
 function Show-Doctor {
@@ -112,6 +130,7 @@ try {
             $Rest = @()
             & (Join-Path $PSScriptRoot 'check-docs.ps1')
             & (Join-Path $PSScriptRoot 'check-changelog.ps1')
+            & (Join-Path $PSScriptRoot 'check-web.ps1')
             Invoke-Lint; Invoke-Test; Invoke-Build; Import-GodotProject; Invoke-E2e; Invoke-Tour
             Write-Host 'Tudo certo.' -ForegroundColor Green
         }
@@ -121,6 +140,7 @@ try {
                 Invoke-Checked (Get-GodotExe) @('--headless', '--path', $ClientDir, '--script', (Join-Path $RepoRoot "tools\$tool.gd"))
             }
         }
+        'web-sync' { Invoke-WebSync }
         'dist' { & (Join-Path $PSScriptRoot 'dist.ps1') }
         'clean' { Invoke-Checked 'cargo' @('clean') }
         default {

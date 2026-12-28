@@ -17,6 +17,17 @@ const SIGNATURE := "Os desenvolvedores"
 ## `note` is the word of who makes the game, and the versions before the 0.6.0 have none.
 const ENTRIES: Array[Dictionary] = [
 	{
+		"version": "0.7.0",
+		"date": "28/12/2026",
+		"title": "Agora no celular (beta)",
+		"note": "Fala, turma! Agora dá para jogar pelo celular. Alguém abre a sala no PC, mostra o QR Code e o resto entra pelo navegador, sem instalar nada. Ainda é beta: testamos pouco em iPhone e quase nada em Android, então vai aparecer coisa torta. O link da internet também leva uns minutos para abrir. Achou problema, manda o print. Feliz 2027!",
+		"changes": [
+			[&"new", "Jogar pelo celular (beta)", "Na sala, clique em Celular / QR Code. iPhone e Android entram pelo navegador, na mesma mesa do PC. Ainda em teste."],
+			[&"new", "Link da internet (beta)", "Para quem está em outra casa ou no 4G, sem rede virtual. Pode levar mais de 10 minutos, e o QR Code muda sozinho quando abrir."],
+			[&"new", "Mesa de bolso", "O tabuleiro segue a jogada, os personagens reagem e o Jornal da Mesa guarda tudo o que aconteceu."],
+		],
+	},
+	{
 		"version": "0.6.0",
 		"date": "26/12/2026",
 		"title": "Uma cidade para cada feriado",

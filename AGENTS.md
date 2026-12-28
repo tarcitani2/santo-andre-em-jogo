@@ -25,6 +25,7 @@ O GDD (`docs/game-design/gdd.md`) manda nas regras. O que ele marca **Em aberto*
 - Código, comentários e logs em inglês. Interface, documentação e **commits** em português brasileiro.
 - GDScript sempre tipado. Rust sem `unwrap`/`expect` fora de testes e sem `unsafe` fora da ponte.
 - Erro novo do servidor precisa de texto em `client/scripts/text/messages.gd`; um teste cobra.
+- **Interface vale para PC e celular.** Toda tela, janela, botão, texto, evento ou regra nova ou alterada é pensada para os dois na mesma tarefa: `client/` e `web/`. Se não couber num deles, registre o motivo em `memory/DECISIONS.md`. Roteiro em `docs/design/interface-celular.md`.
 - Só crie módulo, abstração ou dependência com uso imediato.
 - Personagem novo só entra com as rixas dele com cada um do elenco, ida e volta, em `client/scripts/actor/feuds.gd`; o passeio `rixas` cobra. Regras em `docs/design/direcao-visual.md`, em Rixas.
 - Logs nunca levam senha, token, saldo ou endereço pessoal.
@@ -40,6 +41,7 @@ O GDD (`docs/game-design/gdd.md`) manda nas regras. O que ele marca **Em aberto*
 | Durante a tarefa | `.\dev.cmd test` |
 | Ver uma tela, janela ou animação | `.\dev.cmd dev` ou `.\dev.cmd tour -Windowed` |
 | Mexeu em cliente, ponte ou rede | `.\dev.cmd e2e` |
+| Mexeu em `web/` | `scripts\check-web.ps1` e a tela em 390×844 e 844×390 |
 | Antes de concluir | `.\dev.cmd check` |
 
 `cargo` direto só funciona se houver Rust global; senão use `dev.cmd`.

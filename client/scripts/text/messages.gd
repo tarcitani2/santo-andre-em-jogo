@@ -12,6 +12,11 @@ const BY_CODE: Dictionary[String, String] = {
 	"server_failed": "Não foi possível abrir a sala neste computador. Reinstale o jogo se continuar.",
 	"server_already_running": "A sala anterior ainda está fechando. Tente de novo em instantes.",
 	"malformed_command": "O jogo montou um comando errado. Avise quem cuida do projeto.",
+	"tunnel_missing": "O programa do túnel não foi encontrado neste computador.",
+	"tunnel_failed": "Não foi possível abrir o link da internet. Confira sua conexão e tente de novo.",
+	"tunnel_timeout": "O link da internet demorou demais para responder. Tente de novo.",
+	"tunnel_dev_disabled": "No modo desenvolvedor o link da internet fica desligado.",
+	"tunnel_download_failed": "Não foi possível baixar o programa do túnel. Confira sua internet e tente de novo.",
 	# Room
 	"incompatible_protocol": "Versões diferentes do jogo. Todos precisam atualizar para a mesma versão.",
 	"wrong_password": "Senha incorreta.",

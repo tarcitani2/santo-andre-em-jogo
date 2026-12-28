@@ -288,6 +288,8 @@ func open_dialog(dialog: StringName, about: Variant) -> void:
 			SettingsDialog.open(dialogs)
 		&"more":
 			Dialogs.more(dialogs, open_dialog, _client.is_hosting())
+		&"mobile_invite":
+			MobileInviteDialog.open(dialogs, _client, _data.room)
 		&"kick":
 			PersonDialog.ask_to_kick(dialogs, _data, orders, about)
 		&"leave":

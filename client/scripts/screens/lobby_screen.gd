@@ -169,8 +169,11 @@ func _show_invitation(room: Dictionary) -> void:
 		_invitation.body.add_child(NoteBox.create("Sala %s" % secret, _address, "network"))
 		var copy := SolidKey.create("Copiar endereço", "layers", _copy_address, SolidKey.Tone.PAPER)
 		copy.custom_minimum_size.y = 46.0
-		copy.size_flags_vertical = SIZE_EXPAND | SIZE_SHRINK_END
+		var mobile := SolidKey.create("Celular / QR Code", "network", _open_mobile_invite, SolidKey.Tone.GOLD)
+		mobile.custom_minimum_size.y = 46.0
+		mobile.size_flags_vertical = SIZE_EXPAND | SIZE_SHRINK_END
 		_invitation.body.add_child(copy)
+		_invitation.body.add_child(mobile)
 	else:
 		_invitation.body.add_child(NoteBox.create("Sala %s, aberta por" % secret, _data.player_name(room["host"]) if room["host"] != null else "Ninguém", "crown"))
 		_invitation.write("Quando a mesa encher, marque que está pronto.")
@@ -234,3 +237,7 @@ func _select(choice: OptionButton, value: Variant, unit: int) -> void:
 func _copy_address() -> void:
 	DisplayServer.clipboard_set(_address)
 	_status.text = "Endereço copiado. Mande para a turma."
+
+
+func _open_mobile_invite() -> void:
+	MobileInviteDialog.open(self, _client, _data.room)

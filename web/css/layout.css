@@ -1,0 +1,121 @@
+/* Screens and the places of the match. Nothing in the match changes place. */
+#app { height: 100dvh; }
+
+.boot-screen { height: 100%; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; color: var(--paper); font: 1.3rem var(--shout); }
+
+/* Door and waiting room: the red poster of the desk client */
+body:not([data-screen="match"]) #app {
+  overflow: hidden auto;
+  -webkit-overflow-scrolling: touch;
+  background: repeating-conic-gradient(from 4deg at 50% 24%, #a81f2b 0 9deg, #8d1822 9deg 18deg);
+}
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 560px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: calc(14px + var(--top)) var(--side-r) calc(18px + var(--foot)) var(--side-l);
+}
+.screen--foot { padding-bottom: 0; }
+.screen-head { display: flex; align-items: center; gap: 12px; color: var(--cream); }
+.screen-head p { margin-top: 8px; font: 700 .95rem var(--sign); }
+.crest { width: 68px; height: 68px; }
+.logo { font: italic 2.5rem/.86 var(--shout); text-transform: uppercase; text-shadow: 3px 3px 0 var(--ink); }
+.logo span { display: block; font-size: 1.5rem; color: var(--clock); }
+.banner { display: inline-block; max-width: 100%; padding: 7px 18px 5px 12px; overflow-wrap: anywhere; background: var(--strike); border: var(--line); box-shadow: var(--hard); clip-path: none; transform: rotate(-1.5deg); font: italic 1.6rem/1.05 var(--shout); text-transform: uppercase; }
+.tip { text-align: center; color: var(--cream); font-size: .875rem; }
+.thumb-bar { position: sticky; bottom: 0; z-index: 2; margin: auto calc(var(--side-r) * -1) 0 calc(var(--side-l) * -1); padding: 10px var(--side-r) calc(12px + var(--foot)) var(--side-l); background: var(--ink); color: var(--paper); }
+.thumb-bar p { margin-bottom: 8px; text-align: center; font: 700 .95rem var(--sign); }
+
+/* The match, on the wooden table */
+.match {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto auto auto / minmax(0, 1fr);
+  height: 100%;
+  background:
+    repeating-linear-gradient(0deg, rgb(30 12 4 / .5) 0 2px, transparent 2px 74px),
+    repeating-linear-gradient(90deg, rgb(255 214 160 / .05) 0 3px, transparent 3px 11px),
+    #8f5a34;
+}
+.top { position: relative; }
+.topbar { display: flex; align-items: center; gap: 8px; padding: calc(6px + var(--top)) var(--side-r) 8px var(--side-l); background: var(--ink); }
+.my-card { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px; background: var(--cream) var(--grain); border-left: 6px solid var(--slate); }
+.my-card.is-turn { background-color: var(--clock); border-left-color: var(--strike); }
+.my-card .face { width: 52px; height: 52px; }
+.my-money { min-width: 0; font: 700 .75rem/1.2 var(--sign); white-space: nowrap; }
+.my-money small { display: block; height: 16px; font-size: .75rem; color: inherit; }
+.cash { display: block; font: 1.3rem/1.1 var(--shout); }
+.ribbon { padding: 1px 8px 0 6px; background: var(--strike); color: var(--cream); font: italic .8rem/1.2 var(--shout); text-transform: uppercase; }
+.round-plate { display: grid; justify-items: center; gap: 2px; flex-shrink: 0; min-width: 78px; color: var(--cream); font: .95rem/1.1 var(--shout); text-transform: uppercase; }
+.round-plate small { max-width: 92px; color: var(--clock); font: 700 .7rem/1.1 var(--sign); text-align: center; text-transform: none; }
+
+/* Urgent things live in the reach of the thumb. With a sheet open they are its floor. */
+.urgent-stack { position: relative; z-index: 60; display: grid; }
+.has-sheet .urgent-stack { position: fixed; inset: auto 0 var(--keys-h, 0px); }
+.has-sheet .urgent:last-child { padding-bottom: calc(10px + var(--foot)); }
+.match-body { position: relative; min-height: 0; overflow: hidden; }
+.page { height: 100%; overflow: hidden auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; padding: 12px var(--side-r) 20px var(--side-l); }
+.page > * { flex-shrink: 0; }
+
+.mesa { display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); height: 100%; }
+.strip { display: flex; gap: 6px; padding: 7px var(--side-r) 5px var(--side-l); }
+.board-tools { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 52px; padding: 3px var(--side-r) 3px var(--side-l); }
+.board-keys { display: flex; gap: 7px; }
+.ticker { display: flex; align-items: center; gap: 9px; width: 100%; min-height: var(--tap); padding: 0 var(--side-r) 0 var(--side-l); background: rgb(19 16 20 / .72); color: var(--paper); text-align: left; font: 700 .875rem/1.2 var(--sign); }
+.ticker .icon { width: 18px; height: 18px; color: var(--clock); }
+.ticker-line { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; animation: arrive .25s ease-out; }
+.ticker-count { min-width: 22px; padding: 4px 6px 2px; background: var(--strike); color: var(--cream); font: .9rem/1 var(--shout); text-align: center; }
+
+.tabbar { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0 calc(var(--side-r) - 6px) var(--foot) calc(var(--side-l) - 6px); background: var(--ink); color: var(--paper); }
+.tab { position: relative; display: grid; place-content: center; justify-items: center; gap: 2px; min-height: 56px; font: 700 .78rem/1.1 var(--sign); }
+.tab .icon { width: 24px; height: 24px; }
+.tab.is-on { background: var(--clock); color: var(--ink); --cut: var(--clock); }
+
+/* A short phone gives every pixel that it can to the board. */
+@media (orientation: portrait) and (max-height: 620px) {
+  .strip .seat-text { display: none; }
+  .strip .seat { min-height: 0; padding: 2px; }
+  .board-tools { min-height: 46px; }
+  .match[data-tab] .cutin { margin-top: 22px; }
+  .spot .deck-art { display: none; }
+}
+
+/* On its side: board on the left, what I read and press on the right, tabs under the thumb */
+@media (orientation: landscape) and (max-height: 560px) {
+  .match { grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr) 318px calc(64px + var(--right)); }
+  .top { grid-area: 1 / 1 / 2 / 3; }
+  .match-body { grid-area: 2 / 1 / 3 / 3; }
+  .urgent-stack { grid-area: 3 / 1 / 4 / 3; }
+  .moment { grid-area: 4 / 2 / 5 / 3; }
+  [data-tab="mesa"] .match-body { grid-row: 2 / 5; }
+  [data-tab="mesa"] .urgent-stack { grid-column: 2; }
+  .tabbar { grid-area: 1 / 3 / -1 / 4; grid-template: repeat(4, 1fr) / 1fr; padding: 0 var(--right) var(--foot) 0; border-left: 2px solid var(--slate); }
+  .tab { font-size: .7rem; text-align: center; }
+  .topbar, .urgent-stack, .strip, .ticker, .board-tools, .page, .moment { --side-r: 10px; }
+  .topbar { padding-block: 4px; }
+  .my-card .face { width: 42px; height: 42px; }
+  .my-money { display: flex; align-items: baseline; gap: 12px; }
+  .my-money small { height: auto; }
+  .round-plate { grid-auto-flow: column; align-items: center; gap: 8px; }
+  .mesa { grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr) 318px; padding-left: var(--left); }
+  .board-stage { grid-area: 1 / 1 / -1 / 2; }
+  .mesa > :not(.board-stage) { grid-column: 2; }
+  .strip, .board-tools, .ticker, .moment, [data-tab="mesa"] .urgent-stack { --side-l: 8px; }
+  .strip .seat-text { display: none; }
+  .strip .seat { min-height: 52px; }
+  .has-urgent .board-tools, .has-urgent .ticker { display: none; }
+  .page { padding-bottom: calc(16px + var(--foot)); }
+  .moment { padding-bottom: calc(9px + var(--foot)); }
+  .screen { max-width: 720px; }
+  .match[data-tab] .event-stage { top: 0; }
+  .match[data-tab="mesa"] .event-stage { right: 318px; }
+  .spot .deck-art { display: none; }
+  .sheet .sheet-foot { position: static; }
+}
+
+@media (min-width: 700px) and (min-height: 561px) {
+  .page { padding-inline: max(var(--side-l), calc(50vw - 320px)); }
+}

@@ -4,7 +4,7 @@ As 40 decisões de jogo estão no GDD. Aqui ficam as técnicas, os provisórios 
 
 ## Técnicas
 
-As que não aparecem aqui, estão em `memory/archive/`: até a D25 em `2026-12-25-decisoes.md` e da D26 à D39 em `2026-12-26-decisoes.md`.
+As que não aparecem aqui, estão em `memory/archive/`: até a D25 em `2026-12-25-decisoes.md`, da D26 à D39 em `2026-12-26-decisoes.md` e da D40 à D54 em `2026-12-28-decisoes.md`.
 
 | ID | Data | Escolha | Motivo |
 |---|---|---|---|
@@ -15,21 +15,14 @@ As que não aparecem aqui, estão em `memory/archive/`: até a D25 em `2026-12-2
 | D08 | 2026-12-24 | Servidor escuta só no endereço escolhido | Menor exposição do que escutar em todas as redes. |
 | D09 | 2026-12-24 | Instalador por usuário, sem administrador | O firewall pergunta na primeira sala. |
 | D13 | 2026-12-24 | Commits com o e-mail `noreply` do GitHub | O repositório é público. |
-| D40 | 2026-12-26 | As fichas ficam com o desenho do bairro; sem fotos reais das ruas | A pessoa pediu fotos, não gostou das primeiras e desistiu da ideia. Não refazer sem ela pedir. |
-| D41 | 2026-12-26 | Quatro novas trilhas procedurais em loop (`casting`, `crisis`, `endgame`, `victory`) com tons/andamentos distintos, usando apenas estado público da partida | Pedido da pessoa. Geradas em `tools/music/songs.py` e ligadas em `Music`, `CharacterScreen`, `MatchScreen` e `DevPanel`. |
-| D42 | 2026-12-26 | Trem de Natal: evento único por partida, com cena de 14,8 s calculada pela batida da música; o servidor para o relógio | Pedido da pessoa. Fica fora de `seasons.json` porque atravessa o Ano Novo (1/12 a 6/1). |
-| D43 | 2026-12-26 | Quem oferece honra: promessa por uma volta, dívida se faltar caixa, lance que não supera é recusado, e limites por vez (`talks`) | Pedidos da pessoa: propostas eram usadas para enrolar e para blefar. |
-| D44 | 2026-12-26 | Anfitrião expulsa e pode seguir sem esperar; sair por vontade própria tira da partida na hora | Pedido da pessoa. Antes o jogo de quem saía jogava a chave fora e a mesa esperava 60 s por quem não podia voltar. |
-| D45 | 2026-12-26 | O modo desenvolvedor também existe no jogo instalado, por cinco cliques nos créditos; troca parte da D17 | Pedido da pessoa. O que protege a partida é o servidor: sala comum recusa, e a sala `dev` só abre neste computador. |
-| D46 | 2026-12-26 | Banco empresta sobre as propriedades livres e o histórico (nota de 0 a 100, quatro faixas, espera entre pedidos); caixa não conta mais; protocolo 8 | Pedido da pessoa, que abusou dos empréstimos no fim de uma partida. Só parcela do banco paga no dia melhora a nota, para amigos não combinarem. Troca a regra de 25% do patrimônio. |
-| D47 | 2026-12-26 | Na companhia de outra pessoa jogam-se os dados de novo e a soma multiplica a tarifa, com cena 2D de 4,6 s | Pedido da pessoa. Mesma média de antes; choro e dinheiro sobem conforme o número. A vez pulada paga igual. |
-| D48 | 2026-12-26 | O Trem de Natal é o trem de aço vermelho da cidade, com o nome CPTÊMI, no lugar da Maria Fumaça | Pedido da pessoa, com fotos de referência. Nome e desenho do jogo, sem o logotipo da empresa. |
-| D49 | 2026-12-26 | Cada um dos 14 feriados tem objetos próprios na mesa, em `client/art/season/`; luzes só no Natal | Pedido da pessoa: trocar a cor das luzes era preguiça. Substitui as cores por festa de D27 e D32. Um teste cobra as três peças de cada feriado. |
-| D50 | 2026-12-26 | A tela inicial e as teclas da partida também se vestem em cada feriado; no menu vale a data do próprio computador | Pedido da pessoa. O calendário continua só no Rust: a ponte pergunta por `season_of`. |
-| D51 | 2026-12-26 | Changelog dentro do jogo, obrigatório em toda atualização, com recado dos desenvolvedores | Ordem da pessoa. `check` e `dist` param sem a entrada; o recado é mostrado a ela antes de publicar. |
-| D52 | 2026-12-26 | O tema do jogo tem uma versão por feriado, em outro gênero, na tela inicial e na sala | Pedido da pessoa. A partida mantém a trilha própria, feita para não cansar. Só citações em domínio público. |
-| D53 | 2026-12-26 | Rixas entre personagens pela história de cada um, só com os dois na mesa; obrigatórias para personagem novo | Pedido da pessoa, que liberou falas pesadas e de duplo sentido, mais ainda nos SZ Boys, todos adultos. Biel fica fora do duplo sentido. |
-| D54 | 2026-12-26 | Foto pequena mostra o rosto inteiro com folga, até o começo do busto | Pedido da pessoa: o zoom antigo cortava o cabelo e o queixo. |
+| D55 | 2026-12-28 | Cross-play mobile via PWA (ES2022 Modules puro, sem Node/npm) + HTTP/1.1 e WebSocket RFC 6455 em Rust puro no `santo-andre-server` (porta `40241`) | Zero custo de licença Apple/Play, zero dependências externas novas, mesmo protocolo JSON 8 e mesma `Room` para PC e celular. |
+| D56 | 2026-12-28 | Túnel `cloudflared` sob demanda (pinado `2026.12.2`, conferido por SHA-256) e QR Code offline em Rust puro (`qr.rs`) no host Godot | Resolve HTTPS/WSS exigido pelo Safari iOS sem abrir porta no roteador e sem engordar o instalador principal. |
+| D57 | 2026-12-28 | Interface web distribuída no arquivo plano `santo-andre-web.pak` (`SAWEB001`, sem compressão interna, arte/ícones primeiro) | Mantém compatibilidade direta com o auto-atualizador da v0.6.0 (que aceita até 30 arquivos planos sem `/`) e melhora deduplicação em blocos de 256 KB. |
+| D58 | 2026-12-28 | Toda interface nova ou alterada é pensada para PC e celular na mesma tarefa | Pedido da pessoa. Regra em `AGENTS.md`, roteiro em `docs/design/interface-celular.md`. |
+| D59 | 2026-12-28 | Letra Trilho dentro do CSS (`tools/sync_web_catalog.py`), em vez de liberar arquivo de fonte no servidor | 7 KB, sem mexer em `web.rs` nem depender de internet. |
+| D60 | 2026-12-28 | `tools/pack_web.py` tira recuo e comentários de JS e CSS | Cabe no limite de 240 KB sem Node nem código espremido. Para o empacotamento se a leitura simples puder errar. |
+| D61 | 2026-12-28 | No celular, defesa e disputa ficam junto do polegar, e a câmera segue a jogada | Pedido da pessoa. No alto, uma mão só não alcança; de longe, as casas não se leem. |
+| D62 | 2026-12-28 | O link da internet só é mostrado depois que este PC consegue abri-lo (`TunnelWatch`) | A Cloudflare entrega o endereço minutos antes de ele existir no DNS, e quem tenta cedo só vê erro. |
 
 ## Provisórias (trocar exige só decidir)
 
@@ -46,6 +39,7 @@ As que não aparecem aqui, estão em `memory/archive/`: até a D25 em `2026-12-2
 | Compra pelo banco, em vida ou na falência | 50% da cotação | `data/economy/rules.json` |
 | Ausente insolvente | Desiste 5 min após a queda | `crates/server/src/room/play.rs` |
 | Pausa por queda | 60 s somados por pessoa e partida | `crates/server/src/room/seat.rs` |
+| Pagamento que muda a cara de alguém no celular | R$ 100 mil ou mais | `HEAVY_CENTS`, em `reactions.js` da web |
 | Renderizador | Compatibility | `client/project.godot` |
 | Cores, ritmos e parte das frases do elenco | Seis, ver direção visual | `client/scripts/look/cast.gd` |
 

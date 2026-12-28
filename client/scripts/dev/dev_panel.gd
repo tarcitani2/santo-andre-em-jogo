@@ -13,7 +13,7 @@ const PACES: Dictionary[String, float] = {"10%": 0.1, "25%": 0.25, "50%": 0.5, "
 const DIALOGS: Dictionary[StringName, String] = {
 	&"trade": "Negociar", &"sale": "Anunciar venda", &"counter": "Contraproposta", &"cover": "Eu cubro!", &"inbox": "Propostas", &"hand": "Cartas", &"target": "Em quem jogar",
 	&"bank": "Banco", &"bank_sale": "Vender ao banco", &"pay_ahead": "Adiantar parcelas", &"debts": "Suas dívidas", &"credit": "Nome na praça", &"works": "Obras", &"permit": "Pedir licença", &"person": "Outra pessoa", &"person_me": "Eu mesmo", &"history": "Histórico",
-	&"more": "Mais", &"settings": "Ajustes", &"bankruptcy": "Declarar falência",
+	&"more": "Mais", &"mobile_invite": "Convite celular", &"settings": "Ajustes", &"bankruptcy": "Declarar falência",
 }
 const SCREENS: Dictionary[StringName, String] = {
 	&"opening": "Abertura do jogo", &"curtain": "Passagem com o brasão", &"menu": "Menu", &"host": "Abrir sala", &"join": "Entrar na sala",

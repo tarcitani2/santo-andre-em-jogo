@@ -6,6 +6,8 @@
 
 A direção é da pessoa (24/12/2026), que entregou as pranchas dos seis personagens (só no computador dela, ver K09) e os corpos em vetor. Desenhar rosto em código foi tentado quatro vezes e rejeitado: não volte a isso. Arte nova de gente vem da pessoa.
 
+**No celular vale a mesma direção**, com as peças arrumadas para o polegar: `docs/design/interface-celular.md`. Mudou algo aqui, mude lá também.
+
 ## Cores
 
 | Nome no código | Valor | Significa |

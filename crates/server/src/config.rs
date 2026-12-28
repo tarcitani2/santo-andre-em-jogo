@@ -1,8 +1,11 @@
 use std::net::{IpAddr, Ipv4Addr};
+use std::path::PathBuf;
 
 use sa_gameplay::{Day, MAX_PLAYERS};
 use sa_protocol::{DEFAULT_PORT, clean_name};
 use serde::Deserialize;
+
+pub const DEFAULT_WEB_PORT: u16 = 40_241;
 
 const PLAYERS: std::ops::RangeInclusive<usize> = 2..=MAX_PLAYERS;
 const MAX_PASSWORD_BYTES: usize = 64;
@@ -15,6 +18,10 @@ pub struct ServerConfig {
     pub bind: IpAddr,
     /// Another free port is used when this one is taken.
     pub port: u16,
+    /// Optional HTTP/WebSocket port for mobile browser clients.
+    pub web_port: Option<u16>,
+    /// Static directory served by the optional HTTP endpoint.
+    pub web_dir: Option<PathBuf>,
     pub room_name: String,
     pub max_players: u8,
     pub password: Option<String>,
@@ -32,6 +39,8 @@ impl Default for ServerConfig {
         Self {
             bind: IpAddr::V4(Ipv4Addr::LOCALHOST),
             port: DEFAULT_PORT,
+            web_port: None,
+            web_dir: None,
             room_name: "Sala de teste".into(),
             max_players: 8,
             password: None,

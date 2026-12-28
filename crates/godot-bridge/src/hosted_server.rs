@@ -17,13 +17,16 @@ const STOP_TIMEOUT: Duration = Duration::from_secs(4);
 pub struct HostedServer {
     process: Child,
     pipe: Option<ChildStdin>,
-    address: Receiver<Option<String>>,
+    address: Receiver<Option<(String, Option<String>)>>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Startup {
     Pending,
-    Ready(String),
+    Ready {
+        address: String,
+        web_address: Option<String>,
+    },
     Failed,
 }
 
@@ -47,7 +50,7 @@ impl HostedServer {
             thread::spawn(move || {
                 let mut line = String::new();
                 let read = BufReader::new(output).read_line(&mut line);
-                let _ = report.send(read.ok().and_then(|_| parse_address(&line)));
+                let _ = report.send(read.ok().and_then(|_| parse_listening(&line)));
             });
         }
         Ok(Self {
@@ -59,7 +62,10 @@ impl HostedServer {
 
     pub fn startup(&self) -> Startup {
         match self.address.try_recv() {
-            Ok(Some(address)) => Startup::Ready(address),
+            Ok(Some((address, web_address))) => Startup::Ready {
+                address,
+                web_address,
+            },
             Err(TryRecvError::Empty) => Startup::Pending,
             Ok(None) | Err(TryRecvError::Disconnected) => Startup::Failed,
         }
@@ -95,9 +101,14 @@ impl HostedServer {
     }
 }
 
-fn parse_address(line: &str) -> Option<String> {
+fn parse_listening(line: &str) -> Option<(String, Option<String>)> {
     let message: Value = serde_json::from_str(line).ok()?;
-    message.get("address")?.as_str().map(str::to_owned)
+    let address = message.get("address")?.as_str()?.to_owned();
+    let web_address = message
+        .get("web_address")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    Some((address, web_address))
 }
 
 #[cfg(windows)]

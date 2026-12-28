@@ -1,41 +1,57 @@
-//! TCP edge: accepts connections, enforces limits and feeds a single queue into the room.
+//! Network edge: TCP and optional HTTP/WebSocket feed a single queue into the room.
 
 use std::collections::HashMap;
 use std::io;
+use std::net::IpAddr;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use sa_protocol::{
-    ClientMessage, Entry, FrameDecoder, IDLE_TIMEOUT_MS, MAX_CLIENT_FRAME, PROTOCOL_VERSION,
-    RoomCommand, RoomError, ServerMessage, encode_frame,
+    ClientMessage, Entry, FrameDecoder, IDLE_TIMEOUT_MS, MAX_CLIENT_FRAME, MAX_SERVER_FRAME,
+    PROTOCOL_VERSION, RoomCommand, RoomError, ServerMessage, encode_frame,
 };
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::mpsc;
+use tokio::sync::{OwnedSemaphorePermit, Semaphore, mpsc, watch};
 use tokio::task::JoinSet;
 use tokio::time::{Instant, sleep, sleep_until, timeout};
 
 use crate::config::ServerConfig;
 use crate::discovery::{Beacon, next_query};
 use crate::room::{LinkId, Output, Room, WallMs};
+use crate::web;
 
-const MAX_CONNECTIONS: usize = 16;
+pub(crate) const MAX_CONNECTIONS: usize = 16;
 /// Messages waiting for one client. A client that falls further behind is disconnected.
-const OUTBOX_MESSAGES: usize = 64;
+pub(crate) const OUTBOX_MESSAGES: usize = 64;
 const INBOX_MESSAGES: usize = 256;
-const HELLO_TIMEOUT: Duration = Duration::from_secs(5);
-const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
-const FAREWELL_TIMEOUT: Duration = Duration::from_secs(1);
-const MESSAGES_PER_SECOND: f64 = 20.0;
-const MESSAGE_BURST: f64 = 40.0;
+pub(crate) const HELLO_TIMEOUT: Duration = Duration::from_secs(5);
+pub(crate) const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
+pub(crate) const FAREWELL_TIMEOUT: Duration = Duration::from_secs(1);
+pub(crate) const MESSAGES_PER_SECOND: f64 = 20.0;
+pub(crate) const MESSAGE_BURST: f64 = 40.0;
 
 type Frame = Vec<u8>;
 
-enum Inbound {
+/// Optional HTTP/WebSocket listener started alongside the TCP game listener.
+pub struct WebEndpoint {
+    pub listener: TcpListener,
+    pub dir: Option<PathBuf>,
+}
+
+pub(crate) enum Outbox {
+    Tcp(mpsc::Sender<Frame>),
+    Ws(mpsc::Sender<Arc<str>>),
+}
+
+pub(crate) enum Inbound {
     Enter {
         link: LinkId,
         entry: Entry,
-        outbox: mpsc::Sender<Frame>,
+        outbox: Outbox,
     },
     Command {
         link: LinkId,
@@ -47,25 +63,41 @@ enum Inbound {
     },
 }
 
-/// Binds the configured port, or any free one when it is taken or reserved by Windows.
+/// Binds the configured TCP port, or any free one when it is taken or reserved by Windows.
 pub async fn bind(config: &ServerConfig) -> io::Result<TcpListener> {
-    match TcpListener::bind((config.bind, config.port)).await {
+    bind_port(config.bind, config.port).await
+}
+
+/// Binds a port on `bind`, falling back to any free port if unavailable.
+pub async fn bind_port(bind: IpAddr, port: u16) -> io::Result<TcpListener> {
+    match TcpListener::bind((bind, port)).await {
         Err(error)
             if matches!(
                 error.kind(),
                 io::ErrorKind::AddrInUse | io::ErrorKind::PermissionDenied
             ) =>
         {
-            tracing::warn!(port = config.port, %error, "port unavailable, choosing another");
-            TcpListener::bind((config.bind, 0)).await
+            tracing::warn!(port, %error, "port unavailable, choosing another");
+            TcpListener::bind((bind, 0)).await
         }
         result => result,
     }
 }
 
-/// Runs the room until the host closes it or `stop` completes.
+/// Runs the room over TCP until the host closes it or `stop` completes.
 pub async fn serve(
     listener: TcpListener,
+    beacon: Option<Beacon>,
+    room: Room,
+    stop: impl Future<Output = ()>,
+) {
+    serve_with_web(listener, None, beacon, room, stop).await;
+}
+
+/// Runs the room over TCP and an optional HTTP/WebSocket listener until closed or `stop` completes.
+pub async fn serve_with_web(
+    listener: TcpListener,
+    web: Option<WebEndpoint>,
     mut beacon: Option<Beacon>,
     mut room: Room,
     stop: impl Future<Output = ()>,
@@ -75,8 +107,19 @@ pub async fn serve(
     let (inbox_sender, mut inbox) = mpsc::channel(INBOX_MESSAGES);
     let mut links = Links::default();
     let mut connections = JoinSet::new();
-    let mut last_link = 0;
+    let next_link = Arc::new(AtomicU64::new(1));
+    let game_slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
     let port = listener.local_addr().map_or(0, |address| address.port());
+    let (shutdown_tx, shutdown_rx) = watch::channel(false);
+    let web_task = web.map(|endpoint| {
+        tokio::spawn(web::accept_loop(
+            endpoint,
+            next_link.clone(),
+            game_slots.clone(),
+            inbox_sender.clone(),
+            shutdown_rx,
+        ))
+    });
     tokio::pin!(stop);
 
     loop {
@@ -86,12 +129,15 @@ pub async fn serve(
         tokio::select! {
             () = &mut stop => break,
             accepted = listener.accept() => match accepted {
-                Ok((stream, peer)) if connections.len() < MAX_CONNECTIONS => {
-                    last_link += 1;
-                    tracing::info!(link = last_link, %peer, "connection accepted");
-                    connections.spawn(connection(stream, LinkId(last_link), inbox_sender.clone()));
+                Ok((stream, peer)) => {
+                    let Ok(permit) = game_slots.clone().try_acquire_owned() else {
+                        tracing::warn!(%peer, "too many connections");
+                        continue;
+                    };
+                    let link = LinkId(next_link.fetch_add(1, Ordering::Relaxed));
+                    tracing::info!(link = link.0, %peer, "connection accepted");
+                    connections.spawn(connection(stream, link, inbox_sender.clone(), permit));
                 }
-                Ok((_, peer)) => tracing::warn!(%peer, "too many connections"),
                 Err(error) => {
                     tracing::warn!(%error, "accept failed");
                     sleep(Duration::from_millis(50)).await;
@@ -113,12 +159,18 @@ pub async fn serve(
 
     tracing::info!("closing the room");
     links.close_all(RoomError::RoomClosed);
-    let farewell = async { while connections.join_next().await.is_some() {} };
+    let _ = shutdown_tx.send(true);
+    let farewell = async {
+        while connections.join_next().await.is_some() {}
+        if let Some(task) = web_task {
+            let _ = task.await;
+        }
+    };
     let _ = timeout(FAREWELL_TIMEOUT * 2, farewell).await;
 }
 
 #[derive(Default)]
-struct Links(HashMap<LinkId, mpsc::Sender<Frame>>);
+struct Links(HashMap<LinkId, Outbox>);
 
 impl Links {
     fn dispatch(&mut self, room: &mut Room, inbound: Inbound, now: WallMs) {
@@ -168,12 +220,27 @@ impl Links {
         let Some(outbox) = self.0.get(&link) else {
             return true;
         };
-        match encode_frame(message) {
-            Ok(frame) => outbox.try_send(frame).is_ok(),
-            Err(error) => {
-                tracing::error!(%error, "message not sent");
-                true
-            }
+        match outbox {
+            Outbox::Tcp(sender) => match encode_frame(message) {
+                Ok(frame) => sender.try_send(frame).is_ok(),
+                Err(error) => {
+                    tracing::error!(%error, "message not sent");
+                    true
+                }
+            },
+            Outbox::Ws(sender) => match serde_json::to_string(message) {
+                Ok(json) if json.len() <= MAX_SERVER_FRAME => {
+                    sender.try_send(Arc::from(json)).is_ok()
+                }
+                Ok(json) => {
+                    tracing::error!(bytes = json.len(), "websocket message too large");
+                    true
+                }
+                Err(error) => {
+                    tracing::error!(%error, "websocket message not serialized");
+                    true
+                }
+            },
         }
     }
 
@@ -192,14 +259,19 @@ impl Links {
     }
 }
 
-fn farewell(reason: RoomError) -> ServerMessage {
+pub(crate) fn farewell(reason: RoomError) -> ServerMessage {
     ServerMessage::Closing {
         code: reason.code().into(),
         server_protocol: PROTOCOL_VERSION,
     }
 }
 
-async fn connection(stream: TcpStream, link: LinkId, inbox: mpsc::Sender<Inbound>) {
+async fn connection(
+    stream: TcpStream,
+    link: LinkId,
+    inbox: mpsc::Sender<Inbound>,
+    _permit: OwnedSemaphorePermit,
+) {
     let _ = stream.set_nodelay(true);
     let (mut reader, mut writer) = stream.into_split();
     let (outbox, mut queued) = mpsc::channel(OUTBOX_MESSAGES);
@@ -248,7 +320,7 @@ async fn read_loop(
         .send(Inbound::Enter {
             link,
             entry,
-            outbox,
+            outbox: Outbox::Tcp(outbox),
         })
         .await
         .is_err()

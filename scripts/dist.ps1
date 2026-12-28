@@ -8,8 +8,9 @@ $dist = Join-Path $RepoRoot 'dist'
 $game = Join-Path $dist 'game'
 $makensis = Join-Path $ToolsDir "nsis-$($pins.nsis.version)\makensis.exe"
 $godot = Get-GodotExe
-# Before anything slow: a version without its news does not go out.
+# Before anything slow: a version without its news or broken web assets does not go out.
 & (Join-Path $PSScriptRoot 'check-changelog.ps1') -Release
+& (Join-Path $PSScriptRoot 'check-web.ps1')
 if (-not (Test-Path $makensis)) { throw 'NSIS ausente. Rode: .\dev.cmd setup' }
 
 function Invoke-Godot {
@@ -50,10 +51,12 @@ Import-GodotProject
 Invoke-Godot @('--headless', '--path', "`"$ClientDir`"", '--export-release', 'Windows', "`"$game\SantoAndreEmJogo.exe`"") 'export'
 Copy-Item (Join-Path $ClientBin $ServerExeName) $game
 Copy-Item (Join-Path $RepoRoot 'target\release\santo-andre-atualizador.exe') $game
+Write-Step 'Empacotando a interface web'
+Invoke-Checked 'python' @((Join-Path $RepoRoot 'tools\pack_web.py'), (Join-Path $RepoRoot 'web'), (Join-Path $game 'santo-andre-web.pak'))
 Copy-Item (Join-Path $RepoRoot 'LICENSE') (Join-Path $game 'LICENSE.txt')
 Copy-Item (Join-Path $RepoRoot 'docs\networking\guia-do-anfitriao.md') (Join-Path $game 'GUIA-DE-REDE.txt')
 Write-Notices (Join-Path $game 'LICENCAS-DE-TERCEIROS.txt')
-foreach ($name in 'SantoAndreEmJogo.exe', 'SantoAndreEmJogo.pck', $BridgeDllName, $ServerExeName, 'santo-andre-atualizador.exe') {
+foreach ($name in 'SantoAndreEmJogo.exe', 'SantoAndreEmJogo.pck', $BridgeDllName, $ServerExeName, 'santo-andre-atualizador.exe', 'santo-andre-web.pak') {
     if (-not (Test-Path (Join-Path $game $name))) { throw "Faltou $name na exportacao" }
 }
 

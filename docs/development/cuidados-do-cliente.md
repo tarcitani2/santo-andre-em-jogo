@@ -2,6 +2,7 @@
 
 Leia antes de criar tela, janela, animação ou imagem. O mapa das pastas está em `memory/modules/interface.md`.
 
+- Tudo o que muda na tela do PC tem par no celular (`web/`). Antes de concluir, siga “Interface nova ou alterada” em `docs/design/interface-celular.md`.
 - Janela, tela, reação ou situação nova entra nas listas de `dev/`: ganha botão e passa a ser testada no `check` (`docs/development/modo-desenvolvedor.md`).
 - O papel mostra sempre o último estado. Câmera, som e rosto podem atrasar; `Director` descarta o que ficou velho.
 - Papel e ação são escolhidos em separado (`_choose_paper`, `_choose_actions`). Proposta recebida nunca toma o botão principal.

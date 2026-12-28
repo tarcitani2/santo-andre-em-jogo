@@ -3,7 +3,7 @@
 ![Arte promocional de Santo André em Jogo: os seis personagens disputam a cidade](docs/design/capa-promocional.png)
 
 <p align="center"><strong>Todo mundo quer ser dono da cidade.</strong></p>
-<p align="center">2 a 8 jogadores · Windows · Multiplayer entre amigos · Gratuito e open source</p>
+<p align="center">2 a 8 jogadores · Windows, e celular em beta · Multiplayer entre amigos · Gratuito e open source</p>
 
 <p align="center"><a href="https://github.com/tarcitani2/santo-andre-em-jogo/releases/latest"><strong>Baixar para Windows</strong></a> · <a href="#como-funciona">Como funciona</a> · <a href="#as-figuras-do-abc">Personagens</a> · <a href="#jogue-com-os-amigos">Como jogar</a></p>
 
@@ -66,11 +66,13 @@ Treze personagens fictícios, inspirados no cotidiano de Santo André. Cada um t
 
 Uma pessoa abre a sala, compartilha o endereço, e o restante da turma entra. É possível jogar em rede local ou pela internet com uma rede virtual compartilhada. Escolham seus personagens, acertem as condições da partida e comecem a disputa.
 
+**No celular (beta):** quem abriu a sala no PC mostra um QR Code, e os amigos entram pelo navegador do iPhone ou do Android, sem instalar nada. Ainda está em teste.
+
 **[Guia para jogar com amigos](docs/networking/guia-do-anfitriao.md)**
 
 ## Desenvolvimento e acesso
 
-O jogo está em desenvolvimento ativo, na versão 0.6. As capturas acima foram registradas em uma sessão multiplayer de testes; a capa e os cenários são artes ilustrativas. A interface, as regras e os valores do jogo ainda podem mudar.
+O jogo está em desenvolvimento ativo, na versão 0.7. As capturas acima foram registradas em uma sessão multiplayer de testes; a capa e os cenários são artes ilustrativas. A interface, as regras e os valores do jogo ainda podem mudar.
 
 O projeto é gratuito, independente e de código aberto. O instalador não pede senha de administrador, e o jogo avisa e se atualiza sozinho quando sai versão nova. Como ele não tem assinatura digital, o Windows pode mostrar um aviso na primeira vez.
 

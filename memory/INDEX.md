@@ -13,6 +13,7 @@
 | Pesquisa da mesa | `docs/game-design/pesquisa-regras-de-mesa.md` |
 | Camadas e versões | `docs/architecture/overview.md`, `docs/architecture/stack.md` |
 | Telas, cores, câmera e falas | `docs/design/direcao-visual.md` |
+| **Interface no celular e roteiro de toda interface nova** | `docs/design/interface-celular.md` |
 | Modo desenvolvedor e passeio | `docs/development/modo-desenvolvedor.md` |
 | Medir desempenho | `docs/performance/medicao.md` |
 | Ajuda de rede ao jogador | `docs/networking/guia-do-anfitriao.md` |

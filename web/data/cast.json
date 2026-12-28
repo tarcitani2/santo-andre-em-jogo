@@ -1,0 +1,255 @@
+{
+  "secret_from": 13,
+  "reactions": [
+    "calm",
+    "wary",
+    "rage",
+    "shock",
+    "smug",
+    "loss"
+  ],
+  "people": [
+    {
+      "id": 0,
+      "slug": "operario",
+      "name": "Seu Valdir da Vólquis",
+      "short": "Seu Valdir",
+      "color": "#5266b8",
+      "tag": "35 anos de firma",
+      "note": "Veterano da linha de montagem do ABC. Toma café no copo americano e jura que tudo era mato.",
+      "says": "35 anos de firma!",
+      "secret": false
+    },
+    {
+      "id": 1,
+      "slug": "ze",
+      "name": "Zé do Pastel",
+      "short": "Zé do Pastel",
+      "color": "#f0a81c",
+      "tag": "O ambulante oficial do ABC",
+      "note": "Carismático, malandro, negociador e político.",
+      "says": "Vai um pastelzinho?!",
+      "secret": false
+    },
+    {
+      "id": 2,
+      "slug": "barao",
+      "name": "O Barão",
+      "short": "O Barão",
+      "color": "#b3202f",
+      "tag": "O mestre das negociações",
+      "note": "Aristocrata enigmático, carismático e sempre um passo à frente no tabuleiro.",
+      "says": "Tutorial? Eu faço as regras!",
+      "secret": false
+    },
+    {
+      "id": 3,
+      "slug": "doidinho",
+      "name": "Doidinho do Centro",
+      "short": "Doidinho",
+      "color": "#1f8f77",
+      "tag": "O prefeito da Oliveira Lima",
+      "note": "Conhece todo mundo, tem a chave de tudo e sempre sabe de um atalho.",
+      "says": "Eu conheço o dono!",
+      "secret": false
+    },
+    {
+      "id": 4,
+      "slug": "rei",
+      "name": "O Rei do Rolê",
+      "short": "Rei do Rolê",
+      "color": "#37a2c6",
+      "tag": "O playboy da Portugal",
+      "note": "Sempre ostentando, resolvendo tudo no crédito e pronto para fechar o rolê.",
+      "says": "Meu pai faz o Pix!",
+      "secret": false
+    },
+    {
+      "id": 5,
+      "slug": "madame",
+      "name": "Madame da Figueiras",
+      "short": "Madame",
+      "color": "#9450a0",
+      "tag": "Dona da rua",
+      "note": "Elegante, exigente e sempre pronta para arrematar o imóvel mais caro.",
+      "says": "Eu compro a rua!",
+      "secret": false
+    },
+    {
+      "id": 6,
+      "slug": "cadu",
+      "name": "Cadu do BCT",
+      "short": "Cadu",
+      "color": "#2e7d32",
+      "tag": "O eterno quadrimestre",
+      "note": "Militante de assembleia da UF-ABÊCÊ. Calcula o aluguel por integral tripla e ainda erra o troco.",
+      "says": "Tô sofrendo no BCT!",
+      "secret": false
+    },
+    {
+      "id": 7,
+      "slug": "tonho",
+      "name": "Seu Tonho da C.P.T.R.E.M.",
+      "short": "Seu Tonho",
+      "color": "#0097a7",
+      "tag": "Linha 10 Turquesa",
+      "note": "Maquinista veterano. Todo negócio atrasa por falha de sinalização entre Utinga e Saladino.",
+      "says": "Maiores intervalos!",
+      "secret": false
+    },
+    {
+      "id": 8,
+      "slug": "lurdes",
+      "name": "Dona Lurdes da Neblina",
+      "short": "Dona Lurdes",
+      "color": "#4e6e3a",
+      "tag": "A bruxa do cambuci",
+      "note": "De Paranapiacaba, negocia terreno na neblina com um golinho de cambuci e um sorriso maroto.",
+      "says": "Golinho de cambuci!",
+      "secret": false
+    },
+    {
+      "id": 9,
+      "slug": "cleiton",
+      "name": "Cleiton do Panfleto",
+      "short": "Cleiton",
+      "color": "#ef6c00",
+      "tag": "Puxador da Oliveira Lima",
+      "note": "Ninguém cruza o calçadão sem levar sete cartãozinhos no bolso e entrar na galeria.",
+      "says": "Entra sem compromisso!",
+      "secret": false
+    },
+    {
+      "id": 10,
+      "slug": "ro",
+      "name": "Rô do Beco Diana",
+      "short": "Rô do Beco",
+      "color": "#c2185b",
+      "tag": "A dona da madrugada",
+      "note": "Conhece todos os segredos da Travessa Diana. Ninguém tem coragem de recusar uma oferta dela.",
+      "says": "Custa só essa rua!",
+      "secret": false
+    },
+    {
+      "id": 11,
+      "slug": "gilvao",
+      "name": "Gilvão da Obra",
+      "short": "Gilvão",
+      "color": "#1976d2",
+      "tag": "O prefeito do asfalto",
+      "note": "Corta fita até de tampa de bueiro com tesoura dourada e já grava o vídeo pro Reels.",
+      "says": "Grava pro Reels!",
+      "secret": false
+    },
+    {
+      "id": 12,
+      "slug": "biel",
+      "name": "Biel do Liceuzão",
+      "short": "Biel",
+      "color": "#283593",
+      "tag": "O herdeiro do Jardim",
+      "note": "Acha tudo cringe, nunca pegou ônibus e resolve dívida ameaçando ligar pro pai.",
+      "says": "Fala com meu pai!",
+      "secret": false
+    },
+    {
+      "id": 13,
+      "slug": "vitor",
+      "name": "Vitor",
+      "short": "Vitor",
+      "color": "#6c7ae0",
+      "tag": "A mochila com pernas",
+      "note": "Carrega a casa inteira nas costas e ainda derruba o dado. Pede desculpa até quando ganha.",
+      "says": "Caraca, sou eu?!",
+      "secret": true
+    },
+    {
+      "id": 14,
+      "slug": "juninho",
+      "name": "Juninho",
+      "short": "Juninho",
+      "color": "#e5484d",
+      "tag": "O monstro da tortinha",
+      "note": "Treina peito, costas e aluguel. Só larga o halter por uma tortinha de morango.",
+      "says": "Bora, monstro!",
+      "secret": true
+    },
+    {
+      "id": 15,
+      "slug": "lucas",
+      "name": "Lucas Alonso",
+      "short": "Lucas",
+      "color": "#5b7d68",
+      "tag": "O fiscal da vírgula",
+      "note": "Ajusta os óculos, corrige o seu português e fecha negócio entre um lámen e outro.",
+      "says": "Tecnicamente, é meu.",
+      "secret": true
+    },
+    {
+      "id": 16,
+      "slug": "baiano",
+      "name": "Baiano",
+      "short": "Baiano",
+      "color": "#a9794f",
+      "tag": "O último romântico",
+      "note": "Coração de novela das nove. Cada aluguel é uma traição e cada compra, um casamento.",
+      "says": "Oxe, me apaixonei!",
+      "secret": true
+    },
+    {
+      "id": 17,
+      "slug": "suzu",
+      "name": "Suzu",
+      "short": "Suzu",
+      "color": "#d39a4a",
+      "tag": "O dono do palco",
+      "note": "Fala pouco e toca alto. Trata a cidade como palco e o seu aluguel como couvert.",
+      "says": "Solta o som.",
+      "secret": true
+    },
+    {
+      "id": 18,
+      "slug": "matheus",
+      "name": "Matheus Sodré",
+      "short": "Matheus",
+      "color": "#1b7a50",
+      "tag": "O camisa dez",
+      "note": "Leva até par ou ímpar a sério. Entra em campo para levantar a taça, nunca para competir.",
+      "says": "Respeita o campeão!",
+      "secret": true
+    },
+    {
+      "id": 19,
+      "slug": "chines",
+      "name": "Chinês",
+      "short": "Chinês",
+      "color": "#5f78a8",
+      "tag": "O rei da batata",
+      "note": "Rei coroado com batata frita. Ninguém sabe o que ele está pensando, nem ele.",
+      "says": "Tem batata aí?",
+      "secret": true
+    },
+    {
+      "id": 20,
+      "slug": "stone",
+      "name": "Stone",
+      "short": "Stone",
+      "color": "#8d7bb0",
+      "tag": "O coração de pedra",
+      "note": "Coração de pedra e ângulo perfeito. Para no meio da negociação para tirar uma foto.",
+      "says": "Pega o meu melhor lado.",
+      "secret": true
+    },
+    {
+      "id": 21,
+      "slug": "tarcitani",
+      "name": "Tarcitani",
+      "short": "Tarcitani",
+      "color": "#3f6a88",
+      "tag": "O dono do código",
+      "note": "Fone no ouvido, garrafinha na mão e a calma de quem escreveu as regras do jogo.",
+      "says": "Calma. Eu fiz o jogo.",
+      "secret": true
+    }
+  ]
+}

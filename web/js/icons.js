@@ -1,0 +1,129 @@
+// Pictograms of the desk client (client/scripts/look/icons.gd), one line of ink on a grid of 32.
+// Each neighbourhood keeps the landmark that it has on the big board.
+
+import { svgEl } from "./dom.js";
+
+const DRAWINGS = {
+  paranapiacaba: "M11 29V12H21V29M9 12L16 3L23 12ZM16 14V18L19 20M5 29H27",
+  vila_luzita: "M3 27V17Q16 -1 29 17V27M9 27V11M16 27V8M23 27V11M3 27H29",
+  capuava: "M6 28V7H10V28M13 28V3H17V28M20 28V17H29V28M20 21H29M4 28H30M6 13H10M13 10H17",
+  utinga: "M4 28V9H28V28M4 9L7 5H25L28 9M8 28V18H24V28M8 21H24M8 24H24M9 13H13M19 13H23",
+  santa_teresinha: "M3 28V17L16 9L29 17V28ZM16 9V2M13 5H19M13 28V20H19V28M8 28V19M24 28V19",
+  centro: "M9 29V7M13 29V4M17 29V4M21 29V4M25 29V7M9 11H25M9 17H25M9 23H25M5 29H29",
+  vila_assuncao: "M4 28V15L11 8L18 15V28ZM21 28V9L25 3L29 9V28ZM11 8V3M9 5H13M9 28V21H13V28",
+  jardim: "M16 29V17M16 17C5 19 3 9 10 8C10 1 21 1 22 8C30 9 27 19 16 17M16 22L21 18M9 29H23",
+  cleaning: "M9 29V19L13 14H19L23 19V29ZM13 14V9M19 14V9M11 4H20L24 9H11ZM22 9Q21 12 24 14M8 4L4 2M8 6.5H3M8 9L4 11M13 22H19",
+  rail: "M8 24V6Q16 2 24 6V24ZM8 16H24M16 6V16M12 20H13M19 20H20M12 24L7 30M20 24L25 30",
+  mall: "M6 11H26L28 28H4ZM11 14V8Q16 0 21 8V14",
+  food: "M16 3Q20 3 22 8Q24 14 29 21Q31 28 24 28Q16 26 8 28Q1 28 3 21Q8 14 10 8Q12 3 16 3ZM16 18V9M16 18L9 23M16 18L23 23",
+  start: "M4 12H17V5L29 16L17 27V20H4Z",
+  chance: "M6 9L18 4L27 24L15 29ZM13 13Q14 8 18 11T17 18M18 21V22",
+  city_event: "M18 2L6 18H14L11 30L26 12H18Z",
+  tax: "M4 27H28M6 27V13M12 27V13M20 27V13M26 27V13M3 13L16 4L29 13Z",
+  refund: "M3 9H29V24H3ZM16 12C11 12 11 21 16 21C21 21 21 12 16 12M7 13V20M25 13V20",
+  jail: "M5 4H27V28H5ZM10 4V28M16 4V28M22 4V28",
+  go_to_jail: "M10 3H22L29 10V22L22 29H10L3 22V10ZM9 16H23",
+  rest: "M16 5V29M3 15Q16 -4 29 15ZM10 29H22",
+  auto: "M3 23V16L8 14L11 8H22L26 14L29 16V23ZM8 14H26M8 23V26M24 23V26M7 18H10M22 18H25",
+  cards: "M4 10L14 7L18 23L8 26ZM16 6L27 9L23 25L19 24",
+  bank: "M4 27H28M6 27V13M12 27V13M20 27V13M26 27V13M3 13L16 4L29 13Z",
+  trade: "M4 11H24L19 6M28 21H8L13 26",
+  works: "M5 28L16 17M13 9L22 4L28 10L23 19ZM4 26L7 29",
+  history: "M16 5C2 5 2 27 16 27C30 27 30 5 16 5M16 10V17L21 20",
+  home: "M4 16L16 5L28 16M7 14V28H25V14M13 28V20H19V28",
+  shield: "M16 3L27 7V15Q26 24 16 29Q6 24 5 15V7ZM10 15L15 20L22 11",
+  crane: "M9 29V4H27M9 9L16 4M22 4V13M18 13H26V18H18ZM5 29H14",
+  gossip: "M4 6H28V20H16L9 27V20H4ZM9 11H23M9 15H18",
+  strike: "M16 29V14M5 5H27V15H5ZM9 8L23 12M23 8L9 12",
+  inspector: "M13 5C3 5 3 21 13 21C23 21 23 5 13 5M20 19L28 28M10 13L12 15L17 10",
+  megaphone: "M4 13V20H9L23 27V6L9 13ZM27 12V21M9 20V27H13",
+  pass: "M4 9H28V14Q24 16 28 19V24H4V19Q8 16 4 14ZM19 9V24",
+  key: "M11 6C3 6 3 19 11 19C19 19 19 6 11 6M17 14L28 25M24 21L21 25M27 24L24 28",
+  bulb_off: "M10 20C2 12 9 3 16 3C23 3 30 12 22 20V24H10ZM12 28H20M4 4L28 29",
+  flood: "M8 15V7H24V15M4 18Q8 14 12 18T20 18T28 18M4 24Q8 20 12 24T20 24T28 24",
+  party: "M4 28L11 9L23 21ZM18 8L20 4M23 11L28 9M22 16L27 17M14 5L13 2",
+  road: "M10 29L14 4M22 29L18 4M16 8V11M16 15V18M16 22V26",
+  factory: "M3 28V14L10 18V14L17 18V14L24 18V28ZM24 18V6H28V28M3 28H28",
+  rate_up: "M4 24L12 15L18 20L28 7M20 7H28V15",
+  rate_down: "M4 8L12 17L18 12L28 25M20 25H28V17",
+  gift: "M4 13H28V28H4ZM16 13V28M16 13C8 13 9 4 16 11C23 4 24 13 16 13",
+  fine: "M6 4H22L27 9V28H6ZM10 13H22M10 18H22M10 23H17",
+  plus: "M12 4H20V12H28V20H20V28H12V20H4V12H12Z",
+  mask: "M3 5Q16 10 29 5V15Q28 26 16 30Q4 26 3 15Z",
+  mask_cut: "M8 14Q10 11 13 14ZM19 14Q22 11 24 14ZM9 20Q16 24 23 20Q16 28 9 20Z",
+  gear: "M13.2 6.8L13.4 2.4L18.6 2.4L18.8 6.8L20.5 7.5L23.7 4.6L27.4 8.3L24.5 11.5L25.2 13.2L29.6 13.4L29.6 18.6L25.2 18.8L24.5 20.5L27.4 23.7L23.7 27.4L20.5 24.5L18.8 25.2L18.6 29.6L13.4 29.6L13.2 25.2L11.5 24.5L8.3 27.4L4.6 23.7L7.5 20.5L6.8 18.8L2.4 18.6L2.4 13.4L6.8 13.2L7.5 11.5L4.6 8.3L8.3 4.6L11.5 7.5Z",
+  gear_cut: "M16 12C10.7 12 10.7 20 16 20C21.3 20 21.3 12 16 12Z",
+  star: "M16.0 3.5L19.4 12.3L28.8 12.8L21.5 18.8L23.9 27.9L16.0 22.8L8.1 27.9L10.5 18.8L3.2 12.8L12.6 12.3Z",
+  exit: "M18 6H5V26H18M11 16H26M20 9L27 16L20 23",
+  person: "M16 3C9 3 9 15 16 15C23 15 23 3 16 3ZM4 29Q4 18 16 18Q28 18 28 29Z",
+  people: "M16 6C11 6 11 15 16 15C21 15 21 6 16 6ZM7 28Q7 17 16 17Q25 17 25 28ZM6 9C3 9 3 15 6 15C9 15 9 9 6 9ZM1 24Q1 17 6 17L8 18Q5 21 5 24ZM26 9C23 9 23 15 26 15C29 15 29 9 26 9ZM31 24Q31 17 26 17L24 18Q27 21 27 24Z",
+  music: "M11 25V7L26 4V22M11 11L26 8M11 25C11 21 3 21 3 25C3 29 11 29 11 25ZM26 22C26 18 18 18 18 22C18 26 26 26 26 22Z",
+  doc: "M7 3H20L26 9V29H7Z",
+  doc_cut: "M11 14H22M11 19H22M11 24H18",
+  back: "M14 5L3 16L14 27V20H29V12H14Z",
+  sync: "M27 13Q25 5 16 5Q9 5 6 11M6 4V11H13M5 19Q7 27 16 27Q23 27 26 21M26 28V21H19",
+  sparkle: "M16 2Q18 14 30 16Q18 18 16 30Q14 18 2 16Q14 14 16 2Z",
+  undo: "M7 4V13H16M7 13Q12 5 19 6Q28 8 27 17Q26 27 16 27Q9 27 6 21",
+  medal: "M16 2C6 2 6 19 16 19C26 19 26 2 16 2ZM10 18L7 30L16 25L25 30L22 18",
+  bag: "M12 3H20L18 8Q28 14 27 23Q26 29 16 29Q6 29 5 23Q4 14 14 8Z",
+  bag_cut: "M19 14Q13 12 13 16Q14 19 18 19Q20 23 13 22M16 12V24",
+  crown: "M3 26L2 9L10 16L16 5L22 16L30 9L29 26Z",
+  check: "M5 17L13 25L28 7",
+  left: "M21 5L9 16L21 27",
+  right: "M11 5L23 16L11 27",
+  dice: "M5 5H27V27H5ZM11 11V12M21 11V12M16 16V17M11 21V22M21 21V22",
+};
+
+// Weather is scenery only the phone writes in words, so these four are its own.
+Object.assign(DRAWINGS, {
+  clear: "M16 10C8 10 8 22 16 22C24 22 24 10 16 10M16 2V6M16 26V30M2 16H6M26 16H30M6 6L9 9M23 23L26 26M26 6L23 9M9 23L6 26",
+  rain: "M8 17C1 17 2 8 9 9C11 2 22 2 23 9C31 8 31 17 24 17ZM10 21L8 27M17 21L15 27M24 21L22 27",
+  storm: "M8 17C1 17 2 8 9 9C11 2 22 2 23 9C31 8 31 17 24 17ZM18 15L12 23H18L14 30",
+  fog: "M4 9H26M8 15H29M3 21H24M9 27H27",
+});
+
+/** Drawn only with strokes when solid. The others are filled. */
+const LINED = new Set([
+  "exit", "key", "home", "sync", "undo", "dice", "gossip", "check", "trade", "mall", "megaphone", "history", "crane", "bank", "rate_up", "rate_down", "music",
+]);
+
+/** The path alone, to place inside the board. */
+export function iconPath(name) {
+  return DRAWINGS[name] || DRAWINGS.star;
+}
+
+/** `solid` is the heavy version of the keys. What is carved in it takes `--cut`. */
+export function icon(name, { solid = false, cls = "" } = {}) {
+  const lined = LINED.has(name);
+  const filled = solid && !lined;
+  const carved = solid ? DRAWINGS[`${name}_cut`] : null;
+  return svgEl(
+    "svg",
+    { class: `icon ${cls}`, viewBox: "0 0 32 32", "aria-hidden": "true", focusable: "false" },
+    svgEl("path", {
+      d: iconPath(name),
+      fill: filled ? "currentColor" : "none",
+      stroke: "currentColor",
+      "stroke-width": filled ? 1 : solid ? 3.6 : 2.6,
+    }),
+    carved ? svgEl("path", { d: carved, fill: "none", stroke: "var(--cut, #f6e5c7)", "stroke-width": 2.6 }) : null
+  );
+}
+
+const PIPS = {
+  1: [[16, 16]],
+  2: [[10, 10], [22, 22]],
+  3: [[9, 9], [16, 16], [23, 23]],
+  4: [[10, 10], [22, 10], [10, 22], [22, 22]],
+  5: [[9, 9], [23, 9], [16, 16], [9, 23], [23, 23]],
+  6: [[10, 8], [10, 16], [10, 24], [22, 8], [22, 16], [22, 24]],
+};
+
+export function die(value) {
+  return svgEl(
+    "svg",
+    { class: "die", viewBox: "0 0 32 32", "aria-hidden": "true" },
+    svgEl("rect", { x: 2, y: 2, width: 28, height: 28, rx: 5, fill: "#fff6e4", stroke: "#131014", "stroke-width": 3 }),
+    (PIPS[value] || []).map(([cx, cy]) => svgEl("circle", { cx, cy, r: 2.9, fill: "#131014" }))
+  );
+}

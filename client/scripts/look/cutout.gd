@@ -11,6 +11,8 @@ const CLOSER := 1.12
 const HEAD_MOST := 0.88
 ## The clothes also go on a little under the picture, for when it leans.
 const FOOT := 1.2
+## Area, in pixels, of a piece that is not worth drawing.
+const SLIVER := 0.1
 
 static var _names: Dictionary[String, String] = {}
 
@@ -64,7 +66,16 @@ static func draw_head(on: CanvasItem, picture: Texture2D, frame: PackedVector2Ar
 		if part.size.y <= FOOT - 0.99 or (part.position.x < 0.0 and head.position.x <= area.position.x - 4.0) or (part.position.x > 0.0 and head.end.x >= area.end.x + 4.0):
 			continue
 		for piece: PackedVector2Array in Geometry2D.intersect_polygons(there * Kit.box(part), frame):
-			on.draw_colored_polygon(piece, Color.WHITE, back * piece, picture)
+			if not _is_sliver(piece):
+				on.draw_colored_polygon(piece, Color.WHITE, back * piece, picture)
+
+
+## A cut may leave a piece so thin that nobody sees it and the engine cannot fill it.
+static func _is_sliver(piece: PackedVector2Array) -> bool:
+	var twice := 0.0
+	for index: int in piece.size():
+		twice += piece[index].cross(piece[(index + 1) % piece.size()])
+	return absf(twice) < SLIVER * 2.0
 
 
 ## Draws it leaning and growing from the point where it stands. `trim` cuts the lower right

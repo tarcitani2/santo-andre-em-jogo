@@ -65,8 +65,13 @@ static func history(on: Node, lines: Array[String]) -> void:
 
 
 static func more(on: Node, wants: Callable, hosting: bool) -> void:
-	var modal := Modal.open(on, "Mais", &"menu", Vector2(540, 520), true)
-	for item: Array in [["O que já aconteceu", "history", &"history"], ["Ajustes", "gear", &"settings"], ["Encerrar a sala" if hosting else "Sair da partida", "exit", &"leave"]]:
+	var modal := Modal.open(on, "Mais", &"menu", Vector2(540, 560), true)
+	var items: Array = [["O que já aconteceu", "history", &"history"]]
+	if hosting:
+		items.append(["Celular / QR Code", "network", &"mobile_invite"])
+	items.append(["Ajustes", "gear", &"settings"])
+	items.append(["Encerrar a sala" if hosting else "Sair da partida", "exit", &"leave"])
+	for item: Array in items:
 		var key := SolidKey.create(item[0], item[1], modal.then(wants.bind(item[2], null)), SolidKey.Tone.PAPER)
 		key.custom_minimum_size.y = 62.0
 		modal.body.add_child(key)

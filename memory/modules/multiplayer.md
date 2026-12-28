@@ -7,7 +7,9 @@
 
 ## Como funciona
 
-TCP com quadros de tamanho `u32` + JSON. `room/` decide sem fazer I/O e recebe o tempo como parâmetro; `net.rs` só move bytes. Uma tarefa única processa a fila da sala.
+TCP com quadros de tamanho `u32` + JSON (`net.rs`) e, quando `web_port` é configurado, HTTP/1.1 + WebSocket RFC 6455 em `/ws` (`web.rs`, `ws.rs`, sem novas dependências externas). `room/` decide sem fazer I/O e recebe o tempo como parâmetro; `net.rs` e `web.rs` só movem bytes e alimentam a mesma fila `Inbound` com `Outbox::Tcp` ou `Outbox::Ws`. Uma tarefa única processa a fila da sala.
+
+Com `web_port`, o servidor também responde `GET/HEAD /api/health` e serve arquivos estáticos permitidos de `web_dir` (sem path traversal, com `canonicalize`, limite de 32 requisições HTTP separado dos 16 slots de jogo). O `announce` em `stdout` só inclui `web_address` quando a porta web está ativa. O host Godot (`GameClient` + `TunnelProcess`) pode abrir um túnel rápido `cloudflared` sob demanda apontando para `web_address`, sempre desligado ao fechar a sala ou no modo dev. O endereço leva de 3 a 11 minutos para existir (medido em 28/12/2026): `client/scripts/net/tunnel_watch.gd` pergunta `/api/health` pelo link a cada 5 s, e só então o QR Code muda.
 
 A cada mudança, cada pessoa recebe os eventos e sua visão completa (menos de 2 KB medidos). Assim o cliente não reconstrói estado.
 

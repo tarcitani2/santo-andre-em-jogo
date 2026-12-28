@@ -49,6 +49,7 @@ func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	client.server_path = _find_server()
 	client.server_log_path = ProjectSettings.globalize_path("user://server.log")
+	client.web_dir_path = _find_web_dir()
 
 	menu.host_requested.connect(_host)
 	menu.join_requested.connect(_join)
@@ -152,6 +153,20 @@ func _find_server() -> String:
 	if FileAccess.file_exists(beside_game):
 		return beside_game
 	return ProjectSettings.globalize_path("res://bin").path_join(SERVER_FILE)
+
+
+func _find_web_dir() -> String:
+	var base := OS.get_executable_path().get_base_dir()
+	var pack := base.path_join("santo-andre-web.pak")
+	if FileAccess.file_exists(pack):
+		return pack
+	var beside_game := base.path_join("web")
+	if FileAccess.file_exists(beside_game.path_join("index.html")):
+		return beside_game
+	var in_repo := ProjectSettings.globalize_path("res://..").path_join("web")
+	if FileAccess.file_exists(in_repo.path_join("index.html")):
+		return in_repo
+	return ""
 
 
 func _open_game() -> void:
